@@ -237,3 +237,81 @@ model File {
   @@index([deletedAt])
   @@map("files")
 }
+
+// Independent reference trees. Normalized sibling/root uniqueness (including
+// deleted rows) is enforced by expression indexes in the additive migration.
+model City {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(120)
+  parentId  String?   @map("parent_id") @db.Uuid
+  status    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  parent   City?  @relation("CityHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  children City[] @relation("CityHierarchy")
+
+  @@index([name])
+  @@index([parentId])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("cities")
+}
+
+model Unit {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(120)
+  parentId  String?   @map("parent_id") @db.Uuid
+  status    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  parent   Unit?  @relation("UnitHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  children Unit[] @relation("UnitHierarchy")
+
+  @@index([name])
+  @@index([parentId])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("units")
+}
+
+model Position {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(120)
+  parentId  String?   @map("parent_id") @db.Uuid
+  status    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  parent   Position?  @relation("PositionHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  children Position[] @relation("PositionHierarchy")
+
+  @@index([name])
+  @@index([parentId])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("positions")
+}
+
+model Field {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(120)
+  parentId  String?   @map("parent_id") @db.Uuid
+  status    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  parent   Field?  @relation("FieldHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  children Field[] @relation("FieldHierarchy")
+
+  @@index([name])
+  @@index([parentId])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("fields")
+}

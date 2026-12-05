@@ -11,7 +11,7 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
   const documentConfig = new DocumentBuilder()
     .setTitle(`${appConfig.name} API`)
     .setDescription(
-      'مستندات API بک‌اند وچد — فاز دو: هویت و دسترسی (کاربران، نقش‌ها، دسترسی‌ها)، احراز هویت با OTP و مدیریت فایل.',
+      'مستندات API بک‌اند وچد — هویت و دسترسی، احراز هویت با OTP، مدیریت فایل و داده‌های پایهٔ مستقل شهرها، واحدها، سمت‌ها و فیلدها.',
     )
     .setVersion(appConfig.version)
     .addBearerAuth(

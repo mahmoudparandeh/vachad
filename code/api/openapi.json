@@ -4492,11 +4492,3587 @@
         "summary": "بررسی سلامت سرویس",
         "tags": ["health"]
       }
+    },
+    "/api/v1/cities": {
+      "post": {
+        "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: cities.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CitiesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد شهر",
+        "tags": ["شهرها"],
+        "x-required-permissions": ["cities.create"]
+      },
+      "get": {
+        "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: cities.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CitiesController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "شمارهٔ صفحهٔ رکوردها پیش از ساخت جنگل",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "حداکثر تعداد رکورد، شامل فرزندان داخل صفحه",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceListResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شدهٔ شهرها",
+        "tags": ["شهرها"],
+        "x-required-permissions": ["cities.read"]
+      }
+    },
+    "/api/v1/cities/all": {
+      "get": {
+        "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: cities.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CitiesController_all",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceAllResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تمام شهرها بدون صفحه‌بندی",
+        "tags": ["شهرها"],
+        "x-required-permissions": ["cities.read"]
+      }
+    },
+    "/api/v1/cities/{id}": {
+      "get": {
+        "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: cities.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CitiesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات شهر",
+        "tags": ["شهرها"],
+        "x-required-permissions": ["cities.read"]
+      },
+      "patch": {
+        "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: cities.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CitiesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش شهر، والد و وضعیت",
+        "tags": ["شهرها"],
+        "x-required-permissions": ["cities.update"]
+      },
+      "delete": {
+        "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: cities.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CitiesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم شهر",
+        "tags": ["شهرها"],
+        "x-required-permissions": ["cities.delete"]
+      }
+    },
+    "/api/v1/units": {
+      "post": {
+        "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: units.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "UnitsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد واحد",
+        "tags": ["واحدها"],
+        "x-required-permissions": ["units.create"]
+      },
+      "get": {
+        "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: units.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "UnitsController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "شمارهٔ صفحهٔ رکوردها پیش از ساخت جنگل",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "حداکثر تعداد رکورد، شامل فرزندان داخل صفحه",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceListResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شدهٔ واحدها",
+        "tags": ["واحدها"],
+        "x-required-permissions": ["units.read"]
+      }
+    },
+    "/api/v1/units/all": {
+      "get": {
+        "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: units.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "UnitsController_all",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceAllResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تمام واحدها بدون صفحه‌بندی",
+        "tags": ["واحدها"],
+        "x-required-permissions": ["units.read"]
+      }
+    },
+    "/api/v1/units/{id}": {
+      "get": {
+        "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: units.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "UnitsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات واحد",
+        "tags": ["واحدها"],
+        "x-required-permissions": ["units.read"]
+      },
+      "patch": {
+        "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: units.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "UnitsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش واحد، والد و وضعیت",
+        "tags": ["واحدها"],
+        "x-required-permissions": ["units.update"]
+      },
+      "delete": {
+        "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: units.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "UnitsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم واحد",
+        "tags": ["واحدها"],
+        "x-required-permissions": ["units.delete"]
+      }
+    },
+    "/api/v1/positions": {
+      "post": {
+        "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: positions.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "PositionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد سمت",
+        "tags": ["سمت‌ها"],
+        "x-required-permissions": ["positions.create"]
+      },
+      "get": {
+        "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: positions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "PositionsController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "شمارهٔ صفحهٔ رکوردها پیش از ساخت جنگل",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "حداکثر تعداد رکورد، شامل فرزندان داخل صفحه",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceListResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شدهٔ سمت‌ها",
+        "tags": ["سمت‌ها"],
+        "x-required-permissions": ["positions.read"]
+      }
+    },
+    "/api/v1/positions/all": {
+      "get": {
+        "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: positions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "PositionsController_all",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceAllResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تمام سمت‌ها بدون صفحه‌بندی",
+        "tags": ["سمت‌ها"],
+        "x-required-permissions": ["positions.read"]
+      }
+    },
+    "/api/v1/positions/{id}": {
+      "get": {
+        "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: positions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "PositionsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات سمت",
+        "tags": ["سمت‌ها"],
+        "x-required-permissions": ["positions.read"]
+      },
+      "patch": {
+        "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: positions.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "PositionsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش سمت، والد و وضعیت",
+        "tags": ["سمت‌ها"],
+        "x-required-permissions": ["positions.update"]
+      },
+      "delete": {
+        "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: positions.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "PositionsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم سمت",
+        "tags": ["سمت‌ها"],
+        "x-required-permissions": ["positions.delete"]
+      }
+    },
+    "/api/v1/fields": {
+      "post": {
+        "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: fields.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "FieldsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد فیلد",
+        "tags": ["فیلدها"],
+        "x-required-permissions": ["fields.create"]
+      },
+      "get": {
+        "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: fields.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "FieldsController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "شمارهٔ صفحهٔ رکوردها پیش از ساخت جنگل",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "حداکثر تعداد رکورد، شامل فرزندان داخل صفحه",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceListResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شدهٔ فیلدها",
+        "tags": ["فیلدها"],
+        "x-required-permissions": ["fields.read"]
+      }
+    },
+    "/api/v1/fields/all": {
+      "get": {
+        "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: fields.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "FieldsController_all",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام؛ فاصله‌ها یکسان و بزرگی حروف نادیده گرفته می‌شود.",
+            "schema": {
+              "maxLength": 120,
+              "example": "تهران",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط true یا false؛ false به معنای غیرفعال است.",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف پارامتر برای همهٔ سطوح.",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hierarchical",
+            "required": false,
+            "in": "query",
+            "description": "ساخت جنگل فقط از نتایج فیلترشده/صفحه؛ فرزند با والد خارج از نتیجه، ریشهٔ نتیجه است.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceAllResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تمام فیلدها بدون صفحه‌بندی",
+        "tags": ["فیلدها"],
+        "x-required-permissions": ["fields.read"]
+      }
+    },
+    "/api/v1/fields/{id}": {
+      "get": {
+        "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: fields.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "FieldsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات فیلد",
+        "tags": ["فیلدها"],
+        "x-required-permissions": ["fields.read"]
+      },
+      "patch": {
+        "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: fields.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "FieldsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceResponseEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش فیلد، والد و وضعیت",
+        "tags": ["فیلدها"],
+        "x-required-permissions": ["fields.update"]
+      },
+      "delete": {
+        "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: fields.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "FieldsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم فیلد",
+        "tags": ["فیلدها"],
+        "x-required-permissions": ["fields.delete"]
+      }
     }
   },
   "info": {
     "title": "Vachad API",
-    "description": "مستندات API بک‌اند وچد — فاز دو: هویت و دسترسی (کاربران، نقش‌ها، دسترسی‌ها)، احراز هویت با OTP و مدیریت فایل.",
+    "description": "مستندات API بک‌اند وچد — هویت و دسترسی، احراز هویت با OTP، مدیریت فایل و داده‌های پایهٔ مستقل شهرها، واحدها، سمت‌ها و فیلدها.",
     "version": "1.0.0",
     "contact": {}
   },
@@ -5555,6 +9131,182 @@
           }
         },
         "required": ["success", "message", "data"]
+      },
+      "CreateReferenceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "تهران",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام غیرخالی؛ فاصله‌های اضافی حذف می‌شوند. نام در هر والد حتی پس از حذف نرم رزرو است."
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "default": null,
+            "description": "والد حذف‌نشده از همین مجموعه؛ null برای ریشه"
+          },
+          "status": {
+            "type": "boolean",
+            "default": true,
+            "description": "وضعیت؛ مقدار JSON بولی. فرزند فعال نیاز به والد فعال دارد."
+          }
+        },
+        "required": ["name"]
+      },
+      "ReferenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسهٔ رکورد"
+          },
+          "name": {
+            "type": "string",
+            "example": "تهران",
+            "description": "نام یکسان‌شده"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "شناسهٔ والد؛ هیچ رابطه یا محتوای والد در پاسخ وارد نمی‌شود."
+          },
+          "status": {
+            "type": "boolean",
+            "example": true,
+            "description": "وضعیت فعال بودن"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ایجاد به UTC"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان آخرین ویرایش به UTC"
+          },
+          "children": {
+            "description": "فقط با hierarchical=true؛ فرزندان داخل همان نتیجه، با عمق دلخواه",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceResponseDto"
+            }
+          }
+        },
+        "required": ["id", "name", "parentId", "status", "createdAt", "updatedAt"]
+      },
+      "ReferenceResponseEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReferenceResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "ReferenceListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "رکوردها یا ریشه‌های جنگل همان صفحه",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceResponseDto"
+            }
+          },
+          "meta": {
+            "description": "شمارش کل رکوردهای منطبق پیش از صفحه‌بندی/ساخت جنگل",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMetaDto"
+              }
+            ]
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "ReferenceListResponseEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReferenceListResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "ReferenceAllResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "تمام نتایج؛ هیچ صفحه‌بندی یا محدودیت تعداد اعمال نمی‌شود.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceResponseDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "ReferenceAllResponseEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReferenceAllResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "UpdateReferenceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "تهران",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام جدید؛ مقدار null یا نام خالی مجاز نیست."
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "والد جدید از همین مجموعه؛ null برای انتقال به ریشه؛ خود یا زیرمجموعه مجاز نیست."
+          },
+          "status": {
+            "type": "boolean",
+            "description": "وضعیت جدید؛ غیرفعال کردن رکورد با فرزند فعال ممنوع است."
+          }
+        }
       }
     }
   }

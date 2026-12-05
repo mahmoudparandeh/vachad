@@ -1,4 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
+import type { Server } from 'node:http';
+import request from 'supertest';
 import { createSwaggerDocument } from '@/bootstrap';
 import { createTestApp } from './create-test-app';
 
@@ -32,5 +34,63 @@ describe('OpenAPI contract (integration)', () => {
     expect(document.paths['/api/v1/auth/me']?.get?.security).toEqual([{ 'access-token': [] }]);
     expect(document.paths).toHaveProperty('/api/v1/files/public/{filename}');
     expect(document.paths).not.toHaveProperty('/api/v1/files/{id}/purge');
+  });
+
+  it.each(['cities', 'units', 'positions', 'fields'])(
+    'documents all six %s operations with Persian descriptions, grants and safe error contracts',
+    (resource) => {
+      const paths = createSwaggerDocument(app).paths;
+      const collection = paths[`/api/v1/${resource}`];
+      const all = paths[`/api/v1/${resource}/all`]?.get;
+      const record = paths[`/api/v1/${resource}/{id}`];
+      expect(collection?.post).toHaveProperty('x-required-permissions', [`${resource}.create`]);
+      expect(collection?.get).toHaveProperty('x-required-permissions', [`${resource}.read`]);
+      expect(all).toHaveProperty('x-required-permissions', [`${resource}.read`]);
+      expect(record?.get).toHaveProperty('x-required-permissions', [`${resource}.read`]);
+      expect(record?.patch).toHaveProperty('x-required-permissions', [`${resource}.update`]);
+      expect(record?.delete).toHaveProperty('x-required-permissions', [`${resource}.delete`]);
+      expect(all?.summary).toMatch(/[\u0600-\u06ff]/);
+      expect(record?.patch?.description).toMatch(/چرخه/);
+      expect(record?.delete?.responses).toHaveProperty('409');
+      expect(collection?.post?.responses).toHaveProperty('400');
+      expect(all?.responses).toHaveProperty('401');
+      expect(all?.responses).toHaveProperty('403');
+      expect(all?.security).toEqual([{ 'access-token': [] }]);
+      const parameters = all?.parameters as Array<{ name: string; description: string }>;
+      expect(parameters.map((parameter) => parameter.name)).toEqual(
+        expect.arrayContaining([
+          'status',
+          'parentId',
+          'search',
+          'hierarchical',
+          'sortBy',
+          'sortOrder',
+        ]),
+      );
+      expect(parameters.map((parameter) => parameter.name)).not.toEqual(
+        expect.arrayContaining(['page', 'limit']),
+      );
+      expect(parameters.find((parameter) => parameter.name === 'parentId')?.description).toContain(
+        'null',
+      );
+      expect(paths).not.toHaveProperty('/api/v1/fields-of-study');
+    },
+  );
+
+  it('serves Swagger HTML at /swagger and the live raw spec at /swagger-json when enabled', async () => {
+    // Enable docs before configureApp for a separate, otherwise real application.
+    const swaggerApp = await createTestApp(false, { swagger: true });
+    try {
+      await request(swaggerApp.getHttpServer() as Server)
+        .get('/swagger/')
+        .expect(200)
+        .expect('Content-Type', /html/);
+      const response = await request(swaggerApp.getHttpServer() as Server)
+        .get('/swagger-json')
+        .expect(200);
+      expect(response.body as unknown).toHaveProperty('paths./api/v1/fields/all');
+    } finally {
+      await swaggerApp.close();
+    }
   });
 });

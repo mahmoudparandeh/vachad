@@ -35,6 +35,23 @@ export const PERMISSIONS = {
   FILES_UPLOAD: 'files.upload',
   FILES_READ: 'files.read',
   FILES_DELETE: 'files.delete',
+
+  CITIES_CREATE: 'cities.create',
+  CITIES_READ: 'cities.read',
+  CITIES_UPDATE: 'cities.update',
+  CITIES_DELETE: 'cities.delete',
+  UNITS_CREATE: 'units.create',
+  UNITS_READ: 'units.read',
+  UNITS_UPDATE: 'units.update',
+  UNITS_DELETE: 'units.delete',
+  POSITIONS_CREATE: 'positions.create',
+  POSITIONS_READ: 'positions.read',
+  POSITIONS_UPDATE: 'positions.update',
+  POSITIONS_DELETE: 'positions.delete',
+  FIELDS_CREATE: 'fields.create',
+  FIELDS_READ: 'fields.read',
+  FIELDS_UPDATE: 'fields.update',
+  FIELDS_DELETE: 'fields.delete',
 } as const;
 
 export type PermissionSlug = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -48,6 +65,66 @@ export interface PermissionDefinition {
 }
 
 export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
+  {
+    slug: PERMISSIONS.CITIES_CREATE,
+    name: 'ایجاد شهر',
+    description: 'ایجاد شهر در سلسله‌مراتب شهرها',
+  },
+  { slug: PERMISSIONS.CITIES_READ, name: 'مشاهده شهرها', description: 'فهرست، همه و جزئیات شهرها' },
+  {
+    slug: PERMISSIONS.CITIES_UPDATE,
+    name: 'ویرایش شهر',
+    description: 'ویرایش نام، والد و وضعیت شهر',
+  },
+  { slug: PERMISSIONS.CITIES_DELETE, name: 'حذف شهر', description: 'حذف نرم شهر بدون فرزند' },
+  {
+    slug: PERMISSIONS.UNITS_CREATE,
+    name: 'ایجاد واحد',
+    description: 'ایجاد واحد در سلسله‌مراتب واحدها',
+  },
+  {
+    slug: PERMISSIONS.UNITS_READ,
+    name: 'مشاهده واحدها',
+    description: 'فهرست، همه و جزئیات واحدها',
+  },
+  {
+    slug: PERMISSIONS.UNITS_UPDATE,
+    name: 'ویرایش واحد',
+    description: 'ویرایش نام، والد و وضعیت واحد',
+  },
+  { slug: PERMISSIONS.UNITS_DELETE, name: 'حذف واحد', description: 'حذف نرم واحد بدون فرزند' },
+  {
+    slug: PERMISSIONS.POSITIONS_CREATE,
+    name: 'ایجاد سمت',
+    description: 'ایجاد سمت در سلسله‌مراتب سمت‌ها',
+  },
+  {
+    slug: PERMISSIONS.POSITIONS_READ,
+    name: 'مشاهده سمت‌ها',
+    description: 'فهرست، همه و جزئیات سمت‌ها',
+  },
+  {
+    slug: PERMISSIONS.POSITIONS_UPDATE,
+    name: 'ویرایش سمت',
+    description: 'ویرایش نام، والد و وضعیت سمت',
+  },
+  { slug: PERMISSIONS.POSITIONS_DELETE, name: 'حذف سمت', description: 'حذف نرم سمت بدون فرزند' },
+  {
+    slug: PERMISSIONS.FIELDS_CREATE,
+    name: 'ایجاد فیلد',
+    description: 'ایجاد فیلد در سلسله‌مراتب فیلدها',
+  },
+  {
+    slug: PERMISSIONS.FIELDS_READ,
+    name: 'مشاهده فیلدها',
+    description: 'فهرست، همه و جزئیات فیلدها',
+  },
+  {
+    slug: PERMISSIONS.FIELDS_UPDATE,
+    name: 'ویرایش فیلد',
+    description: 'ویرایش نام، والد و وضعیت فیلد',
+  },
+  { slug: PERMISSIONS.FIELDS_DELETE, name: 'حذف فیلد', description: 'حذف نرم فیلد بدون فرزند' },
   {
     slug: PERMISSIONS.USERS_CREATE,
     name: 'ایجاد کاربر',

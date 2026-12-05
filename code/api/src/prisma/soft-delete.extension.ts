@@ -14,6 +14,10 @@ const SOFT_DELETE_MODELS: ReadonlySet<string> = new Set<string>([
   'OtpVerification',
   'AuthChallenge',
   'File',
+  'City',
+  'Unit',
+  'Position',
+  'Field',
 ]);
 
 /** Operations whose top-level `where` must be narrowed to active rows. */

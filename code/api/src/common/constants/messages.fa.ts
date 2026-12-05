@@ -68,6 +68,15 @@ export const MESSAGES = {
   FILE_CONTENT_MISMATCH: 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.',
   FILE_ACCESS_DENIED: 'دسترسی به این فایل مجاز نیست.',
   FILE_STORAGE_ERROR: 'ذخیره فایل با خطا مواجه شد.',
+
+  // Reference data
+  REFERENCE_NOT_FOUND: 'دادهٔ پایه مورد نظر یافت نشد.',
+  REFERENCE_PARENT_NOT_FOUND: 'والد معتبر در همین مجموعه یافت نشد.',
+  REFERENCE_NAME_EXISTS: 'این نام در همین والد قبلاً ثبت شده و پس از حذف نیز رزرو است.',
+  REFERENCE_CYCLE: 'انتخاب خود رکورد یا زیرمجموعهٔ آن به عنوان والد مجاز نیست.',
+  REFERENCE_PARENT_INACTIVE: 'رکورد فعال نمی‌تواند زیر والد غیرفعال قرار گیرد.',
+  REFERENCE_HAS_CHILDREN: 'حذف رکورد دارای فرزند حذف‌نشده مجاز نیست.',
+  REFERENCE_HAS_ACTIVE_CHILDREN: 'غیرفعال کردن رکورد دارای فرزند فعال مجاز نیست.',
 } as const;
 
 export type MessageKey = keyof typeof MESSAGES;

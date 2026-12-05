@@ -15,6 +15,10 @@ import { HealthModule } from '@modules/health/health.module';
 import { RbacModule } from '@modules/rbac/rbac.module';
 import { UsersModule } from '@modules/users/users.module';
 import { PrismaModule } from '@/prisma/prisma.module';
+import { CitiesModule } from '@modules/cities/cities.module';
+import { UnitsModule } from '@modules/units/units.module';
+import { PositionsModule } from '@modules/positions/positions.module';
+import { FieldsModule } from '@modules/fields/fields.module';
 
 /**
  * Root module. Guards run in registration order: authentication first, then
@@ -30,6 +34,10 @@ import { PrismaModule } from '@/prisma/prisma.module';
     FilesModule,
     UsersModule,
     HealthModule,
+    CitiesModule,
+    UnitsModule,
+    PositionsModule,
+    FieldsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: RateLimitGuard },

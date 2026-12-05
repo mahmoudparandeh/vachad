@@ -13,6 +13,10 @@
 | `OtpVerification` | userId اجباری، phone، codeHash، purpose، attempts پیش‌فرض۰، expiresAt، verifiedAt/consumedAt nullable |
 | `AuthChallenge` | userId، purpose، tokenHash unique، expiresAt، consumedAt nullable |
 | `File` | originalName/filename تا۲۵۵، mimeType تا۱۵۰، extension تا۲۰، size BigInt، storagePath تا۱۰۲۴، visibility پیش‌فرض PRIVATE، ownerId nullable |
+| `City` | جدول cities؛ name تا۱۲۰، parentId nullable از همین مدل، status بولی پیش‌فرض true |
+| `Unit` | جدول units؛ همان فیلدها با درخت مستقل |
+| `Position` | جدول positions؛ همان فیلدها با درخت مستقل |
+| `Field` | جدول fields؛ همان فیلدها با درخت مستقل |
 
 رابطهٔ User→Role هنگام حذف فیزیکی Restrict است. آواتار و مالک فایل nullable و SetNull هستند. نشست/توکن/OTP/challenge به کاربر و RolePermission به نقش/مجوز FK دارند. cascadeهای SQL فقط حذف فیزیکی را توصیف می‌کنند؛ حذف نرم به‌خودی‌خود cascade دیتابیس ندارد.
 
@@ -22,7 +26,7 @@ enumهای purpose: OTP برابر FIRST_PASSWORD_SETUP/LOGIN/FORGOT_PASSWORD و
 
 ## محدودهٔ افزونه
 
-`prisma.client` روی هر ۹ مدل، top-level `findMany/findFirst/findFirstOrThrow/findUnique/findUniqueOrThrow/count/aggregate/groupBy/update/updateMany` را همیشه با `deletedAt:null` محدود می‌کند؛ حتی اگر caller خلاف آن را داده باشد. `delete/deleteMany` به update زمان حذف تبدیل می‌شوند.
+`prisma.client` روی هر ۱۳ مدل، top-level `findMany/findFirst/findFirstOrThrow/findUnique/findUniqueOrThrow/count/aggregate/groupBy/update/updateMany` را همیشه با `deletedAt:null` محدود می‌کند؛ حتی اگر caller خلاف آن را داده باشد. `delete/deleteMany` به update زمان حذف تبدیل می‌شوند.
 
 `create/createMany` حذف نرم نمی‌خواهند؛ nested write و `upsert` روی کلاینت عادی عمداً رد می‌شوند. `client.$transaction` نیز رد می‌شود؛ بازنویسی delete در interactive transaction ممکن است از rollback خارج شود، پس تراکنش‌ها از `base.$transaction` با فیلتر و update نرم صریح استفاده می‌کنند.
 
@@ -41,4 +45,4 @@ rolePermissions: {
 
 حذف کاربر دسترسی‌های فنی را باطل می‌کند اما آواتار را پاک نمی‌کند. restore فقط کاربر را برمی‌گرداند. حذف نقش تخصیص‌ها را در همان تراکنش نرم می‌کند؛ نقش دارای کاربر حذف‌نشده حذف نمی‌شود. حذف فایل bytes را نگه می‌دارد و کنترلر ردیف حذف‌شده را نمی‌خواند. جبران آپلود تازه شکست‌خورده تنها مورد حذف فیزیکی داخلی فایل است و endpoint ندارد.
 
-تست `soft-delete.e2e-spec.ts` هر ۹ مدل، count، update/delete، relation filtering، ممنوعیت nested write/transaction و uniqueness محفوظ را در دیتابیس واقعی بررسی می‌کند. تاریخچهٔ migration در [پایگاه داده](04-database.md) آمده است.
+تست `soft-delete.e2e-spec.ts` نه مدل اولیه و `reference-data.e2e-spec.ts` چهار مدل جدید، count، update/delete، روابط و uniqueness محفوظ را در دیتابیس واقعی بررسی می‌کنند. مدل‌های مرجع خود-FK با RESTRICT، قید نام غیرخالی/والد غیرخود و unique index نام نرمال‌شده در ریشه و هر والد دارند. اطلاعات parent در پاسخ بارگذاری نمی‌شود. قواعد حذف فرزند، وضعیت، جنگل فیلترشده و قفل هم‌زمانی در [داده‌های پایه](18-reference-data.md) و تاریخچهٔ migration در [پایگاه داده](04-database.md) آمده است.

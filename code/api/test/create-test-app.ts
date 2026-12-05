@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 
 import { AppModule } from '@/app.module';
 import { configureApp } from '@/bootstrap';
@@ -14,7 +15,10 @@ import { loadTestEnvironment, verifyTestDatabaseIdentity } from './test-environm
  * global pipe/filter/interceptor can be exercised without adding business
  * endpoints to the application.
  */
-export async function createTestApp(withFixtures = false): Promise<INestApplication> {
+export async function createTestApp(
+  withFixtures = false,
+  options: { swagger?: boolean } = {},
+): Promise<INestApplication> {
   await verifyTestDatabaseIdentity(loadTestEnvironment());
   const imports = withFixtures ? [AppModule, TestFixturesModule] : [AppModule];
 
@@ -23,6 +27,9 @@ export async function createTestApp(withFixtures = false): Promise<INestApplicat
     .useValue(testOtp)
     .compile();
   const app = moduleRef.createNestApplication();
+
+  if (options.swagger !== undefined)
+    app.get(ConfigService).getOrThrow<{ enabled: boolean }>('swagger').enabled = options.swagger;
 
   configureApp(app);
   await app.init();
