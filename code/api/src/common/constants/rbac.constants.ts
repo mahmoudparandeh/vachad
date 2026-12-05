@@ -17,6 +17,10 @@ export const SYSTEM_ROLE_SLUGS: readonly string[] = [
 ];
 
 export const PERMISSIONS = {
+  COMPANIES_CREATE: 'companies.create',
+  COMPANIES_READ: 'companies.read',
+  COMPANIES_UPDATE: 'companies.update',
+  COMPANIES_DELETE: 'companies.delete',
   USERS_CREATE: 'users.create',
   USERS_READ: 'users.read',
   USERS_UPDATE: 'users.update',
@@ -65,6 +69,22 @@ export interface PermissionDefinition {
 }
 
 export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
+  {
+    slug: PERMISSIONS.COMPANIES_CREATE,
+    name: 'ایجاد شرکت',
+    description: 'ایجاد شرکت و تخصیص نمایندگان',
+  },
+  {
+    slug: PERMISSIONS.COMPANIES_READ,
+    name: 'مشاهده شرکت‌ها',
+    description: 'فهرست، همه، گروه‌بندی نوع و جزئیات شرکت‌ها',
+  },
+  {
+    slug: PERMISSIONS.COMPANIES_UPDATE,
+    name: 'ویرایش شرکت',
+    description: 'ویرایش شرکت، والد و نمایندگان',
+  },
+  { slug: PERMISSIONS.COMPANIES_DELETE, name: 'حذف شرکت', description: 'حذف نرم شرکت بدون فرزند' },
   {
     slug: PERMISSIONS.CITIES_CREATE,
     name: 'ایجاد شهر',

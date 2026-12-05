@@ -11,7 +11,7 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
   const documentConfig = new DocumentBuilder()
     .setTitle(`${appConfig.name} API`)
     .setDescription(
-      'مستندات API بک‌اند وچد — هویت و دسترسی، احراز هویت با OTP، مدیریت فایل و داده‌های پایهٔ مستقل شهرها، واحدها، سمت‌ها و فیلدها.',
+      'مستندات API بک‌اند وچد — هویت و دسترسی، احراز هویت با OTP، مدیریت فایل، شرکت‌ها و نمایندگان و داده‌های پایهٔ مستقل شهرها، واحدها، سمت‌ها و فیلدها.',
     )
     .setVersion(appConfig.version)
     .addBearerAuth(
@@ -62,6 +62,8 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
         ],
       },
     };
+  const companyGroups = document.components?.schemas?.CompanyTypeBasedDto;
+  if (companyGroups && !('$ref' in companyGroups)) companyGroups.additionalProperties = false;
   return document;
 }
 

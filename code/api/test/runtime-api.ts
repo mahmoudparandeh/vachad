@@ -16,6 +16,7 @@ import type * as PrismaModuleType from '@/prisma/prisma.service';
 import type * as PasswordModuleType from '@modules/auth/password.service';
 import type * as OtpProviderType from '@modules/otp/otp-provider.interface';
 import type * as ReferenceSeedType from '@/scripts/reference-data.seed';
+import type * as CompanySeedType from '@/scripts/company-data.seed';
 import { RuntimeHttp } from './fixtures/runtime-http';
 import { TestOtpProvider } from './fixtures/otp.helper';
 import { ensureRbac } from './fixtures/auth.helper';
@@ -31,6 +32,8 @@ import {
 } from './fixtures/runtime.factory';
 import { PNG_BUFFER } from './fixtures/file.helper';
 import globalSetup from './global-setup-e2e';
+import { verifyCompanies } from './fixtures/company-runtime';
+import { ALL_PERMISSION_SLUGS } from '@common/constants/rbac.constants';
 
 interface Tokens {
   accessToken: string;
@@ -274,6 +277,9 @@ async function main() {
   const { seedReferenceData } = compiled(
     './dist/scripts/reference-data.seed.js',
   ) as typeof ReferenceSeedType;
+  const { seedCompanyData, COMPANY_SEED_DATA } = compiled(
+    './dist/scripts/company-data.seed.js',
+  ) as typeof CompanySeedType;
   const otp = new TestOtpProvider();
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(OTP_PROVIDER)
@@ -323,6 +329,35 @@ async function main() {
     assert.equal(
       rerun.reduce((total, item) => total + item.unique, 0),
       70,
+    );
+    await prisma.base.$transaction((tx) => seedCompanyData(tx), { timeout: 30000 });
+    const companyNames = COMPANY_SEED_DATA.map(([, name]) => name);
+    const seededCompanies = await prisma.base.company.findMany({
+      where: { name: { in: companyNames } },
+      orderBy: { id: 'asc' },
+    });
+    const seededLinks = await prisma.base.companyRepresentative.findMany({
+      where: { companyId: { in: seededCompanies.map((company) => company.id) } },
+      orderBy: { id: 'asc' },
+    });
+    const companiesRerun = await prisma.base.$transaction((tx) => seedCompanyData(tx), {
+      timeout: 30000,
+    });
+    assert.equal(companiesRerun.inserted, 0);
+    assert.equal(companiesRerun.existing.length, 43);
+    assert.deepEqual(
+      await prisma.base.company.findMany({
+        where: { name: { in: companyNames } },
+        orderBy: { id: 'asc' },
+      }),
+      seededCompanies,
+    );
+    assert.deepEqual(
+      await prisma.base.companyRepresentative.findMany({
+        where: { companyId: { in: seededCompanies.map((company) => company.id) } },
+        orderBy: { id: 'asc' },
+      }),
+      seededLinks,
     );
     const admin = await runtimeAccount(prisma, app.get(PasswordService), 'super-admin');
     const member = await runtimeAccount(prisma, app.get(PasswordService), 'user');
@@ -378,7 +413,7 @@ async function main() {
       { token },
     );
     assert.equal(me.id, admin.id);
-    assert.equal(me.permissions.length, 31);
+    assert.equal(me.permissions.length, ALL_PERMISSION_SLUGS.length);
 
     const roleInput = runtimeRoleInput();
     const role = await http.json<RuntimeRole>('POST', '/api/v1/roles', 201, 'create custom role', {
@@ -425,7 +460,7 @@ async function main() {
       { token },
     );
     assert.ok(Array.isArray(permissions));
-    assert.ok(permissions.length >= 31);
+    assert.ok(permissions.length >= ALL_PERMISSION_SLUGS.length);
     const filtered = await http.json<Array<{ slug: string }>>(
       'GET',
       '/api/v1/permissions',
@@ -764,6 +799,7 @@ async function main() {
       );
     }
     await references(http, prisma, token);
+    await verifyCompanies(http, prisma, token, [admin.id, member.id]);
     await http.check(
       'DELETE',
       '/api/v1/users/{id}',

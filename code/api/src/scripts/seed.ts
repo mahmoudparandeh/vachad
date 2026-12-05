@@ -24,6 +24,7 @@ import { isValidIranianPhone, normalizeIranianPhone } from '@common/utils/phone'
 import { PrismaClient, Prisma } from '@/generated/prisma/client';
 import { normalizeNationalCode } from '@common/utils/national-code';
 import { seedReferenceData } from './reference-data.seed';
+import { seedCompanyData } from './company-data.seed';
 
 function write(message: string): void {
   process.stdout.write(`${message}\n`);
@@ -196,11 +197,13 @@ async function main(): Promise<void> {
       async (tx) => {
         const roleIds = await seedRbac(tx);
         await seedAdministrator(tx, roleIds);
-        return seedReferenceData(tx);
+        const references = await seedReferenceData(tx);
+        const companies = await seedCompanyData(tx);
+        return { references, companies };
       },
       { timeout: 30000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
-    for (const report of reports) {
+    for (const report of reports.references) {
       write(
         `[seed] ${report.model}: raw=${report.raw} unique=${report.unique} inserted=${report.inserted} existing=${report.existing.length} deleted=${report.deleted.length} deduplicated=${report.duplicates.length}`,
       );
@@ -211,6 +214,14 @@ async function main(): Promise<void> {
       if (report.duplicates.length)
         write(`[seed] duplicate ${report.model} inputs: ${JSON.stringify(report.duplicates)}`);
     }
+    const companies = reports.companies;
+    write(
+      `[seed] companies: raw=${companies.raw} inserted=${companies.inserted} existing=${companies.existing.length} deleted=${companies.deleted.length} skipped=${companies.skipped.length}`,
+    );
+    if (companies.deleted.length)
+      write(`[seed] reserved deleted companies: ${JSON.stringify(companies.deleted)}`);
+    if (companies.skipped.length)
+      write(`[seed] skipped companies: ${JSON.stringify(companies.skipped)}`);
   } finally {
     await prisma.$disconnect();
   }

@@ -1,14 +1,14 @@
 # API runtime verification
 
-Generated: 2026-12-05T15:07:29.060Z. Overall result: **PASS**.
+Generated: 2026-12-05T16:40:27.882Z. Overall result: **PASS**.
 
-Inventory: **59 OpenAPI operations**; **381 real HTTP requests**.
+Inventory: **66 OpenAPI operations**; **434 real HTTP requests**.
 
 The harness imports the fresh production build in `dist`, applies the production bootstrap, and listens on an ephemeral loopback TCP port. It uses PostgreSQL `localhost:55432/vachad_test` and guarded `storage/test/public` / `storage/test/private` roots. The dedicated file and connected database identity are checked before migrations or fixtures. It never resets, truncates, or targets the development database. Existing test rows/files are retained; this run uses unique fixture identities and soft deletion only.
 
 Only the outbound SMS adapter is replaced with the existing test adapter; authentication, sessions, authorization, DTO transformation, Prisma queries, hierarchy locks, file storage, binary delivery and HTTP transport are real. The isolated app has an increased request budget; separate security suites exercise the actual rate limits. No paid vendor is contacted. Successful status assertions are followed by response/body or persistence assertions in the harness; any later assertion failure marks the entire report incomplete.
 
-Verified isolated base URL for this run: `http://127.0.0.1:51026` (closed after verification). The user-facing development server is verified separately in the incident report.
+Verified isolated base URL for this run: `http://127.0.0.1:53169` (closed after verification). The user-facing development server is verified separately in the incident report.
 
 | Method | Operation | Exercised cases: expected → actual HTTP status | Result |
 | --- | --- | --- | --- |
@@ -71,6 +71,13 @@ Verified isolated base URL for this run: `http://127.0.0.1:51026` (closed after 
 | GET | `/api/v1/fields/{id}` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; read own created row: 200 → 200; missing UUID: 404 → 404; malformed UUID: 400 → 400; soft deleted row hidden: 404 → 404; soft deleted row hidden: 404 → 404; soft deleted row hidden: 404 → 404; soft deleted row hidden: 404 → 404 | PASS |
 | PATCH | `/api/v1/fields/{id}` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; reject ancestor cycle: 400 → 400; reject inactive parent with active descendants: 409 → 409; update false status explicitly: 200 → 200 | PASS |
 | DELETE | `/api/v1/fields/{id}` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; parent with children protected: 409 → 409; soft delete fixture leaf: 200 → 200; soft delete fixture leaf: 200 → 200; soft delete fixture leaf: 200 → 200; soft delete fixture leaf: 200 → 200; repeat delete not found: 404 → 404 | PASS |
+| GET | `/api/v1/companies` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; combined type status parent and name filters: 200 → 200; default page contains 20 with total 105: 200 → 200 | PASS |
+| POST | `/api/v1/companies` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; create root with multiple representatives: 201 → 201; type two requires parent: 400 → 400; root cannot have parent: 400 → 400; create child with shared representative: 201 → 201; no inferred parent type ladder: 201 → 201; create type three: 201 → 201 | PASS |
+| GET | `/api/v1/companies/all` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; flat unpaginated all scalar fields and safe relations: 200 → 200; combined type status parent and name filters: 200 → 200; unpaginated route rejects page and limit: 400 → 400; flat route rejects hierarchy: 400 → 400; all returns 105 rows without truncation: 200 → 200; deleted companies excluded from flat all: 200 → 200 | PASS |
+| GET | `/api/v1/companies/type-based` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; four fixed groups share identical all projection: 200 → 200; empty matches retain four empty keys: 200 → 200; combined type status parent and name filters: 200 → 200; unpaginated route rejects page and limit: 400 → 400; flat route rejects hierarchy: 400 → 400; type group returns same 105 ordered rows: 200 → 200; deleted companies excluded from all four groups: 200 → 200 | PASS |
+| GET | `/api/v1/companies/{id}` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; detail includes nonrecursive parent and representatives: 200 → 200; missing company UUID: 404 → 404; failed replacement leaves company untouched: 200 → 200; deleted company hidden: 404 → 404; deleted company hidden: 404 → 404; deleted company hidden: 404 → 404; deleted company hidden: 404 → 404 | PASS |
+| PATCH | `/api/v1/companies/{id}` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; reject descendant cycle: 400 → 400; type change does not silently clear parent: 400 → 400; omitted representatives preserve all links: 200 → 200; invalid representative rolls back name and assignments: 400 → 400; explicit empty representatives clears links: 200 → 200; restore existing unique pivot pairs: 200 → 200 | PASS |
+| DELETE | `/api/v1/companies/{id}` | missing bearer session: 401 → 401; member lacks required permission: 403 → 403; parent with nondeleted children protected: 409 → 409; soft delete company leaf and links only: 200 → 200; soft delete company leaf and links only: 200 → 200; soft delete company leaf and links only: 200 → 200; soft delete company leaf and links only: 200 → 200 | PASS |
 
 ## Supplemental delivery checks
 

@@ -9,6 +9,7 @@ import {
   expectedReferenceSeedInputs,
   expectedReferenceSeedNames,
 } from './fixtures/reference-seed.factory';
+import { expectedCompanySeed } from './fixtures/company-seed.factory';
 import {
   createTestUser,
   ensureRbac,
@@ -122,4 +123,13 @@ describe('Seed identity and credential safeguards (integration)', () => {
       );
     },
   );
+
+  it('seeds all 43 exact company names through the standard entrypoint', async () => {
+    runSeed(seedEnvironmentFactory({ ADMIN_PASSWORD: '' }));
+    const names = expectedCompanySeed.map(([, name]) => name).sort();
+    const companies = await prisma.base.company.findMany({ where: { name: { in: names } } });
+    expect(companies.map((company) => company.name).sort()).toEqual(names);
+    expect(companies.filter((company) => company.type === 'TYPE_1')).toHaveLength(13);
+    expect(companies.filter((company) => company.type === 'TYPE_2')).toHaveLength(30);
+  });
 });

@@ -8047,11 +8047,1083 @@
         "tags": ["فیلدها"],
         "x-required-permissions": ["fields.delete"]
       }
+    },
+    "/api/v1/companies": {
+      "post": {
+        "description": "تراکنش یکپارچه؛ نوع یک بدون والد، سایر انواع با شرکت والد حذف‌نشده؛ بدون ترتیب اجباری نوع والد. نمایندگان کاربران حذف‌نشده هستند؛ [] مجاز و تکرار ممنوع. والد یا نمایندهٔ نامعتبر ۴۰۰ و بدون تغییر داده.\n\nمجوزهای الزامی: companies.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompanyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد شرکت و نمایندگان",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.create"]
+      },
+      "get": {
+        "description": "فقط شرکت‌های حذف‌نشده با والد پایه و نمایندگان امن؛ data شامل items و meta است. فیلتر نام با search، نوع، وضعیت و والد؛ نتیجه همیشه تخت است.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام با یکسان‌سازی فاصله‌ها و بدون حساسیت به بزرگی حروف",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "فقط شرکت‌های این نوع",
+            "schema": {
+              "type": "string",
+              "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط رشتهٔ true یا false",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف برای همهٔ سطوح",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "شمارهٔ صفحه",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "تعداد رکورد در صفحه",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyListEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شدهٔ شرکت‌ها",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.read"]
+      }
+    },
+    "/api/v1/companies/all": {
+      "get": {
+        "description": "data آرایهٔ تمام نتایج منطبق، بدون صفحه‌بندی، items، meta یا children است؛ page، limit و hierarchical ممنوع‌اند (۴۰۰). همهٔ فیلدهای شرکت، والد پایهٔ غیر بازگشتی و نمایندگان امن برگردانده می‌شوند.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_all",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام با یکسان‌سازی فاصله‌ها و بدون حساسیت به بزرگی حروف",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "فقط شرکت‌های این نوع",
+            "schema": {
+              "type": "string",
+              "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط رشتهٔ true یا false",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف برای همهٔ سطوح",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyAllEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "همهٔ شرکت‌ها به صورت آرایهٔ تخت",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.read"]
+      }
+    },
+    "/api/v1/companies/type-based": {
+      "get": {
+        "description": "همان نتایج و ترتیب all؛ data دقیقاً چهار کلید 1، 2، 3، 4 با آرایه دارد، حتی خالی. گروه فقط از enum شرکت تعیین می‌شود؛ بدون درخت یا صفحه‌بندی. همهٔ فیلترهای all پشتیبانی می‌شوند؛ page، limit و hierarchical ممنوع‌اند.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_typeBased",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجوی بخشی از نام با یکسان‌سازی فاصله‌ها و بدون حساسیت به بزرگی حروف",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "فقط شرکت‌های این نوع",
+            "schema": {
+              "type": "string",
+              "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فقط رشتهٔ true یا false",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "UUID والد برای فرزندان مستقیم؛ رشتهٔ null برای ریشه‌ها؛ حذف برای همهٔ سطوح",
+            "schema": {
+              "example": "null",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار با شناسه به عنوان معیار دوم",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": ["name", "createdAt"]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyTypeBasedEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "همهٔ شرکت‌ها گروه‌بندی‌شده بر اساس نوع",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.read"]
+      }
+    },
+    "/api/v1/companies/{id}": {
+      "get": {
+        "description": "همهٔ فیلدها با والد پایه و نمایندگان امن حذف‌نشده؛ UUID نامعتبر ۴۰۰ و شرکت ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات شرکت",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.read"]
+      },
+      "patch": {
+        "description": "نوع و والد مؤثر همیشه بررسی می‌شوند؛ خود یا زیرمجموعه والد نمی‌شود. حذف representatives همهٔ تخصیص‌ها را حفظ و [] همه را پاک می‌کند. تغییرات و پیوندها در تراکنش با قفل سلسله‌مراتب؛ والد خودکار پاک نمی‌شود.\n\nمجوزهای الزامی: companies.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompanyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش شرکت، والد و نمایندگان",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.update"]
+      },
+      "delete": {
+        "description": "فرزند حذف‌نشده حتی غیرفعال مانع حذف است (۴۰۹). شرکت و پیوندهای نمایندگی نرم حذف می‌شوند؛ کاربران، فایل‌ها و بایت‌ها دست‌نخورده می‌مانند. ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: companies.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "CompaniesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم شرکت",
+        "tags": ["شرکت‌ها"],
+        "x-required-permissions": ["companies.delete"]
+      }
     }
   },
   "info": {
     "title": "Vachad API",
-    "description": "مستندات API بک‌اند وچد — هویت و دسترسی، احراز هویت با OTP، مدیریت فایل و داده‌های پایهٔ مستقل شهرها، واحدها، سمت‌ها و فیلدها.",
+    "description": "مستندات API بک‌اند وچد — هویت و دسترسی، احراز هویت با OTP، مدیریت فایل، شرکت‌ها و نمایندگان و داده‌های پایهٔ مستقل شهرها، واحدها، سمت‌ها و فیلدها.",
     "version": "1.0.0",
     "contact": {}
   },
@@ -9272,6 +10344,392 @@
           "status": {
             "type": "boolean",
             "description": "وضعیت جدید؛ غیرفعال کردن رکورد با فرزند فعال ممنوع است."
+          }
+        }
+      },
+      "CreateCompanyDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "تلفن همراه با اعتبارسنجی و یکسان‌سازی استاندارد پروژه؛ null برای پاک کردن",
+            "example": "09121234567"
+          },
+          "status": {
+            "type": "boolean",
+            "default": true,
+            "description": "وضعیت شرکت؛ مقدار JSON بولی و مستقل از وضعیت والد"
+          },
+          "representatives": {
+            "uniqueItems": true,
+            "description": "شناسهٔ کاربران حذف‌نشده؛ تکرار ممنوع، [] پاک کردن همه؛ نبود در PATCH حفظ همهٔ تخصیص‌ها",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "name": {
+            "type": "string",
+            "example": "شرکت نمونه",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام الزامی و غیرخالی؛ فاصله‌ها یکسان می‌شوند، نام یکتا نیست"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"],
+            "description": "نوع شرکت؛ نوع یک ریشه و سایر انواع دارای والد هستند"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "نوع یک فقط null یا حذف فیلد؛ سایر انواع UUID شرکت والد حذف‌نشده، بدون ترتیب اجباری انواع"
+          }
+        },
+        "required": ["name", "type"]
+      },
+      "CompanyBasicDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "01900000-0000-4000-8000-000000000001",
+            "description": "شناسهٔ شرکت"
+          },
+          "name": {
+            "type": "string",
+            "example": "شرکت نمونه",
+            "description": "نام شرکت"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"],
+            "example": "TYPE_1",
+            "description": "نوع شرکت"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسهٔ والد"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": null,
+            "description": "تلفن همراه شرکت"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true,
+            "description": "وضعیت شرکت"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ایجاد به UTC"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ویرایش به UTC"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "زمان حذف نرم؛ در نتایج عادی null"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "parentId",
+          "phone",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "CompanyRepresentativeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسهٔ کاربر"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "علی",
+            "description": "نام کاربر"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "رضایی",
+            "description": "نام خانوادگی کاربر"
+          }
+        },
+        "required": ["id", "firstName", "lastName"]
+      },
+      "CompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "01900000-0000-4000-8000-000000000001",
+            "description": "شناسهٔ شرکت"
+          },
+          "name": {
+            "type": "string",
+            "example": "شرکت نمونه",
+            "description": "نام شرکت"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"],
+            "example": "TYPE_1",
+            "description": "نوع شرکت"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسهٔ والد"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": null,
+            "description": "تلفن همراه شرکت"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true,
+            "description": "وضعیت شرکت"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ایجاد به UTC"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ویرایش به UTC"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "زمان حذف نرم؛ در نتایج عادی null"
+          },
+          "parent": {
+            "nullable": true,
+            "description": "اطلاعات پایهٔ والد حذف‌نشده؛ بدون والد بازگشتی، فرزندان یا نمایندگان",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanyBasicDto"
+              }
+            ]
+          },
+          "representatives": {
+            "description": "نمایندگان حذف‌نشده از پیوندهای حذف‌نشده؛ فقط شناسه و نام، بدون اطلاعات محرمانه",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyRepresentativeDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "parentId",
+          "phone",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "deletedAt",
+          "parent",
+          "representatives"
+        ]
+      },
+      "CompanyEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompanyResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "CompanyListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "شرکت‌های همان صفحه به صورت تخت",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMetaDto"
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "CompanyListEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompanyListDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "CompanyAllEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "description": "آرایهٔ تخت و نامحدود نتایج؛ بدون items، meta یا children",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyResponseDto"
+            }
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "CompanyTypeBasedDto": {
+        "type": "object",
+        "properties": {
+          "1": {
+            "description": "تمام شرکت‌های TYPE_1؛ همیشه حاضر، حتی خالی",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyResponseDto"
+            }
+          },
+          "2": {
+            "description": "تمام شرکت‌های TYPE_2؛ همیشه حاضر، حتی خالی",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyResponseDto"
+            }
+          },
+          "3": {
+            "description": "تمام شرکت‌های TYPE_3؛ همیشه حاضر، حتی خالی",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyResponseDto"
+            }
+          },
+          "4": {
+            "description": "تمام شرکت‌های TYPE_4؛ همیشه حاضر، حتی خالی",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyResponseDto"
+            }
+          }
+        },
+        "required": ["1", "2", "3", "4"],
+        "additionalProperties": false
+      },
+      "CompanyTypeBasedEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompanyTypeBasedDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "UpdateCompanyDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "تلفن همراه با اعتبارسنجی و یکسان‌سازی استاندارد پروژه؛ null برای پاک کردن",
+            "example": "09121234567"
+          },
+          "status": {
+            "type": "boolean",
+            "default": true,
+            "description": "وضعیت شرکت؛ مقدار JSON بولی و مستقل از وضعیت والد"
+          },
+          "representatives": {
+            "uniqueItems": true,
+            "description": "شناسهٔ کاربران حذف‌نشده؛ تکرار ممنوع، [] پاک کردن همه؛ نبود در PATCH حفظ همهٔ تخصیص‌ها",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "name": {
+            "type": "string",
+            "example": "شرکت نمونه",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام جدید؛ null و متن خالی ممنوع"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"],
+            "description": "نوع جدید؛ رابطهٔ مؤثر با والد فعلی نیز بررسی می‌شود و والد خودکار پاک نمی‌شود"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "والد جدید؛ رابطه با نوع مؤثر بررسی می‌شود، حذف فیلد والد فعلی را حفظ می‌کند"
           }
         }
       }

@@ -95,10 +95,24 @@ include/only حذف‌شده‌ها علاوه بر read به restore نیاز �
 
 نام خالی/ورودی ناشناخته/UUID بدقالب ۴۰۰؛ والد ناموجود/حذف‌شده/مجموعهٔ دیگر یا چرخه ۴۰۰؛ هدف ناموجود/حذف‌شده ۴۰۴؛ نام تکراری نرمال‌شده در والد/ریشه، فرزند فعال زیر والد غیرفعال، غیرفعال‌سازی با فرزند فعال یا حذف با فرزند حذف‌نشده ۴۰۹ است. رزرو نام پس از حذف حفظ می‌شود. سیاست کامل و نمونهٔ JSON در [راهنمای داده‌های پایه](18-reference-data.md) است.
 
-مجموع ۵۹ عملیات تجاری/سلامت است؛ مسیرهای UI و raw spec خارج از این عددند. upload نوع نامعتبر ۴۰۰ و حجم بیش از حد ۴۱۳ می‌دهد. همهٔ مسیرهای محافظت‌شده نبود توکن را با ۴۰۱ و نبود مجوز را با ۴۰۳ رد می‌کنند.
+## شرکت‌ها — ۷ عملیات
+
+| مسیر | مجوز | نتیجه |
+| --- | --- | --- |
+| `POST /companies` | companies.create | name و type الزامی؛ parentId/phone/status/representatives اختیاری با قواعد شرطی؛ ۲۰۱ |
+| `GET /companies` | companies.read | search/type/parentId/status/sortBy/sortOrder/page/limit؛ data شامل items/meta |
+| `GET /companies/all` | companies.read | همان فیلترها بدون pagination؛ data آرایهٔ تخت تمام نتایج |
+| `GET /companies/type-based` | companies.read | data دقیقاً چهار آرایهٔ کلیدهای 1/2/3/4؛ گروه فقط بر اساس enum شرکت |
+| `GET /companies/:id` | companies.read | تمام scalarها با والد پایه و نمایندگان امن؛ ۲۰۰/۴۰۴ |
+| `PATCH /companies/:id` | companies.update | اعتبارسنجی نوع/والد مؤثر؛ representatives حذف‌شده حفظ، [] پاک کردن؛ ۲۰۰ |
+| `DELETE /companies/:id` | companies.delete | حذف نرم شرکت و پیوندها؛ فرزند حذف‌نشده مانع حذف؛ ۲۰۰ و data:null |
+
+نوع فقط `TYPE_1..TYPE_4`، شناسه UUID، تلفن phone و status بولی است. نوع یک بدون والد و سایر انواع با شرکت والد حذف‌نشده، بدون ترتیب اجباری نوع و بدون چرخه. all/type-based فاقد درخت/children و محدودیت تعدادند؛ page/limit/hierarchical در هر دو ۴۰۰ هستند. parent شامل تمام scalarهای خود والد ولی هیچ رابطه‌ای نیست؛ representatives فقط id/firstName/lastName کاربران حذف‌نشده‌اند. `deletedAt:null` در تمام scalarهای شرکت حاضر است. ساختار، مثال و سیاست تراکنش در [مدیریت شرکت‌ها](19-companies.md).
+
+مجموع ۶۶ عملیات تجاری/سلامت است؛ مسیرهای UI و raw spec خارج از این عددند. upload نوع نامعتبر ۴۰۰ و حجم بیش از حد ۴۱۳ می‌دهد. همهٔ مسیرهای محافظت‌شده نبود توکن را با ۴۰۱ و نبود مجوز را با ۴۰۳ رد می‌کنند.
 
 ```json
 {"success":false,"message":"داده‌های ورودی نامعتبر است.","errors":[{"field":"phone","message":"شماره تلفن وارد شده معتبر نیست."}],"code":"VALIDATION_ERROR","timestamp":"2026-12-05T00:00:00.000Z","path":"/api/v1/users"}
 ```
 
-فهرست‌های صفحه‌بندی‌شده `data:{items:[],meta:{page,limit,total,totalPages}}` و مسیرهای all داده‌های پایه فقط `data:{items:[]}` دارند. `GET /permissions` بدون صفحه‌بندی `data:[]` دارد؛ `page/limit` خطای ۴۰۰ می‌دهند. `x-request-id` پیگیری درخواست را ممکن می‌کند. هیچ متن خطا یا پارامتر داخلی دیتابیس نباید مبنای منطق کلاینت باشد؛ `code` پایدار است.
+فهرست‌های صفحه‌بندی‌شده `data:{items:[],meta:{page,limit,total,totalPages}}` و مسیرهای all داده‌های پایه فقط `data:{items:[]}` دارند. `GET /permissions` و `GET /companies/all` بدون صفحه‌بندی `data:[]` دارند؛ `page/limit` خطای ۴۰۰ می‌دهند. `GET /companies/type-based` در همان envelope دارای `data:{"1":[],"2":[],"3":[],"4":[]}` است. `x-request-id` پیگیری درخواست را ممکن می‌کند. هیچ متن خطا یا پارامتر داخلی دیتابیس نباید مبنای منطق کلاینت باشد؛ `code` پایدار است.

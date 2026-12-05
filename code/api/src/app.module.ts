@@ -19,6 +19,7 @@ import { CitiesModule } from '@modules/cities/cities.module';
 import { UnitsModule } from '@modules/units/units.module';
 import { PositionsModule } from '@modules/positions/positions.module';
 import { FieldsModule } from '@modules/fields/fields.module';
+import { CompaniesModule } from '@modules/companies/companies.module';
 
 /**
  * Root module. Guards run in registration order: authentication first, then
@@ -38,6 +39,7 @@ import { FieldsModule } from '@modules/fields/fields.module';
     UnitsModule,
     PositionsModule,
     FieldsModule,
+    CompaniesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: RateLimitGuard },

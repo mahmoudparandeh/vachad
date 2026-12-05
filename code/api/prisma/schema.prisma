@@ -21,6 +21,13 @@ enum UserStatus {
   INACTIVE
 }
 
+enum CompanyType {
+  TYPE_1
+  TYPE_2
+  TYPE_3
+  TYPE_4
+}
+
 enum FileVisibility {
   PUBLIC
   PRIVATE
@@ -62,6 +69,7 @@ model User {
   authChallenges   AuthChallenge[]
   sessions         Session[]
   files            File[]           @relation("FileOwner")
+  companyRepresentatives CompanyRepresentative[]
 
   @@index([roleId])
   @@index([status])
@@ -314,4 +322,45 @@ model Field {
   @@index([status])
   @@index([deletedAt])
   @@map("fields")
+}
+
+model Company {
+  id        String      @id @default(uuid()) @db.Uuid
+  name      String      @db.VarChar(120)
+  type      CompanyType
+  parentId  String?     @map("parent_id") @db.Uuid
+  phone     String?     @db.VarChar(32)
+  status    Boolean     @default(true)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  parent Company? @relation("CompanyHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  children Company[] @relation("CompanyHierarchy")
+  representatives CompanyRepresentative[]
+
+  @@index([name])
+  @@index([type])
+  @@index([parentId])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("companies")
+}
+
+model CompanyRepresentative {
+  id        String    @id @default(uuid()) @db.Uuid
+  companyId String    @map("company_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, userId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("company_representatives")
 }

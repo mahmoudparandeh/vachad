@@ -5,6 +5,13 @@
  */
 export const MESSAGES = {
   SUCCESS: 'عملیات با موفقیت انجام شد.',
+  COMPANY_NOT_FOUND: 'شرکت مورد نظر یافت نشد.',
+  COMPANY_PARENT_RULE:
+    'شرکت نوع یک نباید والد داشته باشد و سایر انواع باید والد معتبر داشته باشند.',
+  COMPANY_PARENT_NOT_FOUND: 'شرکت والد موجود و حذف‌نشده یافت نشد.',
+  COMPANY_CYCLE: 'انتخاب خود شرکت یا زیرمجموعهٔ آن به عنوان والد مجاز نیست.',
+  COMPANY_REPRESENTATIVE_NOT_FOUND: 'همهٔ نمایندگان باید کاربر موجود و حذف‌نشده باشند.',
+  COMPANY_HAS_CHILDREN: 'حذف شرکت دارای فرزند حذف‌نشده مجاز نیست.',
   HEALTH_OK: 'سرویس در وضعیت سالم است.',
 
   VALIDATION_FAILED: 'داده‌های ورودی نامعتبر است.',

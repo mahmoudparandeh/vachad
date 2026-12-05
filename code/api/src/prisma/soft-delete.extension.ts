@@ -18,6 +18,8 @@ const SOFT_DELETE_MODELS: ReadonlySet<string> = new Set<string>([
   'Unit',
   'Position',
   'Field',
+  'Company',
+  'CompanyRepresentative',
 ]);
 
 /** Operations whose top-level `where` must be narrowed to active rows. */
