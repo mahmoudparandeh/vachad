@@ -1,5 +1,7 @@
 import { config } from 'dotenv';
 import { Client } from 'pg';
+import { existsSync, realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const ISOLATION_ERROR =
   '[e2e] TEST_DATABASE_URL must explicitly target localhost:55432/vachad_test in .env.test';
@@ -26,6 +28,24 @@ export function loadTestEnvironment(): string {
     [...url.searchParams].some(([key, value]) => key !== 'schema' || value !== 'public')
   ) {
     throw new Error(ISOLATION_ERROR);
+  }
+  const root = realpathSync(process.cwd());
+  for (const [key, suffix] of [
+    ['UPLOAD_PUBLIC_PATH', 'public'],
+    ['UPLOAD_PRIVATE_PATH', 'private'],
+  ] as const) {
+    const configured = result.parsed?.[key];
+    const expected = resolve(root, 'storage', 'test', suffix);
+    if (!configured || resolve(configured) !== expected) {
+      throw new Error(
+        '[e2e] Dedicated upload paths must be storage/test/public and storage/test/private',
+      );
+    }
+    for (const path of [resolve(root, 'storage'), resolve(root, 'storage/test'), expected]) {
+      if (existsSync(path) && realpathSync(path) !== path) {
+        throw new Error('[e2e] Dedicated upload paths must not redirect through symbolic links');
+      }
+    }
   }
   // PG* values can change client defaults. They are irrelevant to the dedicated URL.
   for (const key of Object.keys(process.env)) {

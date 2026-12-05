@@ -13,7 +13,12 @@ runner موجود Jest برای unit و Jest/Supertest برای HTTP و integrat
 ```sh
 npm test -- --runInBand
 npm run test:e2e
+npm run test:runtime
 ```
+
+`test:runtime` ابتدا build تازه می‌سازد و سپس همان کد `dist` و bootstrap واقعی را روی پورت تصادفی loopback و دیتابیس اختصاصی تست اجرا می‌کند. همهٔ عملیات سند زنده باید درخواست HTTP موفق و مسیر خطا داشته باشند؛ هر مسیر محافظت‌شده نیز با نشست مفقود آزمایش می‌شود. ماتریس انگلیسی شامل سناریو و وضعیت مورد انتظار/واقعی در `doc/reports/api-runtime-latest.md` نوشته می‌شود و نبود پوشش یا assertion ناموفق اجرای فرمان را شکست می‌دهد. تنها adapter خروجی SMS آزمایشی است؛ داده، ذخیره‌سازی و HTTP واقعی‌اند. تست هیچ SMS پولی نمی‌فرستد.
+
+مسیرهای upload باید صریحاً `storage/test/public` و `storage/test/private` باشند؛ مقدار توسعه، مسیر خالی، traversal یا redirect با symlink پیش از migration و fixture رد می‌شود. فایل‌ها و داده‌های قبلی پاک نمی‌شوند؛ fixtureهای یکتا فقط با سیاست حذف نرم مدیریت می‌شوند.
 
 ## پوشش رفتاری
 

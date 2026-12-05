@@ -55,7 +55,9 @@
 | `DELETE /roles/:id/permissions/:permissionId` | `permissions.assign` |
 | `GET /permissions` | `permissions.read` |
 
-همه زیر `/api/v1` و نیازمند access معتبرند. ایجاد نقش `{name,slug,description?}` می‌گیرد؛ name و slug یکتا هستند، slug حروف کوچک/عدد با خط تیره است. فهرست نقش‌ها `search/page/limit/sortBy/sortOrder` دارد؛ sort نقش `name/slug/createdAt/updatedAt` است. فهرست مجوزها جستجو و صفحه‌بندی مستقل دارد.
+همه زیر `/api/v1` و نیازمند access معتبرند. ایجاد نقش `{name,slug,description?}` می‌گیرد؛ name و slug یکتا هستند، slug حروف کوچک/عدد با خط تیره است. فهرست نقش‌ها `search/page/limit/sortBy/sortOrder` دارد؛ sort نقش `name/slug/createdAt/updatedAt` است.
+
+همان مسیر `GET /api/v1/permissions` **همهٔ مجوزهای حذف‌نشده** را بدون صفحه‌بندی، به ترتیب صعودی و قطعی `slug` برمی‌گرداند؛ مجوز مسیر همچنان `permissions.read` است و فهرست فقط به مجوزهای نقش فراخواننده محدود نمی‌شود. تنها query اختیاری `search` است: متن trimشدهٔ ۱ تا ۱۲۰ نویسه، جستجوی بدون حساسیت به حروف در `name` یا `slug`. `page` و `limit` پذیرفته نمی‌شوند و `400 VALIDATION_ERROR` می‌دهند. پاسخ استاندارد `{success:true,message:"...",data:[...]}` است؛ `data.items`، `meta` یا اطلاعات صفحه وجود ندارد؛ نتیجهٔ خالی `data:[]` است. هر عضو همان `id,name,slug,description,createdAt,updatedAt` قبلی را دارد. هویت نامعتبر `401` و نداشتن مجوز زنده `403` است؛ مجوزهای حذف‌شده در فهرست نمی‌آیند.
 
 تخصیص با `{permissionIds:[UUID,...]}` **کل مجموعه** را جایگزین می‌کند، نه اینکه فقط به قبلی اضافه کند. آرایه باید غیرخالی، بدون تکرار و دارای شناسه‌های فعال باشد. موارد خارج از فهرست حذف نرم و موارد قبلیِ حذف‌شده دوباره فعال می‌شوند. برای حذف آخرین مجوز از مسیر DELETE تک‌مجوز استفاده کنید. مجوز ناموجود/حذف‌شده `404` می‌دهد.
 

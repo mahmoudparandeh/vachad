@@ -18,7 +18,11 @@ export class PermissionsController {
 
   @Get()
   @RequirePermissions(PERMISSIONS.PERMISSIONS_READ)
-  @ApiOperation({ summary: 'فهرست دسترسی‌ها' })
+  @ApiOperation({
+    summary: 'فهرست کامل دسترسی‌ها بدون صفحه‌بندی',
+    description:
+      'همهٔ مجوزهای حذف‌نشده به ترتیب صعودی نامک؛ جستجو در نام و نامک. page و limit پذیرفته نمی‌شوند. دادهٔ پاسخ آرایه است و items/meta ندارد.',
+  })
   @ApiOkResponse({ type: PermissionListResponseEnvelopeDto })
   @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
   async findAll(@Query() query: ListPermissionsQueryDto) {

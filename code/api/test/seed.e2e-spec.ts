@@ -6,6 +6,10 @@ import { UserStatus } from '@/generated/prisma/enums';
 import { PrismaService } from '@/prisma/prisma.service';
 import { createTestApp } from './create-test-app';
 import {
+  expectedReferenceSeedInputs,
+  expectedReferenceSeedNames,
+} from './fixtures/reference-seed.factory';
+import {
   createTestUser,
   ensureRbac,
   generateNationalCode,
@@ -99,4 +103,23 @@ describe('Seed identity and credential safeguards (integration)', () => {
       user.phone,
     );
   });
+
+  it.each(['city', 'field', 'unit', 'position'] as const)(
+    'seeds every supplied %s name as an active root using the existing whitespace policy',
+    async (model) => {
+      runSeed(seedEnvironmentFactory({ ADMIN_PASSWORD: '' }));
+      const names = expectedReferenceSeedNames(model);
+      const rows = await (prisma.base[model] as PrismaService['base']['city']).findMany({
+        where: { parentId: null, name: { in: names } },
+      });
+
+      expect(rows.map((row) => row.name).sort()).toEqual(names);
+      expect(
+        rows.map(({ parentId, status, deletedAt }) => ({ parentId, status, deletedAt })),
+      ).toEqual(names.map(() => ({ parentId: null, status: true, deletedAt: null })));
+      expect(expectedReferenceSeedInputs[model]).toHaveLength(
+        { city: 25, field: 18, unit: 25, position: 3 }[model],
+      );
+    },
+  );
 });

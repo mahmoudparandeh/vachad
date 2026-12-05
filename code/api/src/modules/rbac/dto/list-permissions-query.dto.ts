@@ -2,9 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsOptional, IsString, Length } from 'class-validator';
 
-import { PaginationQueryDto } from '@common/dto/pagination-query.dto';
-
-export class ListPermissionsQueryDto extends PaginationQueryDto {
+export class ListPermissionsQueryDto {
   @ApiPropertyOptional({ description: 'جستجو در نام و نامک دسترسی' })
   @IsOptional()
   @IsString()

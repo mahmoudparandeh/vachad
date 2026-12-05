@@ -78,8 +78,8 @@ describeWithDatabase('RBAC module (e2e)', () => {
       .set(bearer(adminToken))
       .expect(200);
 
-    const body = response.body as Envelope<Page<{ slug: string }>>;
-    expect(body.data.items.some((item) => item.slug === PERMISSIONS.USERS_READ)).toBe(true);
+    const body = response.body as Envelope<Array<{ slug: string }>>;
+    expect(body.data.some((item) => item.slug === PERMISSIONS.USERS_READ)).toBe(true);
   });
 
   it('denies permission listing to a regular user', async () => {

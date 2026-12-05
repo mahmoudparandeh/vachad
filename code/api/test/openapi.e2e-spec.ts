@@ -36,6 +36,22 @@ describe('OpenAPI contract (integration)', () => {
     expect(document.paths).not.toHaveProperty('/api/v1/files/{id}/purge');
   });
 
+  it('documents the existing permissions collection as an array with search and no pagination', () => {
+    const document = createSwaggerDocument(app);
+    const operation = document.paths['/api/v1/permissions']?.get;
+    const parameters = operation?.parameters as Array<{ name: string }>;
+
+    expect(parameters.map((parameter) => parameter.name)).toEqual(['search']);
+    expect(operation).toHaveProperty('x-required-permissions', ['permissions.read']);
+    expect(operation?.security).toEqual([{ 'access-token': [] }]);
+    expect(document.components?.schemas?.['PermissionListResponseEnvelopeDto']).toMatchObject({
+      properties: {
+        data: { type: 'array', items: { $ref: '#/components/schemas/PermissionResponseDto' } },
+      },
+    });
+    expect(document.components?.schemas).not.toHaveProperty('PermissionListResponseDto');
+  });
+
   it.each(['cities', 'units', 'positions', 'fields'])(
     'documents all six %s operations with Persian descriptions, grants and safe error contracts',
     (resource) => {

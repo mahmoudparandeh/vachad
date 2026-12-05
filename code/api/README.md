@@ -17,6 +17,8 @@ npm run start:dev
 
 PowerShell برای کپی فایل: `Copy-Item .env.example .env`. پایگاه داده باید از قبل ساخته شده باشد. seed فقط با `ADMIN_NATIONAL_CODE`، `ADMIN_PHONE` و `ADMIN_PASSWORD` صریح مدیر اولیه می‌سازد؛ رمز ثابت یا حساب نمایشی تولیدی وجود ندارد. تکرار seed رمز، وضعیت یا نقش کاربر موجود را تغییر نمی‌دهد؛ نقش‌ها و مجوزهای سیستمی طبق تعریف کد همگام می‌شوند.
 
+همین `npm run prisma:seed` داده‌های پایهٔ تأییدشده را نیز اضافه می‌کند: ۲۵ ورودی شهر با ۲۴ نام یکتا، ۱۸ فیلد، ۲۵ واحد و ۳ سمت (جمع ۷۰ ریشهٔ فعال). املای ورودی حفظ و فقط فاصله‌ها طبق قواعد موجود یکسان می‌شوند. رکورد موجود، حتی غیرفعال یا حذف‌شده، بازنویسی/بازیابی نمی‌شود؛ تعداد درج و موارد موجود/رزروشده گزارش می‌شود. جزئیات و تنها برخورد فاصله در [راهنمای داده‌های پایه](doc/18-reference-data.md#seed-و-بازگشت) آمده است.
+
 ## توسعه و اعتبارنامهٔ تست
 
 | کاربرد | هویت/رمز |
@@ -30,6 +32,7 @@ PowerShell برای کپی فایل: `Copy-Item .env.example .env`. پایگاه
 ```sh
 npm test -- --runInBand
 npm run test:e2e
+npm run test:runtime
 npm run lint
 npm run format:check
 npm run typecheck
@@ -37,6 +40,8 @@ npm run openapi:generate
 ```
 
 API در `/api/v1`، رابط Swagger در `/swagger` و سند خام در `/swagger-json` است؛ دو مسیر مستندات به `SWAGGER_ENABLED=true` نیاز دارند. فایل نسخه‌شدهٔ قرارداد `openapi.json` با `npm run openapi:generate` ساخته می‌شود.
+
+`test:runtime` همهٔ عملیات سند زنده را با HTTP واقعی از build تازه و دیتابیس/storage اختصاصی تست بررسی و ماتریس را در `doc/reports/api-runtime-latest.md` ثبت می‌کند. برای اجرای مستقیم `dist` پس از تغییر کد یا schema، پردازهٔ سرور باید دوباره شروع شود؛ جزئیات در [راهنمای استقرار](doc/17-deployment.md) آمده است.
 
 راهنمای کامل فارسی: [فهرست مستندات](doc/README.md)، [نصب](doc/02-installation.md)، [امنیت](doc/13-security.md)، [تست](doc/16-testing.md)، [استقرار](doc/17-deployment.md).
 

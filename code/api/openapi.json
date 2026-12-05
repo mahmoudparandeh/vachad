@@ -3299,29 +3299,9 @@
     },
     "/api/v1/permissions": {
       "get": {
+        "description": "همهٔ مجوزهای حذف‌نشده به ترتیب صعودی نامک؛ جستجو در نام و نامک. page و limit پذیرفته نمی‌شوند. دادهٔ پاسخ آرایه است و items/meta ندارد.\n\nمجوزهای الزامی: permissions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
         "operationId": "PermissionsController_findAll",
         "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          },
           {
             "name": "search",
             "required": false,
@@ -3439,10 +3419,9 @@
             "access-token": []
           }
         ],
-        "summary": "فهرست دسترسی‌ها",
+        "summary": "فهرست کامل دسترسی‌ها بدون صفحه‌بندی",
         "tags": ["permissions"],
-        "x-required-permissions": ["permissions.read"],
-        "description": "مجوزهای الزامی: permissions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
+        "x-required-permissions": ["permissions.read"]
       }
     },
     "/api/v1/users": {
@@ -8872,21 +8851,6 @@
         },
         "required": ["permissionIds"]
       },
-      "PermissionListResponseDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PermissionResponseDto"
-            }
-          },
-          "meta": {
-            "$ref": "#/components/schemas/PaginationMetaDto"
-          }
-        },
-        "required": ["items", "meta"]
-      },
       "PermissionListResponseEnvelopeDto": {
         "type": "object",
         "properties": {
@@ -8899,7 +8863,10 @@
             "example": "عملیات با موفقیت انجام شد."
           },
           "data": {
-            "$ref": "#/components/schemas/PermissionListResponseDto"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionResponseDto"
+            }
           }
         },
         "required": ["success", "message", "data"]

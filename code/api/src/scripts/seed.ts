@@ -4,6 +4,7 @@
  * - upserts the stable permissions and system roles from rbac.constants.ts;
  * - rewrites the permission set of system roles to exactly the definitions;
  * - provisions the initial administrator from ADMIN_* environment variables.
+ * - inserts missing root reference names without modifying reserved records.
  *
  * No password is hardcoded: ADMIN_PASSWORD must be provided explicitly and the
  * administrator is skipped when it is empty. Safe to run on every deploy.
@@ -20,8 +21,9 @@ import {
 } from '@common/constants/rbac.constants';
 import { isValidIranianNationalCode } from '@common/utils/national-code';
 import { isValidIranianPhone, normalizeIranianPhone } from '@common/utils/phone';
-import { PrismaClient, type Prisma } from '@/generated/prisma/client';
+import { PrismaClient, Prisma } from '@/generated/prisma/client';
 import { normalizeNationalCode } from '@common/utils/national-code';
+import { seedReferenceData } from './reference-data.seed';
 
 function write(message: string): void {
   process.stdout.write(`${message}\n`);
@@ -190,13 +192,25 @@ async function main(): Promise<void> {
   });
 
   try {
-    await prisma.$transaction(
+    const reports = await prisma.$transaction(
       async (tx) => {
         const roleIds = await seedRbac(tx);
         await seedAdministrator(tx, roleIds);
+        return seedReferenceData(tx);
       },
-      { timeout: 30000 },
+      { timeout: 30000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
+    for (const report of reports) {
+      write(
+        `[seed] ${report.model}: raw=${report.raw} unique=${report.unique} inserted=${report.inserted} existing=${report.existing.length} deleted=${report.deleted.length} deduplicated=${report.duplicates.length}`,
+      );
+      if (report.existing.length)
+        write(`[seed] existing ${report.model}: ${JSON.stringify(report.existing)}`);
+      if (report.deleted.length)
+        write(`[seed] reserved deleted ${report.model}: ${JSON.stringify(report.deleted)}`);
+      if (report.duplicates.length)
+        write(`[seed] duplicate ${report.model} inputs: ${JSON.stringify(report.duplicates)}`);
+    }
   } finally {
     await prisma.$disconnect();
   }

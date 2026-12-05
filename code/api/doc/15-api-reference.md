@@ -64,7 +64,7 @@ include/only حذف‌شده‌ها علاوه بر read به restore نیاز �
 | `GET /roles/:id/permissions` | roles.read | مجموعهٔ مجوزها؛ ۲۰۰ |
 | `POST /roles/:id/permissions` | permissions.assign | permissionIds غیرخالی؛ جایگزینی مجموعه؛ ۲۰۰ |
 | `DELETE /roles/:id/permissions/:permissionId` | permissions.assign | حذف یک تخصیص؛ ۲۰۰ |
-| `GET /permissions` | permissions.read | جستجو و صفحه‌بندی؛ ۲۰۰ |
+| `GET /permissions` | permissions.read | همهٔ مجوزهای حذف‌نشده؛ search اختیاری؛ slug صعودی؛ ۲۰۰ و data آرایه، بدون صفحه‌بندی |
 
 نقش سیستمی قابل حذف/تغییر slug نیست (۴۰۰)، نقش دارای کاربر ۴۰۹ و مجوز ناموجود یا حذف‌شده ۴۰۴ است. ماتریس کامل در [RBAC](11-roles-permissions.md).
 
@@ -101,4 +101,4 @@ include/only حذف‌شده‌ها علاوه بر read به restore نیاز �
 {"success":false,"message":"داده‌های ورودی نامعتبر است.","errors":[{"field":"phone","message":"شماره تلفن وارد شده معتبر نیست."}],"code":"VALIDATION_ERROR","timestamp":"2026-12-05T00:00:00.000Z","path":"/api/v1/users"}
 ```
 
-فهرست‌های صفحه‌بندی‌شده `data:{items:[],meta:{page,limit,total,totalPages}}` و مسیرهای all داده‌های پایه فقط `data:{items:[]}` دارند. `x-request-id` پیگیری درخواست را ممکن می‌کند. هیچ متن خطا یا پارامتر داخلی دیتابیس نباید مبنای منطق کلاینت باشد؛ `code` پایدار است.
+فهرست‌های صفحه‌بندی‌شده `data:{items:[],meta:{page,limit,total,totalPages}}` و مسیرهای all داده‌های پایه فقط `data:{items:[]}` دارند. `GET /permissions` بدون صفحه‌بندی `data:[]` دارد؛ `page/limit` خطای ۴۰۰ می‌دهند. `x-request-id` پیگیری درخواست را ممکن می‌کند. هیچ متن خطا یا پارامتر داخلی دیتابیس نباید مبنای منطق کلاینت باشد؛ `code` پایدار است.

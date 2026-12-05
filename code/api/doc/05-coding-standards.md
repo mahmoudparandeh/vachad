@@ -10,7 +10,7 @@ DTO کلاس دارای دکوراتور اعتبارسنجی و Swagger است.
 {"success":true,"message":"عملیات با موفقیت انجام شد.","data":{"id":"11111111-1111-4111-8111-111111111111"}}
 ```
 
-نتیجهٔ بدون داده `data:null` دارد. فایل باینری و Swagger از envelope مستثنا هستند. فهرست‌ها `data.items` و `data.meta` با `page/limit/total/totalPages` دارند. حد معمول صفحه ۲۰ و سقف ۱۰۰ است.
+نتیجهٔ بدون داده `data:null` دارد. فایل باینری و Swagger از envelope مستثنا هستند. فهرست‌های صفحه‌بندی‌شده `data.items` و `data.meta` با `page/limit/total/totalPages` دارند. حد معمول صفحه ۲۰ و سقف ۱۰۰ است. `GET /api/v1/permissions` استثنای بدون صفحه‌بندی است: همهٔ مجوزهای حذف‌نشده در `data:[]` بدون items/meta، فقط search اختیاری و ترتیب slug صعودی؛ page/limit پذیرفته نمی‌شوند. مسیرهای all داده‌های پایه نیز فقط `data.items` و بدون meta هستند.
 
 ```json
 {"success":false,"message":"داده‌های ورودی نامعتبر است.","errors":[{"field":"phone","message":"شماره تلفن وارد شده معتبر نیست."}],"code":"VALIDATION_ERROR","timestamp":"2026-12-05T00:00:00.000Z","path":"/api/v1/users"}

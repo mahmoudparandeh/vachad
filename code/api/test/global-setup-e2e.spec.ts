@@ -13,6 +13,8 @@ function environmentFactory(overrides: Record<string, string> = {}) {
   return {
     NODE_ENV: 'test',
     TEST_DATABASE_URL: 'postgresql://test:fixture-only@localhost:55432/vachad_test?schema=public',
+    UPLOAD_PUBLIC_PATH: './storage/test/public',
+    UPLOAD_PRIVATE_PATH: './storage/test/private',
     ...overrides,
   };
 }
@@ -91,10 +93,23 @@ describe('E2E database isolation', () => {
   });
 
   it('accepts a legacy DATABASE_URL only when explicitly present in the dedicated test file', () => {
-    jest
-      .mocked(config)
-      .mockReturnValue({ parsed: { DATABASE_URL: environmentFactory().TEST_DATABASE_URL } });
+    const { TEST_DATABASE_URL: dedicated, ...environment } = environmentFactory();
+    jest.mocked(config).mockReturnValue({
+      parsed: { ...environment, DATABASE_URL: dedicated },
+    });
     expect(loadTestEnvironment()).toBe(environmentFactory().TEST_DATABASE_URL);
+  });
+
+  it.each([
+    { UPLOAD_PUBLIC_PATH: './storage/public' },
+    { UPLOAD_PRIVATE_PATH: './storage/private' },
+    { UPLOAD_PUBLIC_PATH: './storage/test/../public' },
+    { UPLOAD_PRIVATE_PATH: '' },
+  ])('refuses unsafe upload storage before migrations or fixtures (%#)', async (paths) => {
+    jest.mocked(config).mockReturnValue({ parsed: environmentFactory(paths) });
+    await expect(globalSetup()).rejects.toThrow(/upload paths/);
+    expect(Client).not.toHaveBeenCalled();
+    expect(execSync).not.toHaveBeenCalled();
   });
 
   it('refuses migrations if the connected server returns a different database identity', async () => {
