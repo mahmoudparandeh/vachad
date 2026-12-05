@@ -1,0 +1,92 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+import { PaginationMetaDto } from '@common/dto/pagination-meta.dto';
+import { SuccessEnvelopeDto } from '@common/dto/success-envelope.dto';
+import { UserStatus } from '@/generated/prisma/enums';
+
+export class UserRoleSummaryDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'کاربر' })
+  name!: string;
+
+  @ApiProperty({ example: 'user' })
+  slug!: string;
+}
+
+export class UserAvatarDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  url!: string;
+
+  @ApiProperty({ example: 'image/png' })
+  mimeType!: string;
+
+  @ApiProperty({
+    example: 204800,
+    oneOf: [{ type: 'integer' }, { type: 'string', pattern: '^\\d+$' }],
+  })
+  size!: number | string;
+}
+
+export class UserResponseDto {
+  @ApiProperty({ description: 'آیا کاربر قبلاً رمز عبور تنظیم کرده است؟', example: false })
+  hasPassword!: boolean;
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'علی' })
+  firstName!: string;
+
+  @ApiProperty({ example: 'رضایی' })
+  lastName!: string;
+
+  @ApiProperty({ example: '001****679', description: 'کد ملی ماسک‌شده' })
+  nationalCode!: string;
+
+  @ApiProperty({ example: '0912***4567', description: 'تلفن ماسک‌شده' })
+  phone!: string;
+
+  @ApiProperty({ enum: UserStatus })
+  status!: UserStatus;
+
+  @ApiProperty({
+    type: UserRoleSummaryDto,
+    nullable: true,
+    description: 'نقش حذف‌شده در پاسخ نمایش داده نمی‌شود.',
+  })
+  role!: UserRoleSummaryDto | null;
+
+  @ApiPropertyOptional({ type: UserAvatarDto, nullable: true })
+  avatar!: UserAvatarDto | null;
+
+  @ApiProperty()
+  createdAt!: string;
+
+  @ApiProperty()
+  updatedAt!: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'زمان حذف نرم' })
+  deletedAt!: string | null;
+}
+
+export class UserListResponseDto {
+  @ApiProperty({ type: [UserResponseDto] })
+  items!: UserResponseDto[];
+
+  @ApiProperty({ type: PaginationMetaDto })
+  meta!: PaginationMetaDto;
+}
+
+export class UserResponseEnvelopeDto extends SuccessEnvelopeDto {
+  @ApiProperty({ type: UserResponseDto })
+  data!: UserResponseDto;
+}
+
+export class UserListResponseEnvelopeDto extends SuccessEnvelopeDto {
+  @ApiProperty({ type: UserListResponseDto })
+  data!: UserListResponseDto;
+}

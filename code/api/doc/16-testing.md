@@ -1,0 +1,46 @@
+# تست و جداسازی پایگاه داده
+
+runner موجود Jest برای unit و Jest/Supertest برای HTTP و integration است. E2E برنامهٔ واقعی، pipe/guard/filter/interceptor و PostgreSQL واقعی را اجرا می‌کند؛ SMS با adapter آزمایشی مرزی جایگزین می‌شود. تست‌ها در `src/**/*.spec.ts` و `test/*.e2e-spec.ts` هستند.
+
+## محیط اجباری تست
+
+`.env.test.example` را به `.env.test` کپی و اتصال خصوصی را تنظیم کنید. runner فقط `TEST_DATABASE_URL` داخل همین فایل را می‌پذیرد؛ برای سازگاری، `DATABASE_URL` داخل همین فایل نیز در صورت نبود کلید جدید مجاز است. مقدار ارث‌رسیدهٔ توسعه/تولید هرگز انتخاب نمی‌شود.
+
+شرط مقصد: PostgreSQL، host فقط `localhost/127.0.0.1/[::1]`، پورت `55432` و دیتابیس دقیق `vachad_test`. query فقط `schema=public` است؛ پارامترهای تغییر host/options رد می‌شوند. `PG*` و shadow ارث‌رسیده پاک می‌شوند. قبل از migration و قبل از هر ساخت برنامهٔ تست، کوئری read-only نام واقعی دیتابیس و schema را بررسی می‌کند. شکست/نبود فایل یا mismatch اجرای suite را متوقف می‌کند؛ fixture اجرا نمی‌شود و راز چاپ نمی‌شود.
+
+پایگاه دادهٔ تست باید از قبل توسط مالک محیط ایجاد شده باشد. runner فقط `migrate deploy` اجرا می‌کند؛ reset/drop/truncate انجام نمی‌دهد. fixtureها هویت‌های تصادفی می‌سازند و نقش‌های سیستمی را همگام می‌کنند؛ بنابراین این دیتابیس باید اختصاصی تست باشد و دادهٔ شخصی نداشته باشد. storage تست نیز `./storage/test/public` و `./storage/test/private` است.
+
+```sh
+npm test -- --runInBand
+npm run test:e2e
+```
+
+## پوشش رفتاری
+
+| دسته | موارد مهم |
+| --- | --- |
+| محیط | URL ارث‌رسیده، فایل گمشده، URL ناسالم، هویت DB و خطای بدون راز |
+| JWT | امضا، الگوریتم، purpose، exp اجباری، نشست و نقش زنده |
+| رمز/OTP | اولین ورود، ورود رمز و OTP، hash، purpose/user binding، expiry، attempts، cooldown و مصرف هم‌زمان |
+| refresh | چرخش اتمیک، reuse و ابطال پایدار خانواده/نشست با پاسخ خطا |
+| کاربران | checksum، نرمال‌سازی، allowlist، نقش، فهرست، ماسک، وضعیت، حذف/restore و آواتار |
+| RBAC | مجوز گمشده/حذف‌شده، اعطا/ابطال، مدیر کل دیتابیسی و جلوگیری از ارتقای اختیار |
+| فایل | MIME/پسوند/magic bytes/حجم، traversal، مالکیت، جبران و حفظ bytes در حذف نرم |
+| حذف نرم | ۹ مدل، counts/updates/deletes، روابط و محدودیت transaction/nested |
+| قرارداد | envelope، خطاهای امن، سلامت و OpenAPI |
+
+factoryهای `test/fixtures` دادهٔ معتبر و مستقل می‌سازند. حساب محلی ثابت برای production ایجاد نمی‌شود؛ هویت/رمز seed مدیر از محیط خصوصی می‌آید. تست‌ها حق استفاده از اتصال توسعه یا چاپ اعتبارنامه را ندارند.
+
+```sh
+npx prisma validate
+npm run prisma:generate
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+npm run openapi:generate
+```
+
+خروجی نهایی هر فرمان باید صفر باشد. خطای عمدی ۵۰۰ در test fixture یا ۵۰۳ در سناریوی قطع DB با assertion بررسی می‌شود و شکست suite نیست. هشدار runtime دربارهٔ experimental VM modules مربوط به فرمان Jest موجود است.
+
+راستی‌آزمایی Docker مستقل است: ساخت تصویر واقعی، کانتینر PostgreSQL، سلامت، Swagger HTML، JSON خام، مسیرهای محافظت‌شده و seed تولید باید بررسی شوند. صرفاً `compose config` یا وجود فایل spec کافی نیست. مسیر و فرمان‌های آن در [Docker](06-docker.md) است. شمار دقیق آزمون‌ها در گزارش نهایی همان اجرا ثبت می‌شود، نه به‌عنوان عدد ثابت و زودکهنه در این راهنما.

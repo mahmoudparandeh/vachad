@@ -1,0 +1,19 @@
+# Root-level ignores for the thin repository container.
+# The backend keeps its own ignore rules in code/api/.gitignore.
+
+code/api/node_modules/
+code/api/dist/
+code/api/coverage/
+code/api/src/generated/
+code/api/logs/
+code/api/storage/
+code/api/.env
+code/api/.env.*
+!code/api/.env.example
+!code/api/.env.test.example
+code/api/*.log
+
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,18 @@
+# Apply over docker-compose.yml with a separate project name and isolated ports.
+services:
+  backend:
+    env_file:
+      - ${VERIFY_ENV_FILE:?dedicated verification environment required}
+    environment:
+      APP_PORT: ${APP_PORT:?isolated APP_PORT required}
+      APP_URL: http://localhost:${APP_PORT}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?strong verification key required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?separate verification key required}
+      PASSWORD_HASH_ROUNDS: 12
+      OTP_PROVIDER: sms
+      OTP_FIXED_CODE: ''
+      SWAGGER_ENABLED: 'true'
+      SWAGGER_PATH: swagger
+      CORS_ORIGIN: http://localhost:${APP_PORT}
+      UPLOAD_PUBLIC_PATH: /app/storage/public
+      UPLOAD_PRIVATE_PATH: /app/storage/private

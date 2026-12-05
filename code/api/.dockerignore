@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+logs
+src/generated
+storage
+test
+doc
+.vscode
+.idea

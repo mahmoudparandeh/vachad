@@ -1,0 +1,123 @@
+import { execSync } from 'node:child_process';
+import { config } from 'dotenv';
+import { Client } from 'pg';
+
+import globalSetup from './global-setup-e2e';
+import { loadTestEnvironment } from './test-environment';
+
+jest.mock('node:child_process', () => ({ execSync: jest.fn() }));
+jest.mock('dotenv', () => ({ config: jest.fn() }));
+jest.mock('pg', () => ({ Client: jest.fn() }));
+
+function environmentFactory(overrides: Record<string, string> = {}) {
+  return {
+    NODE_ENV: 'test',
+    TEST_DATABASE_URL: 'postgresql://test:fixture-only@localhost:55432/vachad_test?schema=public',
+    ...overrides,
+  };
+}
+
+function databaseIdentityFactory(database = 'vachad_test') {
+  return { rows: [{ database, schema: 'public' }] };
+}
+
+describe('E2E database isolation', () => {
+  const originalEnvironment = { ...process.env };
+  const connect = jest.fn();
+  const query = jest.fn();
+  const end = jest.fn();
+
+  beforeEach(() => {
+    jest.mocked(config).mockReturnValue({ parsed: environmentFactory() });
+    connect.mockResolvedValue(undefined);
+    query.mockResolvedValue(databaseIdentityFactory());
+    end.mockResolvedValue(undefined);
+    jest.mocked(Client).mockImplementation(() => ({ connect, query, end }) as unknown as Client);
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnvironment };
+    jest.resetAllMocks();
+  });
+
+  it('fails before migrations when dedicated test configuration is missing despite an inherited production URL', async () => {
+    process.env.DATABASE_URL =
+      'postgresql://app:inherited-credential@production.example:5432/vachad';
+    jest.mocked(config).mockReturnValue({ parsed: {} });
+
+    await expect(globalSetup()).rejects.toThrow(/TEST_DATABASE_URL/);
+    expect(execSync).not.toHaveBeenCalled();
+  });
+
+  it.each(['vachad', 'production'])(
+    'ignores an inherited %s URL and migrates only the verified test database',
+    async (database) => {
+      process.env.DATABASE_URL = `postgresql://app:inherited-credential@remote.example:5432/${database}`;
+      process.env.SHADOW_DATABASE_URL = process.env.DATABASE_URL;
+      process.env.PGHOST = 'remote.example';
+
+      await globalSetup();
+
+      expect(process.env.DATABASE_URL).toBe(environmentFactory().TEST_DATABASE_URL);
+      expect(process.env.SHADOW_DATABASE_URL).toBeUndefined();
+      expect(process.env.PGHOST).toBeUndefined();
+      expect(execSync).toHaveBeenCalledTimes(1);
+      expect(end).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('fails closed when the dedicated file cannot be read', () => {
+    jest
+      .mocked(config)
+      .mockReturnValue({ error: Object.assign(new Error('unreadable file'), { code: 'ENOENT' }) });
+    expect(loadTestEnvironment).toThrow(/TEST_DATABASE_URL/);
+    expect(Client).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '',
+    'invalid-credential-url',
+    'postgresql://test:fixture-only@localhost:55432/vachad',
+    'postgresql://test:fixture-only@localhost:5432/vachad_test',
+    'postgresql://test:fixture-only@remote.example:55432/vachad_test',
+    'postgresql://test:fixture-only@localhost:55432/vachad_test?host=remote.example',
+    'postgresql://test:fixture-only@localhost:55432/vachad_test?options=-csearch_path=other',
+    'mysql://test:fixture-only@localhost:55432/vachad_test',
+  ])('rejects an unsafe dedicated URL without exposing its contents (%#)', async (url) => {
+    jest.mocked(config).mockReturnValue({ parsed: environmentFactory({ TEST_DATABASE_URL: url }) });
+    await expect(globalSetup()).rejects.toThrow(/TEST_DATABASE_URL/);
+    expect(Client).not.toHaveBeenCalled();
+    expect(execSync).not.toHaveBeenCalled();
+  });
+
+  it('accepts a legacy DATABASE_URL only when explicitly present in the dedicated test file', () => {
+    jest
+      .mocked(config)
+      .mockReturnValue({ parsed: { DATABASE_URL: environmentFactory().TEST_DATABASE_URL } });
+    expect(loadTestEnvironment()).toBe(environmentFactory().TEST_DATABASE_URL);
+  });
+
+  it('refuses migrations if the connected server returns a different database identity', async () => {
+    query.mockResolvedValue(databaseIdentityFactory('vachad'));
+    await expect(globalSetup()).rejects.toThrow(/identity verification failed/);
+    expect(execSync).not.toHaveBeenCalled();
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
+  it('sanitizes connection failures before any database mutation', async () => {
+    connect.mockRejectedValue(new Error('fixture-only database credential'));
+    await expect(globalSetup()).rejects.toThrow(
+      '[e2e] Dedicated test database identity verification failed; no migrations or fixtures were applied',
+    );
+    expect(execSync).not.toHaveBeenCalled();
+  });
+
+  it('sanitizes migration failures so connection credentials cannot reach test output', async () => {
+    jest.mocked(execSync).mockImplementation(() => {
+      throw new Error('fixture-only database credential');
+    });
+    await expect(globalSetup()).rejects.toThrow(
+      '[e2e] Test database migration failed; inspect the dedicated database without exposing credentials',
+    );
+  });
+});

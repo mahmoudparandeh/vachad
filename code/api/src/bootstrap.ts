@@ -1,0 +1,100 @@
+import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import helmet from 'helmet';
+
+import type { AppConfig, SwaggerConfig } from '@config/configuration';
+import type { Application } from 'express';
+
+export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
+  const appConfig = app.get(ConfigService).getOrThrow<AppConfig>('app');
+  const documentConfig = new DocumentBuilder()
+    .setTitle(`${appConfig.name} API`)
+    .setDescription(
+      'مستندات API بک‌اند وچد — فاز دو: هویت و دسترسی (کاربران، نقش‌ها، دسترسی‌ها)، احراز هویت با OTP و مدیریت فایل.',
+    )
+    .setVersion(appConfig.version)
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'توکن دسترسی',
+      },
+      'access-token',
+    )
+    .build();
+
+  const document = SwaggerModule.createDocument(app, documentConfig);
+  for (const item of Object.values(document.paths)) {
+    for (const method of ['get', 'post', 'patch', 'put', 'delete'] as const) {
+      const operation = item?.[method];
+      if (!operation) continue;
+      const required: unknown = (operation as unknown as Record<string, unknown>)[
+        'x-required-permissions'
+      ];
+      if (Array.isArray(required))
+        operation.description =
+          `${operation.description ?? ''}\n\nمجوزهای الزامی: ${required.join('، ')}. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.`.trim();
+      if (!operation.responses['429'])
+        operation.responses['429'] = {
+          description: 'تعداد درخواست‌ها بیش از حد مجاز است؛ Retry-After را رعایت کنید.',
+        };
+    }
+  }
+  const update = document.paths[`/${appConfig.apiPrefix}/users/{id}`]?.patch;
+  const body = update?.requestBody;
+  if (body && 'content' in body)
+    body.content['multipart/form-data'] = {
+      schema: {
+        allOf: [
+          { $ref: '#/components/schemas/UpdateUserDto' },
+          {
+            type: 'object',
+            properties: {
+              avatar: {
+                type: 'string',
+                format: 'binary',
+                description: 'تصویر آواتار جدید؛ هم‌زمان با removeAvatar=true مجاز نیست.',
+              },
+            },
+          },
+        ],
+      },
+    };
+  return document;
+}
+
+/**
+ * Applies every application-level concern that is independent of the HTTP
+ * adapter. Shared by main.ts and the e2e suite so tests exercise the real
+ * bootstrap (prefix, helmet, CORS, Swagger, shutdown hooks).
+ *
+ * Public files are intentionally **not** mounted as static assets. They are
+ * served by `FilesController`, which loads the database row first, so a
+ * soft-deleted row stops being reachable without deleting its bytes.
+ */
+export function configureApp(app: INestApplication): void {
+  const configService = app.get(ConfigService);
+  const appConfig = configService.getOrThrow<AppConfig>('app');
+  const swaggerConfig = configService.getOrThrow<SwaggerConfig>('swagger');
+
+  app.setGlobalPrefix(appConfig.apiPrefix);
+  if (configService.get<boolean>('auth.trustProxy')) {
+    (app.getHttpAdapter().getInstance() as Application).set('trust proxy', 1);
+  }
+  app.use(helmet());
+  app.enableCors({
+    origin: appConfig.corsOrigins,
+    credentials: true,
+  });
+
+  if (swaggerConfig.enabled) {
+    SwaggerModule.setup(swaggerConfig.path, app, createSwaggerDocument(app), {
+      jsonDocumentUrl: `${swaggerConfig.path}-json`,
+      swaggerOptions: { persistAuthorization: false },
+    });
+  }
+
+  app.enableShutdownHooks();
+}

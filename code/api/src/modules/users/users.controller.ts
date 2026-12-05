@@ -1,0 +1,207 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConflictResponse,
+  ApiConsumes,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+
+import { PERMISSIONS } from '@common/constants/rbac.constants';
+import { ERROR_CODES } from '@common/constants/error-codes';
+import { MESSAGES } from '@common/constants/messages.fa';
+import { CurrentUser } from '@common/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
+import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
+import { RequirePermissions } from '@common/decorators/require-permissions.decorator';
+import { ApiErrorResponseDto } from '@common/dto/api-error-response.dto';
+import { MessageEnvelopeDto } from '@common/dto/success-envelope.dto';
+import { ChangeUserStatusDto } from './dto/change-user-status.dto';
+import { CreateUserDto } from './dto/create-user.dto';
+import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { UserListResponseEnvelopeDto, UserResponseEnvelopeDto } from './dto/user-response.dto';
+import { UsersService } from './users.service';
+import { ApiErrors } from '@common/decorators/api-errors.decorator';
+
+@ApiTags('users')
+@ApiBearerAuth('access-token')
+@Controller('users')
+@ApiErrors()
+export class UsersController {
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly permissions: PermissionResolver,
+  ) {}
+
+  @Post()
+  @RequirePermissions(PERMISSIONS.USERS_CREATE)
+  @UseInterceptors(FileInterceptor('avatar'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'ایجاد کاربر (با آواتار اختیاری)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['firstName', 'lastName', 'nationalCode', 'phone', 'roleId'],
+      properties: {
+        firstName: { type: 'string' },
+        lastName: { type: 'string' },
+        nationalCode: { type: 'string' },
+        phone: { type: 'string' },
+        roleId: { type: 'string', format: 'uuid' },
+        status: { type: 'string', enum: ['ACTIVE', 'INACTIVE'] },
+        avatar: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiCreatedResponse({ type: UserResponseEnvelopeDto })
+  @ApiConflictResponse({
+    description: 'کد ملی یا شماره تلفن تکراری است.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'ورودی نامعتبر است.', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async create(
+    @Body() dto: CreateUserDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() avatar?: Express.Multer.File,
+  ) {
+    await this.usersService.assertMayManage(user, undefined, dto.roleId);
+    return this.usersService.create(dto, avatar);
+  }
+
+  @Get()
+  @RequirePermissions(PERMISSIONS.USERS_READ)
+  @ApiOperation({ summary: 'فهرست، جستجو و صفحه‌بندی کاربران' })
+  @ApiOkResponse({ type: UserListResponseEnvelopeDto })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async findAll(@Query() query: ListUsersQueryDto, @CurrentUser() user: AuthenticatedUser) {
+    if (
+      query.deleted &&
+      query.deleted !== 'exclude' &&
+      !(await this.permissions.hasPermission(user.roleId, PERMISSIONS.USERS_RESTORE))
+    ) {
+      throw new ForbiddenException({
+        code: ERROR_CODES.FORBIDDEN,
+        message: MESSAGES.PERMISSION_DENIED,
+      });
+    }
+    return this.usersService.findAll(query);
+  }
+
+  @Get(':id')
+  @RequirePermissions(PERMISSIONS.USERS_READ)
+  @ApiOperation({ summary: 'جزئیات کاربر' })
+  @ApiOkResponse({ type: UserResponseEnvelopeDto })
+  @ApiNotFoundResponse({ description: 'کاربر یافت نشد.', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersService.findOne(id);
+  }
+
+  @Patch(':id/status')
+  @RequirePermissions(PERMISSIONS.USERS_CHANGE_STATUS)
+  @ApiOperation({
+    summary: 'تغییر وضعیت کاربر',
+    description: 'غیرفعال‌سازی نشست‌ها و توکن‌های تازه‌سازی کاربر را باطل می‌کند.',
+  })
+  @ApiOkResponse({ type: UserResponseEnvelopeDto })
+  @ApiNotFoundResponse({ description: 'کاربر یافت نشد.', type: ApiErrorResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: 'وضعیت تغییر نکرده یا ورودی نامعتبر است.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async changeStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangeUserStatusDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.usersService.assertMayManage(user, id);
+    return this.usersService.changeStatus(id, dto);
+  }
+
+  @Patch(':id')
+  @RequirePermissions(PERMISSIONS.USERS_UPDATE)
+  @UseInterceptors(FileInterceptor('avatar'))
+  @ApiConsumes('application/json', 'multipart/form-data')
+  @ApiBody({ type: UpdateUserDto })
+  @ApiOperation({
+    summary: 'ویرایش کاربر',
+    description: 'فقط فیلدهای مجاز (نام، نام خانوادگی، کد ملی، تلفن، نقش) قابل تغییرند.',
+  })
+  @ApiOkResponse({ type: UserResponseEnvelopeDto })
+  @ApiNotFoundResponse({ description: 'کاربر یافت نشد.', type: ApiErrorResponseDto })
+  @ApiConflictResponse({
+    description: 'کد ملی یا شماره تلفن تکراری است.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'ورودی نامعتبر است.', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() avatar?: Express.Multer.File,
+  ) {
+    await this.usersService.assertMayManage(user, id, dto.roleId);
+    return this.usersService.update(id, dto, avatar);
+  }
+
+  @Delete(':id')
+  @RequirePermissions(PERMISSIONS.USERS_DELETE)
+  @ApiOperation({
+    summary: 'حذف نرم کاربر',
+    description: 'نشست‌ها و توکن‌های تازه‌سازی کاربر باطل می‌شوند.',
+  })
+  @ApiOkResponse({ type: MessageEnvelopeDto })
+  @ApiNotFoundResponse({ description: 'کاربر یافت نشد.', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.usersService.assertMayManage(user, id);
+    await this.usersService.remove(id);
+    return undefined;
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.USERS_RESTORE)
+  @ApiOperation({
+    summary: 'بازیابی کاربر حذف‌شده',
+    description: 'نقش و یکتایی کد ملی/تلفن پیش از بازیابی بررسی می‌شوند.',
+  })
+  @ApiOkResponse({ type: UserResponseEnvelopeDto })
+  @ApiNotFoundResponse({ description: 'کاربر یافت نشد.', type: ApiErrorResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: 'کاربر حذف نشده یا نقش معتبر نیست.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
+  async restore(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.usersService.assertMayManage(user, id);
+    return this.usersService.restore(id);
+  }
+}
