@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 
 import { ERROR_CODES } from '@common/constants/error-codes';
+import { MESSAGES } from '@common/constants/messages.fa';
 import { USER_ROLE_SLUG } from '@common/constants/rbac.constants';
 import { UserStatus } from '@/generated/prisma/enums';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -83,7 +84,7 @@ describeWithDatabase('Authentication boundaries (e2e)', () => {
       .set(bearer(token))
       .expect(401);
 
-    expect((response.body as { message: string }).message).toContain('غیرفعال');
+    expect((response.body as { message: string }).message).toBe(MESSAGES.TOKEN_INVALID);
   });
 
   it('denies a regular user access to the users list (no users.read)', async () => {

@@ -1,4 +1,5 @@
-import { execSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { deployIdentity } from '../src/scripts/identity-deployment';
 
 import { loadTestEnvironment, verifyTestDatabaseIdentity } from './test-environment';
 
@@ -7,11 +8,12 @@ export default async function globalSetup(): Promise<void> {
   const databaseUrl = loadTestEnvironment();
   await verifyTestDatabaseIdentity(databaseUrl);
 
-  const prismaBin =
-    process.platform === 'win32' ? 'node_modules\\.bin\\prisma.cmd' : './node_modules/.bin/prisma';
-
   try {
-    execSync(`"${prismaBin}" migrate deploy`, { stdio: 'pipe', env: process.env });
+    const evidence = await deployIdentity(databaseUrl, {
+      target: 'isolated',
+      evidencePath: resolve('storage/test/identity-cutover.json'),
+    });
+    process.env.AUTH_LEGACY_CUTOFF = evidence.cutoff;
   } catch {
     throw new Error(
       '[e2e] Test database migration failed; inspect the dedicated database without exposing credentials',

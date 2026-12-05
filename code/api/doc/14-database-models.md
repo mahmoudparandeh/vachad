@@ -4,14 +4,18 @@
 
 | مدل | فیلدهای ویژه و قید |
 | --- | --- |
-| `User` | firstName/lastName تا۱۲۰؛ nationalCode ده‌رقمی unique؛ phone تا۳۲ unique؛ password nullable تا۲۵۵؛ status ACTIVE پیش‌فرض یا INACTIVE؛ roleId الزامی؛ avatarFileId nullable unique |
+| `User` | فقط ADMIN؛ personId nullable unique؛ password مستقل nullable تا۲۵۵؛ status/roleId/avatarFileId و روابط مدیریتی قبلی؛ بدون فیلد هویتی |
+| `Person` | firstName/lastName تا۱۲۰؛ nationalCode یکتای۱۰؛ fatherName nullable۱۲۰؛ phone nullable unique۳۲؛ gender nullable؛ birthDate نوع DATE |
+| `WebsiteUser` | personId اجباری unique؛ password/status مستقل؛ بدون role یا phone یا فیلد هویتی |
+| `PersonnelProfile` | personId غیرunique و companyId؛ personnelCode۵۰ با unique در شرکت؛ بدون JSON یا FK مرجع |
+| `PersonRelationship` | personId/relatedPersonId/type۵۰ با unique سه‌تایی و منع self؛ relationship nullable۱۲۰؛ DEPENDENT_OF از وابسته به کارمند |
 | `Role` | name و slug هرکدام تا۸۰ و unique؛ description تا۲۵۵ |
 | `Permission` | slug تا۱۲۰ unique؛ name تا۱۲۰؛ description تا۲۵۵ |
 | `RolePermission` | roleId/permissionId و unique جفت؛ دارای UUID و timestamp مستقل |
-| `Session` | userId، userAgent تا۵۱۲ nullable، ipAddress تا۴۵ nullable، revokedAt nullable |
-| `RefreshToken` | userId، tokenHash unique، familyId، replacedByTokenId nullable، sessionId nullable، expiresAt، revokedAt و metadata nullable |
-| `OtpVerification` | userId اجباری، phone، codeHash، purpose، attempts پیش‌فرض۰، expiresAt، verifiedAt/consumedAt nullable |
-| `AuthChallenge` | userId، purpose، tokenHash unique، expiresAt، consumedAt nullable |
+| `Session` | userId/websiteUserId nullable با CHECK دقیقاً یک مالک؛ userAgent/ipAddress/revokedAt nullable |
+| `RefreshToken` | همان XOR مالک؛ tokenHash unique، familyId، replacedByTokenId/sessionId nullable، expiresAt، revokedAt و metadata |
+| `OtpVerification` | همان XOR مالک؛ phone مقصد snapshot، codeHash، purpose، attempts و expiresAt/verifiedAt/consumedAt |
+| `AuthChallenge` | همان XOR مالک؛ purpose، tokenHash unique، expiresAt و consumedAt |
 | `File` | originalName/filename تا۲۵۵، mimeType تا۱۵۰، extension تا۲۰، size BigInt، storagePath تا۱۰۲۴، visibility پیش‌فرض PRIVATE، ownerId nullable |
 | `City` | جدول cities؛ name تا۱۲۰، parentId nullable از همین مدل، status بولی پیش‌فرض true |
 | `Unit` | جدول units؛ همان فیلدها با درخت مستقل |
@@ -28,7 +32,7 @@ enumهای purpose: OTP برابر FIRST_PASSWORD_SETUP/LOGIN/FORGOT_PASSWORD و
 
 ## محدودهٔ افزونه
 
-`prisma.client` روی هر ۱۵ مدل، top-level `findMany/findFirst/findFirstOrThrow/findUnique/findUniqueOrThrow/count/aggregate/groupBy/update/updateMany` را همیشه با `deletedAt:null` محدود می‌کند؛ حتی اگر caller خلاف آن را داده باشد. `delete/deleteMany` به update زمان حذف تبدیل می‌شوند.
+`prisma.client` روی هر۱۹ مدل، top-level `findMany/findFirst/findFirstOrThrow/findUnique/findUniqueOrThrow/count/aggregate/groupBy/update/updateMany` را همیشه با `deletedAt:null` محدود می‌کند؛ حتی اگر caller خلاف آن را داده باشد. `delete/deleteMany` به update زمان حذف تبدیل می‌شوند. Person/حساب/پروفایل/شرکت در رابطه‌های nested صریح فیلتر می‌شوند. حذف User، Person مشترک را حذف نمی‌کند؛ restore حساب Person حذف‌شده را ضمنی برنمی‌گرداند. [انتقال هویت](20-identity-migration.md).
 
 `create/createMany` حذف نرم نمی‌خواهند؛ nested write و `upsert` روی کلاینت عادی عمداً رد می‌شوند. `client.$transaction` نیز رد می‌شود؛ بازنویسی delete در interactive transaction ممکن است از rollback خارج شود، پس تراکنش‌ها از `base.$transaction` با فیلتر و update نرم صریح استفاده می‌کنند.
 

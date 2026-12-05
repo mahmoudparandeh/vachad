@@ -10,6 +10,8 @@
 
 ## migration و seed
 
+برای نسخهٔ Person، ابتدا [runbook انتقال کنترل‌شده](20-identity-migration.md) اجرا شود. ordinary deploy فقط expand/backfill دارد و contract را stage نمی‌کند. شروع binary نهایی پیش از contract-verified ممنوع است. issuer قدیمی باید متوقف و cutoff UTC ثابت در evidence ثبت شود. این فاز توسعه یا پردازهٔ۵۵۵۵ را تغییر نداده است.
+
 ```sh
 npx prisma migrate status
 npm run prisma:migrate:deploy
@@ -25,7 +27,7 @@ npm run start:prod
 
 seed نقش/مجوزهای سیستمی را به تعریف کد همگام می‌کند؛ تغییرات دستی آن‌ها ممکن است برگردند. seed رمز مدیر موجود را تغییر نمی‌دهد، حساب دیگری را مدیر نمی‌کند و کاربر حذف‌شده را restore نمی‌کند. پیش از اجرا اثر سیاست دسترسی را مرور کنید. از seed برای تغییر رمز استفاده نکنید؛ جریان reset برای آن است.
 
-migrationهای اعمال‌شده تغییر نمی‌کنند و rollout دیتابیس قدیمی باید با [یادداشت انتقال](04-database.md) بررسی شود؛ تاریخچه شامل تغییرات غیر افزایشی قدیمی است. در این فاز schema جدیدی به آن تاریخچه اضافه نشده است.
+migrationهای شش‌گانهٔ اعمال‌شده تغییر نمی‌کنند. دو migration جدید expand/backfill افزوده شده و contract خارج از مسیر معمول فقط پس از gate مستقل stage می‌شود. بازگشت پیش و پس از contract محدودیت متفاوت دارد؛ runbook را پیش از اجرا بخوانید.
 
 ## کنترل پس از شروع
 

@@ -1,6 +1,6 @@
 import { config } from 'dotenv';
 import { Client } from 'pg';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ISOLATION_ERROR =
@@ -57,6 +57,21 @@ export function loadTestEnvironment(): string {
     OTP_PROVIDER: 'sms',
     OTP_FIXED_CODE: '',
   });
+  const evidencePath = resolve(root, 'storage/test/identity-cutover.json');
+  if (existsSync(evidencePath)) {
+    const evidence = JSON.parse(readFileSync(evidencePath, 'utf8')) as {
+      database?: string;
+      cutoff?: string;
+      phase?: string;
+    };
+    if (
+      evidence.database !== 'vachad_test' ||
+      !evidence.cutoff ||
+      evidence.phase !== 'contract-verified'
+    )
+      throw new Error('[e2e] Identity migration evidence is incomplete');
+    process.env.AUTH_LEGACY_CUTOFF = evidence.cutoff;
+  }
   return dedicated;
 }
 

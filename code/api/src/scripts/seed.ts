@@ -146,17 +146,16 @@ async function seedAdministrator(
   const firstName = process.env.ADMIN_FIRST_NAME?.trim() || 'مدیر';
   const lastName = process.env.ADMIN_LAST_NAME?.trim() || 'سامانه';
 
-  const existing = await prisma.user.findFirst({
-    where: { OR: [{ phone }, { nationalCode }] },
-    select: { id: true, phone: true, nationalCode: true, roleId: true, deletedAt: true },
-  });
+  const person = await prisma.person.findFirst({ where: { OR: [{ phone }, { nationalCode }] } });
+  const existing = person ? await prisma.user.findUnique({ where: { personId: person.id } }) : null;
 
   if (existing) {
     if (
-      existing.phone !== phone ||
-      existing.nationalCode !== nationalCode ||
+      person?.phone !== phone ||
+      person?.nationalCode !== nationalCode ||
       existing.roleId !== roleId ||
-      existing.deletedAt
+      existing.deletedAt ||
+      person?.deletedAt
     ) {
       throw new Error(
         'Administrator identity is already reserved; seed never elevates or restores an existing user',
@@ -168,12 +167,21 @@ async function seedAdministrator(
 
   const passwordHash = await hash(password, toHashRounds(process.env.PASSWORD_HASH_ROUNDS));
 
+  if (
+    person &&
+    (person.deletedAt ||
+      person.nationalCode !== nationalCode ||
+      person.phone !== phone ||
+      person.firstName !== firstName ||
+      person.lastName !== lastName)
+  )
+    throw new Error('Administrator identity is already reserved; seed never overwrites a Person');
+  const identity =
+    person ?? (await prisma.person.create({ data: { firstName, lastName, nationalCode, phone } }));
+
   await prisma.user.create({
     data: {
-      firstName,
-      lastName,
-      nationalCode,
-      phone,
+      personId: identity.id,
       password: passwordHash,
       roleId,
     },

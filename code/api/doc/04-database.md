@@ -1,6 +1,6 @@
 # پایگاه داده، migration و seed
 
-مدل در `prisma/schema.prisma`، اتصال CLI در `prisma.config.ts` و اتصال برنامه در `PrismaService` است. وابستگی ثبت‌شدهٔ Prisma نسخهٔ 7.10.1 است. نام ستون‌ها و جدول‌ها `snake_case` و نام فیلدهای TypeScript `camelCase` است. هر ۱۵ مدل UUID و سه زمان `createdAt/updatedAt/deletedAt` دارند.
+مدل در `prisma/schema.prisma`، اتصال CLI در `prisma.config.ts` و اتصال برنامه در `PrismaService` است. وابستگی ثبت‌شدهٔ Prisma نسخهٔ 7.10.1 است. نام ستون‌ها و جدول‌ها `snake_case` و نام فیلدهای TypeScript `camelCase` است. هر۱۹ مدل UUID و سه زمان `createdAt/updatedAt/deletedAt` دارند.
 
 | migration موجود | کار |
 | --- | --- |
@@ -22,6 +22,10 @@ npm run prisma:seed
 ```
 
 `migrate deploy` برای اعمال تاریخچهٔ موجود است. برای تغییر آینده، migration جدید با SQL بازبینی‌شده، برنامهٔ بازگشت و آزمون انتقال داده بسازید. `migrate dev` فقط در توسعه با shadow مستقل مناسب است؛ هیچ فرمان reset بخشی از راه‌اندازی عادی نیست. بازگشت برنامه با image قبلی انجام می‌شود؛ migrationهای قدیمی rollback خودکار ندارند و بازگردانی schema باید با برنامهٔ جدا و پشتیبان آزموده‌شده انجام شود.
+
+## انتقال هویت Person
+
+schema اکنون۱۹ مدل دارد. شش migration تاریخی و checksum آن‌ها حفظ شده‌اند. دو مرحلهٔ expand/backfill در مسیر معمول و contract در controlled-migrations خارج از آن است. runner از همهٔ داده‌های قبلی snapshot دقیق می‌گیرد و فقط پس از gate اجازهٔ حذف چهار ستون User را می‌دهد. اجرای عادی deploy به‌تنهایی این انتقال را کامل نمی‌کند. [روش انتقال، cutoff ثابت و rollback](20-identity-migration.md).
 
 ## seed
 

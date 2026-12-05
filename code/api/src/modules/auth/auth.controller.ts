@@ -14,7 +14,8 @@ import {
 import { OtpPurpose, AuthChallengePurpose } from '@/generated/prisma/enums';
 import { AuthenticatedOnly } from '@common/decorators/require-permissions.decorator';
 import { CurrentUser } from '@common/decorators/current-user.decorator';
-import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
+import type { AccountPrincipal } from '@common/interfaces/authenticated-user.interface';
+import { AuthContext, type AccountType } from './account-context';
 import { ApiErrors } from '@common/decorators/api-errors.decorator';
 import { MessageEnvelopeDto } from '@common/dto/success-envelope.dto';
 import {
@@ -26,13 +27,15 @@ import {
 } from './dto/auth-response.dto';
 
 @ApiTags('احراز هویت')
-@Controller('auth')
+@Controller(['auth', 'admin/auth'])
+@AuthContext('ADMIN')
 @ApiErrors()
 @ApiResponse({ status: 400, description: 'ورودی نامعتبر', type: ApiErrorResponseDto })
 @ApiResponse({ status: 401, description: 'حساب یا مجوز نامعتبر', type: ApiErrorResponseDto })
 @ApiResponse({ status: 404, description: 'کاربر یافت نشد', type: ApiErrorResponseDto })
 @ApiResponse({ status: 429, description: 'محدودیت نرخ درخواست', type: ApiErrorResponseDto })
 export class AuthController {
+  protected readonly accountType: AccountType = 'ADMIN';
   constructor(private readonly auth: AuthService) {}
 
   @Public()
@@ -40,11 +43,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'تشخیص مسیر ورود با کد ملی',
-    description: 'بدون نمایش تلفن و اطلاعات شخصی؛ کاربر ناشناخته خطای NOT_FOUND می‌گیرد.',
+    description: 'پاسخ یکسان برای همه شناسه‌ها؛ مسیر OTP پس از اثبات مالکیت تعیین می‌شود.',
   })
   @ApiOkResponse({ type: IdentifyEnvelopeDto })
   identify(@Body() dto: IdentifyDto) {
-    return this.auth.identify(dto.nationalCode);
+    return this.auth.identify(dto.nationalCode, this.accountType);
   }
 
   @Public()
@@ -58,7 +61,11 @@ export class AuthController {
     type: ApiErrorResponseDto,
   })
   firstRequest(@Body() dto: IdentifyDto) {
-    return this.auth.requestOtp(dto.nationalCode, OtpPurpose.FIRST_PASSWORD_SETUP);
+    return this.auth.requestOtp(
+      dto.nationalCode,
+      OtpPurpose.FIRST_PASSWORD_SETUP,
+      this.accountType,
+    );
   }
 
   @Public()
@@ -67,7 +74,12 @@ export class AuthController {
   @ApiOperation({ summary: 'تأیید کد اولین ورود و دریافت چالش' })
   @ApiOkResponse({ type: ChallengeEnvelopeDto })
   firstVerify(@Body() dto: VerifyOtpDto) {
-    return this.auth.verifyOtp(dto.nationalCode, dto.code, OtpPurpose.FIRST_PASSWORD_SETUP);
+    return this.auth.verifyOtp(
+      dto.nationalCode,
+      dto.code,
+      OtpPurpose.FIRST_PASSWORD_SETUP,
+      this.accountType,
+    );
   }
 
   @Public()
@@ -81,6 +93,7 @@ export class AuthController {
       dto.challenge,
       dto.password,
       AuthChallengePurpose.FIRST_PASSWORD_SETUP,
+      this.accountType,
     );
   }
 
@@ -90,7 +103,7 @@ export class AuthController {
   @ApiOperation({ summary: 'ورود با کد ملی و رمز عبور' })
   @ApiOkResponse({ type: TokenEnvelopeDto })
   passwordLogin(@Body() dto: PasswordLoginDto) {
-    return this.auth.loginPassword(dto.nationalCode, dto.password);
+    return this.auth.loginPassword(dto.nationalCode, dto.password, this.accountType);
   }
 
   @Public()
@@ -100,7 +113,7 @@ export class AuthController {
   @ApiOkResponse({ type: OtpRequestEnvelopeDto })
   @ApiResponse({ status: 503, description: 'ارسال پیامک ناموفق است', type: ApiErrorResponseDto })
   forgotRequest(@Body() dto: IdentifyDto) {
-    return this.auth.requestOtp(dto.nationalCode, OtpPurpose.FORGOT_PASSWORD);
+    return this.auth.requestOtp(dto.nationalCode, OtpPurpose.FORGOT_PASSWORD, this.accountType);
   }
 
   @Public()
@@ -109,7 +122,12 @@ export class AuthController {
   @ApiOperation({ summary: 'تأیید کد بازیابی و دریافت چالش' })
   @ApiOkResponse({ type: ChallengeEnvelopeDto })
   forgotVerify(@Body() dto: VerifyOtpDto) {
-    return this.auth.verifyOtp(dto.nationalCode, dto.code, OtpPurpose.FORGOT_PASSWORD);
+    return this.auth.verifyOtp(
+      dto.nationalCode,
+      dto.code,
+      OtpPurpose.FORGOT_PASSWORD,
+      this.accountType,
+    );
   }
 
   @Public()
@@ -126,6 +144,7 @@ export class AuthController {
       dto.challenge,
       dto.password,
       AuthChallengePurpose.FORGOT_PASSWORD,
+      this.accountType,
     );
   }
 
@@ -139,7 +158,7 @@ export class AuthController {
   })
   @ApiOkResponse({ type: TokenEnvelopeDto })
   refresh(@Body() dto: RefreshDto) {
-    return this.auth.refresh(dto.refreshToken);
+    return this.auth.refresh(dto.refreshToken, this.accountType);
   }
 
   @Public()
@@ -149,16 +168,23 @@ export class AuthController {
   @ApiOkResponse({ type: OtpRequestEnvelopeDto })
   @ApiResponse({ status: 503, description: 'ارسال پیامک ناموفق است', type: ApiErrorResponseDto })
   loginRequest(@Body() dto: IdentifyDto) {
-    return this.auth.requestOtp(dto.nationalCode, OtpPurpose.LOGIN);
+    return this.auth.requestOtp(dto.nationalCode, OtpPurpose.LOGIN, this.accountType);
   }
 
   @Public()
   @Post('login/otp/verify')
   @HttpCode(200)
   @ApiOperation({ summary: 'ورود با کد یک‌بارمصرف' })
-  @ApiOkResponse({ type: TokenEnvelopeDto })
+  @ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: '#/components/schemas/TokenEnvelopeDto' },
+        { $ref: '#/components/schemas/ChallengeEnvelopeDto' },
+      ],
+    },
+  })
   loginVerify(@Body() dto: VerifyOtpDto) {
-    return this.auth.verifyOtp(dto.nationalCode, dto.code, OtpPurpose.LOGIN);
+    return this.auth.verifyOtp(dto.nationalCode, dto.code, OtpPurpose.LOGIN, this.accountType);
   }
 
   @AuthenticatedOnly()
@@ -167,7 +193,7 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ summary: 'خروج از نشست جاری' })
   @ApiOkResponse({ type: MessageEnvelopeDto })
-  logout(@CurrentUser() user: AuthenticatedUser) {
+  logout(@CurrentUser() user: AccountPrincipal) {
     return this.auth.logout(user);
   }
 
@@ -177,7 +203,7 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ summary: 'خروج از همه نشست‌ها' })
   @ApiOkResponse({ type: MessageEnvelopeDto })
-  logoutAll(@CurrentUser() user: AuthenticatedUser) {
+  logoutAll(@CurrentUser() user: AccountPrincipal) {
     return this.auth.logout(user, true);
   }
 
@@ -186,7 +212,7 @@ export class AuthController {
   @Get('me')
   @ApiOperation({ summary: 'اطلاعات امن حساب و مجوزهای فعلی' })
   @ApiOkResponse({ type: MeEnvelopeDto })
-  me(@CurrentUser() user: AuthenticatedUser) {
+  me(@CurrentUser() user: AccountPrincipal) {
     return this.auth.me(user);
   }
 }

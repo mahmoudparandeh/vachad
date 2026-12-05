@@ -5,6 +5,10 @@ import { createDomainGraph } from './fixtures/domain.factory';
 import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
 
 const models = [
+  'person',
+  'websiteUser',
+  'personnelProfile',
+  'personRelationship',
   'user',
   'role',
   'permission',
@@ -104,10 +108,7 @@ describe('Soft deletion and reserved uniqueness (integration)', () => {
     await expect(
       prisma.base.user.create({
         data: {
-          firstName: graph.user.firstName,
-          lastName: graph.user.lastName,
-          nationalCode: graph.user.nationalCode,
-          phone: graph.user.phone,
+          personId: graph.person.id,
           roleId: graph.role.id,
         },
       }),

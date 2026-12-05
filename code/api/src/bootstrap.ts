@@ -26,10 +26,11 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
     .build();
 
   const document = SwaggerModule.createDocument(app, documentConfig);
-  for (const item of Object.values(document.paths)) {
+  for (const [path, item] of Object.entries(document.paths)) {
     for (const method of ['get', 'post', 'patch', 'put', 'delete'] as const) {
       const operation = item?.[method];
       if (!operation) continue;
+      operation.operationId = `${method}_${path.replace(/[^a-zA-Z0-9]+/g, '_')}`;
       const required: unknown = (operation as unknown as Record<string, unknown>)[
         'x-required-permissions'
       ];

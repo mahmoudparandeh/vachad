@@ -63,6 +63,7 @@ export class PermissionsGuard implements CanActivate {
     if (!required || required.length === 0) {
       throw this.denied();
     }
+    if (user.accountType !== 'ADMIN') throw this.denied();
 
     const granted = await this.permissionResolver.getPermissionSlugs(user.roleId);
     if (required.every((permission) => granted.has(permission))) {

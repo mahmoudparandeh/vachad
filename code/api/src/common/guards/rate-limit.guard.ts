@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { HttpException, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import { ACCOUNT_CONTEXT_KEY, type AccountType } from '@modules/auth/account-context';
 import type { Request, Response } from 'express';
 import type { AuthConfig, ThrottleConfig } from '@config/configuration';
 import { ERROR_CODES } from '@common/constants/error-codes';
@@ -12,7 +14,10 @@ import { normalizeNationalCode } from '@common/utils/national-code';
 export class RateLimitGuard implements CanActivate {
   private readonly windows = new Map<string, { count: number; expiresAt: number }>();
   private lastCleanup = 0;
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly reflector: Reflector,
+  ) {}
 
   canActivate(context: ExecutionContext): boolean {
     const http = context.switchToHttp();
@@ -25,7 +30,11 @@ export class RateLimitGuard implements CanActivate {
     }
     const general = this.config.getOrThrow<ThrottleConfig>('throttle');
     this.consume(`global:${request.ip}`, general.limit, general.ttl, response);
-    if (context.getClass().name !== 'AuthController') return true;
+    const accountType = this.reflector.getAllAndOverride<AccountType>(ACCOUNT_CONTEXT_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!accountType) return true;
     const auth = this.config.getOrThrow<AuthConfig>('auth');
     this.consume(`auth-ip:${request.ip}`, auth.ipThrottleLimit, auth.throttleTtl, response);
     const body: unknown = request.body;
@@ -53,7 +62,7 @@ export class RateLimitGuard implements CanActivate {
       }
       if (identifier)
         this.consume(
-          `auth-id:${identifier}`,
+          `auth-id:${accountType}:${identifier}`,
           auth.identifierThrottleLimit,
           auth.throttleTtl,
           response,

@@ -1,22 +1,25 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-
-import { ERROR_CODES } from '@common/constants/error-codes';
-import { MESSAGES } from '@common/constants/messages.fa';
+import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { normalizeNationalCode } from '@common/utils/national-code';
-import { UserStatus } from '@/generated/prisma/enums';
+import { OtpPurpose, AuthChallengePurpose } from '@/generated/prisma/enums';
 import { PrismaService } from '@/prisma/prisma.service';
-import { OtpPurpose } from '@/generated/prisma/enums';
 import { OtpService } from '@modules/otp/otp.service';
-import { lockUser, requireActiveUser, revokeUserAccess, unauthorized } from './auth-transaction';
-import { AuthChallengePurpose } from '@/generated/prisma/enums';
+import { revokeAccountAccess, unauthorized } from './auth-transaction';
 import { ChallengeService } from './challenge.service';
 import { TokenService } from './token.service';
 import { PasswordService } from './password.service';
 import { FilesService } from '@modules/files/files.service';
 import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
-import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
+import type { AccountPrincipal } from '@common/interfaces/authenticated-user.interface';
 import { maskNationalCode, maskPhone } from '@common/utils/mask';
+import {
+  loadAccount,
+  lockAccount,
+  ownerWhere,
+  requireAccount,
+  type AccountType,
+} from './account-context';
 
+const DUMMY_HASH = '$2b$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 @Injectable()
 export class AuthService {
   constructor(
@@ -29,42 +32,46 @@ export class AuthService {
     private readonly permissions: PermissionResolver,
   ) {}
 
-  refresh(token: string) {
-    return this.tokens.refresh(token);
+  refresh(token: string, type: AccountType = 'ADMIN') {
+    return this.tokens.refresh(token, type);
   }
-
-  async logout(user: AuthenticatedUser, all = false) {
+  async logout(user: AccountPrincipal, all = false) {
     await this.prisma.base.$transaction(async (tx) => {
-      await lockUser(tx, user.id);
-      if (all) {
-        await revokeUserAccess(tx, user.id);
-        return;
-      }
+      await lockAccount(tx, user.accountType, user.id);
+      if (all) return revokeAccountAccess(tx, user.accountType, user.id);
+      const owner = ownerWhere(user.accountType, user.id);
       await tx.session.updateMany({
-        where: { id: user.sessionId, userId: user.id, revokedAt: null },
+        where: { ...owner, id: user.sessionId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
       await tx.refreshToken.updateMany({
-        where: { sessionId: user.sessionId, userId: user.id, revokedAt: null },
+        where: { ...owner, sessionId: user.sessionId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
     });
   }
-
-  async me(identity: AuthenticatedUser) {
-    const user = await this.prisma.client.user.findFirst({
-      where: { id: identity.id, status: UserStatus.ACTIVE, role: { deletedAt: null } },
+  async me(identity: AccountPrincipal) {
+    const account = await requireAccount(this.prisma.base, identity.accountType, identity.id);
+    const person = account.person;
+    const common = {
+      id: account.id,
+      accountType: account.accountType,
+      personId: person.id,
+      firstName: person.firstName,
+      lastName: person.lastName,
+      nationalCode: maskNationalCode(person.nationalCode),
+      phone: person.phone ? maskPhone(person.phone) : null,
+      status: 'ACTIVE',
+      hasPassword: account.password !== null,
+    };
+    if (identity.accountType === 'WEBSITE') return common;
+    const user = await this.prisma.client.user.findUnique({
+      where: { id: identity.id },
       include: { role: true, avatarFile: true },
     });
     if (!user) throw unauthorized();
     return {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      nationalCode: maskNationalCode(user.nationalCode),
-      phone: maskPhone(user.phone),
-      status: user.status,
-      hasPassword: user.password !== null,
+      ...common,
       role: { id: user.role.id, name: user.role.name, slug: user.role.slug },
       permissions: [...(await this.permissions.getPermissionSlugs(user.roleId))],
       avatar:
@@ -78,107 +85,129 @@ export class AuthService {
           : null,
     };
   }
-
-  private async findUserId(nationalCode: string) {
-    const user = await this.prisma.client.user.findUnique({
+  private async findAccount(nationalCode: string, type: AccountType) {
+    const person = await this.prisma.client.person.findUnique({
       where: { nationalCode: normalizeNationalCode(nationalCode) },
       select: { id: true },
     });
-    if (!user) throw unauthorized();
-    return user.id;
+    if (!person) return null;
+    const row =
+      type === 'ADMIN'
+        ? await this.prisma.client.user.findUnique({
+            where: { personId: person.id },
+            select: { id: true },
+          })
+        : await this.prisma.client.websiteUser.findUnique({
+            where: { personId: person.id },
+            select: { id: true },
+          });
+    return row ? loadAccount(this.prisma.base, type, row.id) : null;
   }
-
-  async verifyOtp(nationalCode: string, code: string, purpose: OtpPurpose) {
-    const id = await this.findUserId(nationalCode);
+  private purpose(purpose: OtpPurpose, hasPassword: boolean): OtpPurpose {
+    // Generic identify can always lead to this OTP route; proof determines the next step.
+    return purpose === OtpPurpose.LOGIN && !hasPassword ? OtpPurpose.FIRST_PASSWORD_SETUP : purpose;
+  }
+  async verifyOtp(
+    nationalCode: string,
+    code: string,
+    purpose: OtpPurpose,
+    type: AccountType = 'ADMIN',
+  ) {
+    const current = await this.findAccount(nationalCode, type);
+    if (!current) throw unauthorized();
     const result = await this.prisma.base.$transaction(async (tx) => {
-      await lockUser(tx, id);
-      const user = await requireActiveUser(tx, id);
-      if ((purpose === OtpPurpose.FIRST_PASSWORD_SETUP) !== (user.password === null))
-        throw unauthorized(MESSAGES.PASSWORD_FLOW_INVALID);
-      if (!(await this.otp.verify(tx, user, purpose, code))) return null;
-      if (purpose === OtpPurpose.LOGIN)
-        return this.tokens.toResponse(await this.tokens.issue(tx, id));
-      return this.challenges.issue(tx, id, purpose);
+      await lockAccount(tx, type, current.id);
+      const account = await requireAccount(
+        tx,
+        type,
+        current.id,
+        normalizeNationalCode(nationalCode),
+      );
+      const effective = this.purpose(purpose, account.password !== null);
+      if ((effective === OtpPurpose.FIRST_PASSWORD_SETUP) !== (account.password === null))
+        throw unauthorized();
+      if (!(await this.otp.verify(tx, account, effective, code))) return null;
+      if (effective === OtpPurpose.LOGIN)
+        return this.tokens.toResponse(await this.tokens.issue(tx, account));
+      return this.challenges.issue(tx, account, effective);
     });
-    if (!result) throw unauthorized(MESSAGES.OTP_INVALID);
+    if (!result) throw unauthorized();
     return result;
   }
-
   async setPassword(
     nationalCode: string,
     challenge: string,
     password: string,
     purpose: AuthChallengePurpose,
+    type: AccountType = 'ADMIN',
   ) {
-    const id = await this.findUserId(nationalCode);
+    const current = await this.findAccount(nationalCode, type);
+    if (!current) throw unauthorized();
     const hashed = await this.passwords.hash(password);
     return this.prisma.base.$transaction(async (tx) => {
-      await lockUser(tx, id);
-      const user = await requireActiveUser(tx, id);
-      if ((purpose === AuthChallengePurpose.FIRST_PASSWORD_SETUP) !== (user.password === null))
-        throw unauthorized(MESSAGES.PASSWORD_FLOW_INVALID);
-      await this.challenges.consume(tx, id, purpose, challenge);
-      await tx.user.update({ where: { id }, data: { password: hashed } });
+      await lockAccount(tx, type, current.id);
+      const account = await requireAccount(
+        tx,
+        type,
+        current.id,
+        normalizeNationalCode(nationalCode),
+      );
+      if ((purpose === AuthChallengePurpose.FIRST_PASSWORD_SETUP) !== (account.password === null))
+        throw unauthorized();
+      await this.challenges.consume(tx, account, purpose, challenge);
+      if (type === 'ADMIN')
+        await tx.user.update({ where: { id: account.id }, data: { password: hashed } });
+      else await tx.websiteUser.update({ where: { id: account.id }, data: { password: hashed } });
       if (purpose === AuthChallengePurpose.FORGOT_PASSWORD) {
-        await revokeUserAccess(tx, id);
+        await revokeAccountAccess(tx, type, account.id);
         return undefined;
       }
-      return this.tokens.toResponse(await this.tokens.issue(tx, id));
+      return this.tokens.toResponse(await this.tokens.issue(tx, account));
     });
   }
-
-  async loginPassword(nationalCode: string, password: string) {
-    const id = await this.findUserId(nationalCode);
-    const current = await this.prisma.client.user.findUnique({
-      where: { id },
-      select: { password: true },
-    });
-    if (!current?.password || !(await this.passwords.verify(password, current.password)))
-      throw unauthorized();
+  async loginPassword(nationalCode: string, password: string, type: AccountType = 'ADMIN') {
+    const current = await this.findAccount(nationalCode, type);
+    const valid = await this.passwords.verify(password, current?.password ?? DUMMY_HASH);
+    if (!current?.password || !valid) throw unauthorized();
     return this.prisma.base.$transaction(async (tx) => {
-      await lockUser(tx, id);
-      const user = await requireActiveUser(tx, id);
-      if (user.password !== current.password) throw unauthorized();
-      return this.tokens.toResponse(await this.tokens.issue(tx, id));
+      await lockAccount(tx, type, current.id);
+      const account = await requireAccount(
+        tx,
+        type,
+        current.id,
+        normalizeNationalCode(nationalCode),
+      );
+      if (account.password !== current.password) throw unauthorized();
+      return this.tokens.toResponse(await this.tokens.issue(tx, account));
     });
   }
-
-  async requestOtp(nationalCode: string, purpose: OtpPurpose) {
-    const user = await this.prisma.client.user.findUnique({
-      where: { nationalCode: normalizeNationalCode(nationalCode) },
-      select: { id: true },
-    });
-    if (!user) throw unauthorized();
-    return this.prisma.base.$transaction(
-      async (tx) => {
-        await lockUser(tx, user.id);
-        const current = await requireActiveUser(tx, user.id);
-        if ((purpose === OtpPurpose.FIRST_PASSWORD_SETUP) !== (current.password === null))
-          throw unauthorized(MESSAGES.PASSWORD_FLOW_INVALID);
-        return this.otp.request(tx, current, purpose);
-      },
-      { timeout: 15000 },
-    );
-  }
-
-  async identify(nationalCode: string) {
-    const user = await this.prisma.client.user.findUnique({
-      where: { nationalCode: normalizeNationalCode(nationalCode) },
-      select: { password: true, status: true, role: { select: { deletedAt: true } } },
-    });
-    if (!user)
-      throw new NotFoundException({
-        code: ERROR_CODES.NOT_FOUND,
-        message: MESSAGES.USER_NOT_FOUND,
-      });
-    if (user.status !== UserStatus.ACTIVE || !user.role || user.role.deletedAt) {
-      throw new UnauthorizedException({
-        code: ERROR_CODES.UNAUTHORIZED,
-        message: MESSAGES.INVALID_CREDENTIALS,
-      });
+  async requestOtp(nationalCode: string, purpose: OtpPurpose, type: AccountType = 'ADMIN') {
+    const current = await this.findAccount(nationalCode, type);
+    if (!current) return this.otp.response();
+    try {
+      return await this.prisma.base.$transaction(
+        async (tx) => {
+          await lockAccount(tx, type, current.id);
+          const account = await requireAccount(
+            tx,
+            type,
+            current.id,
+            normalizeNationalCode(nationalCode),
+          );
+          const effective = this.purpose(purpose, account.password !== null);
+          if ((effective === OtpPurpose.FIRST_PASSWORD_SETUP) !== (account.password === null))
+            return this.otp.response();
+          return this.otp.request(tx, account, effective);
+        },
+        { timeout: 15000 },
+      );
+    } catch (error) {
+      if (error instanceof UnauthorizedException || error instanceof ServiceUnavailableException)
+        return this.otp.response();
+      throw error;
     }
-    return user.password === null
-      ? { flow: 'FIRST_PASSWORD_SETUP', methods: ['OTP'] }
-      : { flow: 'LOGIN', methods: ['PASSWORD', 'OTP'] };
+  }
+  identify(_nationalCode: string, _type: AccountType = 'ADMIN') {
+    return { flow: 'CONTINUE', methods: ['PASSWORD', 'OTP'] };
   }
 }

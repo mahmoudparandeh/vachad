@@ -8,6 +8,10 @@
 | `OtpModule` | صدور/تأیید OTP و آداپتور mock یا SMS |
 | `RbacModule` | نقش، مجوز و حل مجوز از دیتابیس |
 | `UsersModule` | CRUD، وضعیت، بازیابی و آواتار |
+| `PersonsModule` | تنها منبع هویت و تماس؛ رزرو شناسه و استفادهٔ مجدد بدون overwrite |
+| `WebsiteUsersModule` | provisioning صریح حساب وب با رمز و وضعیت مستقل |
+| `PersonnelModule` | پیوند Person و Company با کد پرسنلی؛ بدون حساب ضمنی |
+| `PersonRelationshipsModule` | روابط جهت‌دار توسعه‌پذیر؛ DEPENDENT_OF از وابسته به کارمند |
 | `FilesModule` | اعتبارسنجی، مالکیت و ذخیره‌سازی |
 | `HealthModule` | سلامت برنامه و کوئری واقعی دیتابیس |
 | `CitiesModule` | شهرها، درخت مستقل و متد all بدون صفحه‌بندی |

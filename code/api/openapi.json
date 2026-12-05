@@ -3,8 +3,129 @@
   "paths": {
     "/api/v1/auth/identify": {
       "post": {
-        "description": "بدون نمایش تلفن و اطلاعات شخصی؛ کاربر ناشناخته خطای NOT_FOUND می‌گیرد.",
-        "operationId": "AuthController_identify",
+        "description": "پاسخ یکسان برای همه شناسه‌ها؛ مسیر OTP پس از اثبات مالکیت تعیین می‌شود.",
+        "operationId": "post__api_v1_auth_identify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentifyEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تشخیص مسیر ورود با کد ملی",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/identify": {
+      "post": {
+        "description": "پاسخ یکسان برای همه شناسه‌ها؛ مسیر OTP پس از اثبات مالکیت تعیین می‌شود.",
+        "operationId": "post__api_v1_admin_auth_identify",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -124,7 +245,127 @@
     },
     "/api/v1/auth/first-login/request-otp": {
       "post": {
-        "operationId": "AuthController_firstRequest",
+        "operationId": "post__api_v1_auth_first_login_request_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "پیامک پیکربندی نشده یا ناموفق است",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ارسال کد برای اولین تنظیم رمز",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/first-login/request-otp": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_first_login_request_otp",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -244,7 +485,127 @@
     },
     "/api/v1/auth/first-login/verify-otp": {
       "post": {
-        "operationId": "AuthController_firstVerify",
+        "operationId": "post__api_v1_auth_first_login_verify_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تأیید کد اولین ورود و دریافت چالش",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/first-login/verify-otp": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_first_login_verify_otp",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -364,7 +725,127 @@
     },
     "/api/v1/auth/first-login/set-password": {
       "post": {
-        "operationId": "AuthController_firstSet",
+        "operationId": "post__api_v1_auth_first_login_set_password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تنظیم اولین رمز با چالش و ایجاد نشست",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/first-login/set-password": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_first_login_set_password",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -484,7 +965,127 @@
     },
     "/api/v1/auth/login/password": {
       "post": {
-        "operationId": "AuthController_passwordLogin",
+        "operationId": "post__api_v1_auth_login_password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ورود با کد ملی و رمز عبور",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/login/password": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_login_password",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -604,7 +1205,127 @@
     },
     "/api/v1/auth/forgot-password/request-otp": {
       "post": {
-        "operationId": "AuthController_forgotRequest",
+        "operationId": "post__api_v1_auth_forgot_password_request_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ارسال پیامک ناموفق است",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ارسال کد بازیابی رمز عبور",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/forgot-password/request-otp": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_forgot_password_request_otp",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -724,7 +1445,127 @@
     },
     "/api/v1/auth/forgot-password/verify-otp": {
       "post": {
-        "operationId": "AuthController_forgotVerify",
+        "operationId": "post__api_v1_auth_forgot_password_verify_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تأیید کد بازیابی و دریافت چالش",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/forgot-password/verify-otp": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_forgot_password_verify_otp",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -845,7 +1686,128 @@
     "/api/v1/auth/forgot-password/reset": {
       "post": {
         "description": "هیچ توکن ورودی صادر نمی‌شود؛ پس از موفقیت دوباره وارد شوید.",
-        "operationId": "AuthController_reset",
+        "operationId": "post__api_v1_auth_forgot_password_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "بدون صدور توکن",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "بازیابی رمز و ابطال همه نشست‌ها",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/forgot-password/reset": {
+      "post": {
+        "description": "هیچ توکن ورودی صادر نمی‌شود؛ پس از موفقیت دوباره وارد شوید.",
+        "operationId": "post__api_v1_admin_auth_forgot_password_reset",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -966,7 +1928,128 @@
     "/api/v1/auth/refresh": {
       "post": {
         "description": "استفاده مجدد، خانواده توکن و نشست آن را باطل می‌کند. درخواست هم‌زمان refresh نفرستید.",
-        "operationId": "AuthController_refresh",
+        "operationId": "post__api_v1_auth_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "چرخش یک‌بارمصرف توکن تازه‌سازی",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/refresh": {
+      "post": {
+        "description": "استفاده مجدد، خانواده توکن و نشست آن را باطل می‌کند. درخواست هم‌زمان refresh نفرستید.",
+        "operationId": "post__api_v1_admin_auth_refresh",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1086,7 +2169,127 @@
     },
     "/api/v1/auth/login/otp/request": {
       "post": {
-        "operationId": "AuthController_loginRequest",
+        "operationId": "post__api_v1_auth_login_otp_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ارسال پیامک ناموفق است",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ارسال کد ورود برای حساب دارای رمز",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/login/otp/request": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_login_otp_request",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1206,7 +2409,7 @@
     },
     "/api/v1/auth/login/otp/verify": {
       "post": {
-        "operationId": "AuthController_loginVerify",
+        "operationId": "post__api_v1_auth_login_otp_verify",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1224,7 +2427,141 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ورود با کد یک‌بارمصرف",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/login/otp/verify": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_login_otp_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                    }
+                  ]
                 }
               }
             }
@@ -1326,7 +2663,122 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "AuthController_logout",
+        "operationId": "post__api_v1_auth_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "خروج از نشست جاری",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/logout": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_logout",
         "parameters": [],
         "responses": {
           "200": {
@@ -1441,7 +2893,122 @@
     },
     "/api/v1/auth/logout-all": {
       "post": {
-        "operationId": "AuthController_logoutAll",
+        "operationId": "post__api_v1_auth_logout_all",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "خروج از همه نشست‌ها",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/admin/auth/logout-all": {
+      "post": {
+        "operationId": "post__api_v1_admin_auth_logout_all",
         "parameters": [],
         "responses": {
           "200": {
@@ -1556,7 +3123,7 @@
     },
     "/api/v1/auth/me": {
       "get": {
-        "operationId": "AuthController_me",
+        "operationId": "get__api_v1_auth_me",
         "parameters": [],
         "responses": {
           "200": {
@@ -1669,9 +3236,1798 @@
         "tags": ["احراز هویت"]
       }
     },
+    "/api/v1/admin/auth/me": {
+      "get": {
+        "operationId": "get__api_v1_admin_auth_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "اطلاعات امن حساب و مجوزهای فعلی",
+        "tags": ["احراز هویت"]
+      }
+    },
+    "/api/v1/website/auth/me": {
+      "get": {
+        "operationId": "get__api_v1_website_auth_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteMeEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/identify": {
+      "post": {
+        "description": "پاسخ یکسان برای همه شناسه‌ها؛ مسیر OTP پس از اثبات مالکیت تعیین می‌شود.",
+        "operationId": "post__api_v1_website_auth_identify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentifyEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تشخیص مسیر ورود با کد ملی",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/first-login/request-otp": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_first_login_request_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "پیامک پیکربندی نشده یا ناموفق است",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ارسال کد برای اولین تنظیم رمز",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/first-login/verify-otp": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_first_login_verify_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تأیید کد اولین ورود و دریافت چالش",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/first-login/set-password": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_first_login_set_password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تنظیم اولین رمز با چالش و ایجاد نشست",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/login/password": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_login_password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ورود با کد ملی و رمز عبور",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/forgot-password/request-otp": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_forgot_password_request_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ارسال پیامک ناموفق است",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ارسال کد بازیابی رمز عبور",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/forgot-password/verify-otp": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_forgot_password_verify_otp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "تأیید کد بازیابی و دریافت چالش",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/forgot-password/reset": {
+      "post": {
+        "description": "هیچ توکن ورودی صادر نمی‌شود؛ پس از موفقیت دوباره وارد شوید.",
+        "operationId": "post__api_v1_website_auth_forgot_password_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "بدون صدور توکن",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "بازیابی رمز و ابطال همه نشست‌ها",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/refresh": {
+      "post": {
+        "description": "استفاده مجدد، خانواده توکن و نشست آن را باطل می‌کند. درخواست هم‌زمان refresh نفرستید.",
+        "operationId": "post__api_v1_website_auth_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "چرخش یک‌بارمصرف توکن تازه‌سازی",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/login/otp/request": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_login_otp_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ارسال پیامک ناموفق است",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ارسال کد ورود برای حساب دارای رمز",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/login/otp/verify": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_login_otp_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChallengeEnvelopeDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "ورود با کد یک‌بارمصرف",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/logout": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "خروج از نشست جاری",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
+    "/api/v1/website/auth/logout-all": {
+      "post": {
+        "operationId": "post__api_v1_website_auth_logout_all",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ورودی نامعتبر\n\nدرخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "حساب یا مجوز نامعتبر\n\nاحراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "محدودیت نرخ درخواست\n\nتعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "خروج از همه نشست‌ها",
+        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+      }
+    },
     "/api/v1/files": {
       "post": {
-        "operationId": "FilesController_upload",
+        "operationId": "post__api_v1_files",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1809,7 +5165,7 @@
     },
     "/api/v1/files/public/{filename}": {
       "get": {
-        "operationId": "FilesController_servePublic",
+        "operationId": "get__api_v1_files_public_filename_",
         "parameters": [
           {
             "name": "filename",
@@ -1953,7 +5309,7 @@
     },
     "/api/v1/files/private/{id}": {
       "get": {
-        "operationId": "FilesController_servePrivate",
+        "operationId": "get__api_v1_files_private_id_",
         "parameters": [
           {
             "name": "id",
@@ -2102,7 +5458,7 @@
     },
     "/api/v1/files/{id}": {
       "delete": {
-        "operationId": "FilesController_remove",
+        "operationId": "delete__api_v1_files_id_",
         "parameters": [
           {
             "name": "id",
@@ -2228,7 +5584,7 @@
     },
     "/api/v1/roles": {
       "post": {
-        "operationId": "RolesController_create",
+        "operationId": "post__api_v1_roles",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -2353,7 +5709,7 @@
         "description": "مجوزهای الزامی: roles.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
       "get": {
-        "operationId": "RolesController_findAll",
+        "operationId": "get__api_v1_roles",
         "parameters": [
           {
             "name": "page",
@@ -2521,7 +5877,7 @@
     },
     "/api/v1/roles/{id}": {
       "get": {
-        "operationId": "RolesController_findOne",
+        "operationId": "get__api_v1_roles_id_",
         "parameters": [
           {
             "name": "id",
@@ -2645,7 +6001,7 @@
         "description": "مجوزهای الزامی: roles.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
       "patch": {
-        "operationId": "RolesController_update",
+        "operationId": "patch__api_v1_roles_id_",
         "parameters": [
           {
             "name": "id",
@@ -2779,7 +6135,7 @@
         "description": "مجوزهای الزامی: roles.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
       "delete": {
-        "operationId": "RolesController_remove",
+        "operationId": "delete__api_v1_roles_id_",
         "parameters": [
           {
             "name": "id",
@@ -2905,7 +6261,7 @@
     },
     "/api/v1/roles/{id}/permissions": {
       "get": {
-        "operationId": "RolesController_listPermissions",
+        "operationId": "get__api_v1_roles_id_permissions",
         "parameters": [
           {
             "name": "id",
@@ -3029,7 +6385,7 @@
         "description": "مجوزهای الزامی: roles.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
       "post": {
-        "operationId": "RolesController_assignPermissions",
+        "operationId": "post__api_v1_roles_id_permissions",
         "parameters": [
           {
             "name": "id",
@@ -3165,7 +6521,7 @@
     },
     "/api/v1/roles/{id}/permissions/{permissionId}": {
       "delete": {
-        "operationId": "RolesController_removePermission",
+        "operationId": "delete__api_v1_roles_id_permissions_permissionId_",
         "parameters": [
           {
             "name": "id",
@@ -3300,7 +6656,7 @@
     "/api/v1/permissions": {
       "get": {
         "description": "همهٔ مجوزهای حذف‌نشده به ترتیب صعودی نامک؛ جستجو در نام و نامک. page و limit پذیرفته نمی‌شوند. دادهٔ پاسخ آرایه است و items/meta ندارد.\n\nمجوزهای الزامی: permissions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PermissionsController_findAll",
+        "operationId": "get__api_v1_permissions",
         "parameters": [
           {
             "name": "search",
@@ -3426,7 +6782,7 @@
     },
     "/api/v1/users": {
       "post": {
-        "operationId": "UsersController_create",
+        "operationId": "post__api_v1_users",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -3578,7 +6934,7 @@
         "description": "مجوزهای الزامی: users.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
       "get": {
-        "operationId": "UsersController_findAll",
+        "operationId": "get__api_v1_users",
         "parameters": [
           {
             "name": "page",
@@ -3775,7 +7131,7 @@
     },
     "/api/v1/users/{id}": {
       "get": {
-        "operationId": "UsersController_findOne",
+        "operationId": "get__api_v1_users_id_",
         "parameters": [
           {
             "name": "id",
@@ -3900,7 +7256,7 @@
       },
       "patch": {
         "description": "فقط فیلدهای مجاز (نام، نام خانوادگی، کد ملی، تلفن، نقش) قابل تغییرند.\n\nمجوزهای الزامی: users.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UsersController_update",
+        "operationId": "patch__api_v1_users_id_",
         "parameters": [
           {
             "name": "id",
@@ -4053,7 +7409,7 @@
       },
       "delete": {
         "description": "نشست‌ها و توکن‌های تازه‌سازی کاربر باطل می‌شوند.\n\nمجوزهای الزامی: users.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UsersController_remove",
+        "operationId": "delete__api_v1_users_id_",
         "parameters": [
           {
             "name": "id",
@@ -4179,7 +7535,7 @@
     "/api/v1/users/{id}/status": {
       "patch": {
         "description": "غیرفعال‌سازی نشست‌ها و توکن‌های تازه‌سازی کاربر را باطل می‌کند.\n\nمجوزهای الزامی: users.change-status. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UsersController_changeStatus",
+        "operationId": "patch__api_v1_users_id_status",
         "parameters": [
           {
             "name": "id",
@@ -4315,7 +7671,7 @@
     "/api/v1/users/{id}/restore": {
       "post": {
         "description": "نقش و یکتایی کد ملی/تلفن پیش از بازیابی بررسی می‌شوند.\n\nمجوزهای الزامی: users.restore. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UsersController_restore",
+        "operationId": "post__api_v1_users_id_restore",
         "parameters": [
           {
             "name": "id",
@@ -4441,7 +7797,7 @@
     "/api/v1/health": {
       "get": {
         "description": "وضعیت فرآیند و اتصال به پایگاه داده را برمی‌گرداند. برای healthcheck داکر استفاده می‌شود.",
-        "operationId": "HealthController_check",
+        "operationId": "get__api_v1_health",
         "parameters": [],
         "responses": {
           "200": {
@@ -4475,7 +7831,7 @@
     "/api/v1/cities": {
       "post": {
         "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: cities.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CitiesController_create",
+        "operationId": "post__api_v1_cities",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -4600,7 +7956,7 @@
       },
       "get": {
         "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: cities.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CitiesController_findAll",
+        "operationId": "get__api_v1_cities",
         "parameters": [
           {
             "name": "search",
@@ -4804,7 +8160,7 @@
     "/api/v1/cities/all": {
       "get": {
         "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: cities.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CitiesController_all",
+        "operationId": "get__api_v1_cities_all",
         "parameters": [
           {
             "name": "search",
@@ -4985,7 +8341,7 @@
     "/api/v1/cities/{id}": {
       "get": {
         "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: cities.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CitiesController_findOne",
+        "operationId": "get__api_v1_cities_id_",
         "parameters": [
           {
             "name": "id",
@@ -5109,7 +8465,7 @@
       },
       "patch": {
         "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: cities.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CitiesController_update",
+        "operationId": "patch__api_v1_cities_id_",
         "parameters": [
           {
             "name": "id",
@@ -5243,7 +8599,7 @@
       },
       "delete": {
         "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: cities.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CitiesController_remove",
+        "operationId": "delete__api_v1_cities_id_",
         "parameters": [
           {
             "name": "id",
@@ -5369,7 +8725,7 @@
     "/api/v1/units": {
       "post": {
         "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: units.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UnitsController_create",
+        "operationId": "post__api_v1_units",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -5494,7 +8850,7 @@
       },
       "get": {
         "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: units.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UnitsController_findAll",
+        "operationId": "get__api_v1_units",
         "parameters": [
           {
             "name": "search",
@@ -5698,7 +9054,7 @@
     "/api/v1/units/all": {
       "get": {
         "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: units.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UnitsController_all",
+        "operationId": "get__api_v1_units_all",
         "parameters": [
           {
             "name": "search",
@@ -5879,7 +9235,7 @@
     "/api/v1/units/{id}": {
       "get": {
         "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: units.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UnitsController_findOne",
+        "operationId": "get__api_v1_units_id_",
         "parameters": [
           {
             "name": "id",
@@ -6003,7 +9359,7 @@
       },
       "patch": {
         "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: units.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UnitsController_update",
+        "operationId": "patch__api_v1_units_id_",
         "parameters": [
           {
             "name": "id",
@@ -6137,7 +9493,7 @@
       },
       "delete": {
         "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: units.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "UnitsController_remove",
+        "operationId": "delete__api_v1_units_id_",
         "parameters": [
           {
             "name": "id",
@@ -6263,7 +9619,7 @@
     "/api/v1/positions": {
       "post": {
         "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: positions.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PositionsController_create",
+        "operationId": "post__api_v1_positions",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -6388,7 +9744,7 @@
       },
       "get": {
         "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: positions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PositionsController_findAll",
+        "operationId": "get__api_v1_positions",
         "parameters": [
           {
             "name": "search",
@@ -6592,7 +9948,7 @@
     "/api/v1/positions/all": {
       "get": {
         "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: positions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PositionsController_all",
+        "operationId": "get__api_v1_positions_all",
         "parameters": [
           {
             "name": "search",
@@ -6773,7 +10129,7 @@
     "/api/v1/positions/{id}": {
       "get": {
         "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: positions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PositionsController_findOne",
+        "operationId": "get__api_v1_positions_id_",
         "parameters": [
           {
             "name": "id",
@@ -6897,7 +10253,7 @@
       },
       "patch": {
         "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: positions.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PositionsController_update",
+        "operationId": "patch__api_v1_positions_id_",
         "parameters": [
           {
             "name": "id",
@@ -7031,7 +10387,7 @@
       },
       "delete": {
         "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: positions.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "PositionsController_remove",
+        "operationId": "delete__api_v1_positions_id_",
         "parameters": [
           {
             "name": "id",
@@ -7157,7 +10513,7 @@
     "/api/v1/fields": {
       "post": {
         "description": "نام در والد یا ریشه حتی پس از حذف نرم رزرو است (۴۰۹). والد باید در همین مجموعه موجود و حذف‌نشده باشد (۴۰۰)؛ فرزند فعال زیر والد غیرفعال مجاز نیست (۴۰۹).\n\nمجوزهای الزامی: fields.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "FieldsController_create",
+        "operationId": "post__api_v1_fields",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7282,7 +10638,7 @@
       },
       "get": {
         "description": "حذف‌شده‌ها کنار گذاشته می‌شوند. صفحه‌بندی روی رکوردهای فیلترشده پیش از ساخت جنگل است؛ meta.total تعداد رکوردهاست. والد خارج از صفحه/فیلتر وارد نمی‌شود و فرزند منطبق ریشهٔ نتیجه است.\n\nمجوزهای الزامی: fields.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "FieldsController_findAll",
+        "operationId": "get__api_v1_fields",
         "parameters": [
           {
             "name": "search",
@@ -7486,7 +10842,7 @@
     "/api/v1/fields/all": {
       "get": {
         "description": "تمام نتایج منطبق بدون محدودیت تعداد؛ page و limit ممنوع‌اند (۴۰۰). parentId=null برای ریشه‌ها، UUID برای فرزندان مستقیم و نبود آن برای همهٔ سطوح است. جنگل فقط از رکوردهای منطبق ساخته می‌شود.\n\nمجوزهای الزامی: fields.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "FieldsController_all",
+        "operationId": "get__api_v1_fields_all",
         "parameters": [
           {
             "name": "search",
@@ -7667,7 +11023,7 @@
     "/api/v1/fields/{id}": {
       "get": {
         "description": "فقط رکورد حذف‌نشده؛ UUID نامعتبر ۴۰۰ و رکورد ناموجود یا حذف‌شده ۴۰۴. محتوای والد برگردانده نمی‌شود.\n\nمجوزهای الزامی: fields.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "FieldsController_findOne",
+        "operationId": "get__api_v1_fields_id_",
         "parameters": [
           {
             "name": "id",
@@ -7791,7 +11147,7 @@
       },
       "patch": {
         "description": "چرخهٔ خود/زیرمجموعه ممنوع (۴۰۰). والد ناموجود/حذف‌شده/مجموعهٔ دیگر ۴۰۰؛ نام تکراری، والد غیرفعال برای فرزند فعال یا غیرفعال‌سازی با فرزند فعال ۴۰۹. تغییرات هم‌زمان در تراکنش سری می‌شوند.\n\nمجوزهای الزامی: fields.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "FieldsController_update",
+        "operationId": "patch__api_v1_fields_id_",
         "parameters": [
           {
             "name": "id",
@@ -7925,7 +11281,7 @@
       },
       "delete": {
         "description": "داشتن هر فرزند حذف‌نشده (حتی غیرفعال) مانع حذف است (۴۰۹). حذف بدون انتقال یا حذف آبشاری؛ داده حفظ و از خواندن‌ها مخفی می‌شود. هدف ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: fields.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "FieldsController_remove",
+        "operationId": "delete__api_v1_fields_id_",
         "parameters": [
           {
             "name": "id",
@@ -8051,7 +11407,7 @@
     "/api/v1/companies": {
       "post": {
         "description": "تراکنش یکپارچه؛ نوع یک بدون والد، سایر انواع با شرکت والد حذف‌نشده؛ بدون ترتیب اجباری نوع والد. نمایندگان کاربران حذف‌نشده هستند؛ [] مجاز و تکرار ممنوع. والد یا نمایندهٔ نامعتبر ۴۰۰ و بدون تغییر داده.\n\nمجوزهای الزامی: companies.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_create",
+        "operationId": "post__api_v1_companies",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8176,7 +11532,7 @@
       },
       "get": {
         "description": "فقط شرکت‌های حذف‌نشده با والد پایه و نمایندگان امن؛ data شامل items و meta است. فیلتر نام با search، نوع، وضعیت و والد؛ نتیجه همیشه تخت است.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_findAll",
+        "operationId": "get__api_v1_companies",
         "parameters": [
           {
             "name": "search",
@@ -8379,7 +11735,7 @@
     "/api/v1/companies/all": {
       "get": {
         "description": "data آرایهٔ تمام نتایج منطبق، بدون صفحه‌بندی، items، meta یا children است؛ page، limit و hierarchical ممنوع‌اند (۴۰۰). همهٔ فیلدهای شرکت، والد پایهٔ غیر بازگشتی و نمایندگان امن برگردانده می‌شوند.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_all",
+        "operationId": "get__api_v1_companies_all",
         "parameters": [
           {
             "name": "search",
@@ -8559,7 +11915,7 @@
     "/api/v1/companies/type-based": {
       "get": {
         "description": "همان نتایج و ترتیب all؛ data دقیقاً چهار کلید 1، 2، 3، 4 با آرایه دارد، حتی خالی. گروه فقط از enum شرکت تعیین می‌شود؛ بدون درخت یا صفحه‌بندی. همهٔ فیلترهای all پشتیبانی می‌شوند؛ page، limit و hierarchical ممنوع‌اند.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_typeBased",
+        "operationId": "get__api_v1_companies_type_based",
         "parameters": [
           {
             "name": "search",
@@ -8739,7 +12095,7 @@
     "/api/v1/companies/{id}": {
       "get": {
         "description": "همهٔ فیلدها با والد پایه و نمایندگان امن حذف‌نشده؛ UUID نامعتبر ۴۰۰ و شرکت ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: companies.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_findOne",
+        "operationId": "get__api_v1_companies_id_",
         "parameters": [
           {
             "name": "id",
@@ -8863,7 +12219,7 @@
       },
       "patch": {
         "description": "نوع و والد مؤثر همیشه بررسی می‌شوند؛ خود یا زیرمجموعه والد نمی‌شود. حذف representatives همهٔ تخصیص‌ها را حفظ و [] همه را پاک می‌کند. تغییرات و پیوندها در تراکنش با قفل سلسله‌مراتب؛ والد خودکار پاک نمی‌شود.\n\nمجوزهای الزامی: companies.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_update",
+        "operationId": "patch__api_v1_companies_id_",
         "parameters": [
           {
             "name": "id",
@@ -8997,7 +12353,7 @@
       },
       "delete": {
         "description": "فرزند حذف‌نشده حتی غیرفعال مانع حذف است (۴۰۹). شرکت و پیوندهای نمایندگی نرم حذف می‌شوند؛ کاربران، فایل‌ها و بایت‌ها دست‌نخورده می‌مانند. ناموجود/حذف‌شده ۴۰۴.\n\nمجوزهای الزامی: companies.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
-        "operationId": "CompaniesController_remove",
+        "operationId": "delete__api_v1_companies_id_",
         "parameters": [
           {
             "name": "id",
@@ -9203,13 +12559,13 @@
         "properties": {
           "flow": {
             "type": "string",
-            "enum": ["FIRST_PASSWORD_SETUP", "LOGIN"],
-            "example": "FIRST_PASSWORD_SETUP",
-            "description": "مسیر متناسب با وجود رمز عبور"
+            "enum": ["CONTINUE"],
+            "example": "CONTINUE",
+            "description": "پاسخ ثابت برای جلوگیری از شناسایی حساب؛ پس از OTP مسیر ادامه تعیین می‌شود."
           },
           "methods": {
-            "example": ["OTP"],
-            "description": "روش‌های مجاز؛ LOGIN شامل PASSWORD و OTP است.",
+            "example": ["PASSWORD", "OTP"],
+            "description": "همیشه یکسان؛ برای حساب بدون رمز از login/otp/request و verify چالش تنظیم رمز دریافت کنید.",
             "type": "array",
             "items": {
               "type": "string"
@@ -9480,6 +12836,14 @@
       "MeResponseDto": {
         "type": "object",
         "properties": {
+          "accountType": {
+            "type": "string",
+            "enum": ["ADMIN"]
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -9498,7 +12862,8 @@
           },
           "phone": {
             "type": "string",
-            "example": "0912***4567"
+            "example": "0912***4567",
+            "nullable": true
           },
           "status": {
             "type": "string",
@@ -9529,6 +12894,8 @@
           }
         },
         "required": [
+          "accountType",
+          "personId",
           "id",
           "firstName",
           "lastName",
@@ -9554,6 +12921,71 @@
           },
           "data": {
             "$ref": "#/components/schemas/MeResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "WebsiteMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountType": {
+            "type": "string",
+            "enum": ["WEBSITE"]
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "nationalCode": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE"]
+          },
+          "hasPassword": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "accountType",
+          "personId",
+          "firstName",
+          "lastName",
+          "nationalCode",
+          "phone",
+          "status",
+          "hasPassword"
+        ]
+      },
+      "WebsiteMeEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/WebsiteMeResponseDto"
           }
         },
         "required": ["success", "message", "data"]
@@ -9970,6 +13402,7 @@
           },
           "phone": {
             "type": "string",
+            "nullable": true,
             "example": "0912***4567",
             "description": "تلفن ماسک‌شده"
           },

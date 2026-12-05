@@ -5,6 +5,7 @@ import type { PrismaService } from '@/prisma/prisma.service';
 import type { FilesService } from '@modules/files/files.service';
 import type { PermissionResolver } from '@modules/rbac/permission-resolver.service';
 import { UsersService } from './users.service';
+import type { PersonService } from '@modules/persons/person.service';
 
 interface PrismaMock {
   client: {
@@ -32,6 +33,7 @@ interface Harness {
     compensateUpload: jest.Mock;
     toResponse: jest.Mock;
   };
+  persons: { findOrCreateIn: jest.Mock; requireActive: jest.Mock; updateIn: jest.Mock };
 }
 
 const role = { id: 'role-user', name: 'کاربر', slug: 'user' };
@@ -52,6 +54,15 @@ function userRow(overrides: Record<string, unknown> = {}) {
     deletedAt: null,
     role,
     avatarFile: null,
+    personId: 'person-1',
+    person: {
+      id: 'person-1',
+      firstName: 'O1U,UO',
+      lastName: 'O�O�',
+      nationalCode: '0012345679',
+      phone: '09121234567',
+      deletedAt: null,
+    },
     ...overrides,
   };
 }
@@ -100,15 +111,22 @@ function createHarness(): Harness {
       file: prisma.base.file,
     }),
   );
+  const persons = {
+    findOrCreateIn: jest.fn().mockResolvedValue({ id: 'person-1' }),
+    requireActive: jest.fn(),
+    updateIn: jest.fn(),
+  };
   return {
     service: new UsersService(
       prisma as unknown as PrismaService,
       files as unknown as FilesService,
       { getPermissionSlugs: jest.fn() } as unknown as PermissionResolver,
+      persons as unknown as PersonService,
     ),
     prisma,
     password,
     files,
+    persons,
   };
 }
 
@@ -123,7 +141,7 @@ const createDto = {
 describe('UsersService', () => {
   describe('create', () => {
     it('creates a user, normalises the identifiers and masks the response', async () => {
-      const { service, prisma } = createHarness();
+      const { service, prisma, persons } = createHarness();
       prisma.client.user.create.mockResolvedValue(userRow());
 
       const result = await service.create({
@@ -133,13 +151,16 @@ describe('UsersService', () => {
       });
 
       const expectedData: unknown = expect.objectContaining({
-        nationalCode: '0012345679',
-        phone: '09121234567',
+        personId: 'person-1',
         roleId: 'role-user',
         status: UserStatus.ACTIVE,
       });
       expect(prisma.client.user.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expectedData }),
+      );
+      expect(persons.findOrCreateIn).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ nationalCode: '0012345679', phone: '09121234567' }),
       );
       expect(result.nationalCode).toBe('001***5679');
       expect(result.phone).toBe('0912***4567');
@@ -148,10 +169,7 @@ describe('UsersService', () => {
 
     it('rejects a duplicate national code', async () => {
       const { service, prisma } = createHarness();
-      prisma.base.user.findFirst.mockResolvedValue({
-        nationalCode: '0012345679',
-        phone: '09999999999',
-      });
+      prisma.client.user.findUnique.mockResolvedValue({ id: 'existing-admin' });
 
       const error: unknown = await service.create(createDto).catch((caught: unknown) => caught);
 
@@ -159,11 +177,8 @@ describe('UsersService', () => {
     });
 
     it('rejects a duplicate phone number', async () => {
-      const { service, prisma } = createHarness();
-      prisma.base.user.findFirst.mockResolvedValue({
-        nationalCode: '0099999999',
-        phone: '09121234567',
-      });
+      const { service, persons } = createHarness();
+      persons.findOrCreateIn.mockRejectedValue(new ConflictException());
 
       const error: unknown = await service.create(createDto).catch((caught: unknown) => caught);
 
@@ -263,11 +278,11 @@ describe('UsersService', () => {
 
       const anyDate: unknown = expect.any(Date);
       expect(prisma.client.session.updateMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
+        where: { userId: 'user-1', websiteUserId: null, revokedAt: null },
         data: { revokedAt: anyDate },
       });
       expect(prisma.client.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
+        where: { userId: 'user-1', websiteUserId: null, revokedAt: null },
         data: { revokedAt: anyDate },
       });
     });

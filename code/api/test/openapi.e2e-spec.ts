@@ -5,6 +5,31 @@ import { createSwaggerDocument } from '@/bootstrap';
 import { createTestApp } from './create-test-app';
 
 describe('OpenAPI contract (integration)', () => {
+  it('advertises 94 operations with unique IDs, separate website DTO and nullable string phone', () => {
+    const document = createSwaggerDocument(app);
+    const operations = Object.values(document.paths).flatMap((item) =>
+      ['get', 'post', 'patch', 'delete', 'put'].flatMap((method) => {
+        const operation = item?.[method as 'get'];
+        return operation ? [operation] : [];
+      }),
+    );
+    expect(operations).toHaveLength(94);
+    expect(new Set(operations.map((operation) => operation.operationId)).size).toBe(94);
+    expect(document.paths['/api/v1/website/auth/me']?.get?.responses['200']).toMatchObject({
+      content: {
+        'application/json': { schema: { $ref: '#/components/schemas/WebsiteMeEnvelopeDto' } },
+      },
+    });
+    expect(document.components?.schemas?.WebsiteMeResponseDto).toMatchObject({
+      properties: { phone: { type: 'string', nullable: true }, accountType: { enum: ['WEBSITE'] } },
+    });
+    expect(document.components?.schemas?.UserResponseDto).toMatchObject({
+      properties: { phone: { type: 'string', nullable: true } },
+    });
+    expect(document.components?.schemas?.WebsiteMeResponseDto).not.toHaveProperty(
+      'properties.role',
+    );
+  });
   let app: INestApplication;
   beforeAll(async () => {
     app = await createTestApp();

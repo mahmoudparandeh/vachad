@@ -128,18 +128,25 @@ export async function createTestUser(
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
-      return await prisma.base.user.create({
+      const nationalCode = options.nationalCode ?? generateNationalCode();
+      const phone = options.phone ?? generatePhone();
+      const user = await prisma.base.user.create({
         data: {
-          firstName: options.firstName ?? 'کاربر',
-          lastName: options.lastName ?? 'آزمایشی',
-          nationalCode: options.nationalCode ?? generateNationalCode(),
-          phone: options.phone ?? generatePhone(),
-          roleId: role.id,
+          person: {
+            create: {
+              firstName: options.firstName ?? 'کاربر',
+              lastName: options.lastName ?? 'آزمایشی',
+              nationalCode,
+              phone,
+            },
+          },
+          role: { connect: { id: role.id } },
           status: options.status ?? UserStatus.ACTIVE,
           ...(options.deletedAt ? { deletedAt: options.deletedAt } : {}),
         },
-        select: { id: true, nationalCode: true, phone: true, roleId: true },
+        select: { id: true, roleId: true },
       });
+      return { ...user, nationalCode, phone };
     } catch (error) {
       if (attempt === 4) {
         throw error;
@@ -151,10 +158,20 @@ export async function createTestUser(
 }
 
 export async function signAccessToken(app: INestApplication, userId: string): Promise<string> {
+  const user = await app
+    .get(PrismaService)
+    .base.user.findUniqueOrThrow({ where: { id: userId }, select: { personId: true } });
   const session = await app.get(PrismaService).base.session.create({ data: { userId } });
-  return app
-    .get(JwtService)
-    .sign({ sub: userId, sid: session.id, type: 'access' }, { expiresIn: 900 });
+  return app.get(JwtService).sign(
+    {
+      sub: userId,
+      personId: user.personId,
+      accountType: 'ADMIN',
+      sid: session.id,
+      type: 'access',
+    },
+    { expiresIn: 900 },
+  );
 }
 
 export function bearer(token: string): { Authorization: string } {

@@ -7,6 +7,7 @@ import { JwtStrategy, resolveAccessSecret } from './jwt.strategy';
 import { PasswordService } from './password.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { WebsiteAuthController } from './website-auth.controller';
 import { OtpModule } from '@modules/otp/otp.module';
 import { ChallengeService } from './challenge.service';
 import { TokenService } from './token.service';
@@ -29,7 +30,7 @@ import { RbacModule } from '@modules/rbac/rbac.module';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, WebsiteAuthController],
   providers: [JwtStrategy, PasswordService, AuthService, ChallengeService, TokenService],
   exports: [JwtModule, PasswordService],
 })

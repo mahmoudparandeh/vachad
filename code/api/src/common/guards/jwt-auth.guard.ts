@@ -10,6 +10,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ERROR_CODES } from '@common/constants/error-codes';
 import { MESSAGES } from '@common/constants/messages.fa';
 import { IS_PUBLIC_KEY } from '@common/decorators/public.decorator';
+import { ACCOUNT_CONTEXT_KEY, type AccountType } from '@modules/auth/account-context';
 
 /**
  * Global authentication guard. Routes marked `@Public()` skip it; everything
@@ -51,6 +52,17 @@ export class JwtAuthGuard extends AuthGuard('jwt') implements CanActivate {
         message: MESSAGES.TOKEN_INVALID,
       });
     }
+
+    const expected =
+      this.reflector.getAllAndOverride<AccountType>(ACCOUNT_CONTEXT_KEY, [
+        _context.getHandler(),
+        _context.getClass(),
+      ]) ?? 'ADMIN';
+    if (typeof user !== 'object' || !('accountType' in user) || user.accountType !== expected)
+      throw new UnauthorizedException({
+        code: ERROR_CODES.UNAUTHORIZED,
+        message: MESSAGES.TOKEN_INVALID,
+      });
     return user;
   }
 }

@@ -21,6 +21,13 @@ enum UserStatus {
   INACTIVE
 }
 
+enum PersonGender {
+  MALE
+  FEMALE
+  OTHER
+  NOT_SPECIFIED
+}
+
 enum CompanyType {
   TYPE_1
   TYPE_2
@@ -50,10 +57,7 @@ enum AuthChallengePurpose {
 
 model User {
   id           String     @id @default(uuid()) @db.Uuid
-  firstName    String     @map("first_name") @db.VarChar(120)
-  lastName     String     @map("last_name") @db.VarChar(120)
-  nationalCode String     @unique @map("national_code") @db.VarChar(10)
-  phone        String     @unique @db.VarChar(32)
+  personId     String?    @unique @map("person_id") @db.Uuid
   password     String?    @db.VarChar(255)
   status       UserStatus @default(ACTIVE)
   roleId       String     @map("role_id") @db.Uuid
@@ -63,6 +67,7 @@ model User {
   deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
   role             Role             @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  person           Person?          @relation(fields: [personId], references: [id], onDelete: Restrict)
   avatarFile       File?            @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
   refreshTokens    RefreshToken[]
   otpVerifications OtpVerification[]
@@ -132,7 +137,8 @@ model RolePermission {
 
 model Session {
   id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
+  userId    String?   @map("user_id") @db.Uuid
+  websiteUserId String? @map("website_user_id") @db.Uuid
   userAgent String?   @map("user_agent") @db.VarChar(512)
   ipAddress String?   @map("ip_address") @db.VarChar(45)
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
@@ -140,10 +146,12 @@ model Session {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  websiteUser   WebsiteUser?   @relation(fields: [websiteUserId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
 
   @@index([userId])
+  @@index([websiteUserId])
   @@index([revokedAt])
   @@index([deletedAt])
   @@map("sessions")
@@ -151,7 +159,8 @@ model Session {
 
 model RefreshToken {
   id                String    @id @default(uuid()) @db.Uuid
-  userId            String    @map("user_id") @db.Uuid
+  userId            String?   @map("user_id") @db.Uuid
+  websiteUserId     String?   @map("website_user_id") @db.Uuid
   tokenHash         String    @unique @map("token_hash") @db.VarChar(255)
   familyId          String    @map("family_id") @db.Uuid
   replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
@@ -164,10 +173,12 @@ model RefreshToken {
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  websiteUser WebsiteUser? @relation(fields: [websiteUserId], references: [id], onDelete: Cascade)
   session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([websiteUserId])
   @@index([familyId])
   @@index([sessionId])
   @@index([expiresAt])
@@ -178,7 +189,8 @@ model RefreshToken {
 
 model OtpVerification {
   id         String     @id @default(uuid()) @db.Uuid
-  userId     String     @map("user_id") @db.Uuid
+  userId     String?    @map("user_id") @db.Uuid
+  websiteUserId String? @map("website_user_id") @db.Uuid
   phone      String     @db.VarChar(32)
   codeHash   String     @map("code_hash") @db.VarChar(255)
   purpose    OtpPurpose
@@ -190,10 +202,12 @@ model OtpVerification {
   updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt  DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  websiteUser WebsiteUser? @relation(fields: [websiteUserId], references: [id], onDelete: Cascade)
 
   @@index([phone, purpose])
   @@index([userId])
+  @@index([websiteUserId])
   @@index([expiresAt])
   @@index([deletedAt])
   @@map("otp_verifications")
@@ -201,7 +215,8 @@ model OtpVerification {
 
 model AuthChallenge {
   id         String               @id @default(uuid()) @db.Uuid
-  userId     String               @map("user_id") @db.Uuid
+  userId     String?              @map("user_id") @db.Uuid
+  websiteUserId String?           @map("website_user_id") @db.Uuid
   purpose    AuthChallengePurpose
   tokenHash  String               @unique @map("token_hash") @db.VarChar(255)
   expiresAt  DateTime             @map("expires_at") @db.Timestamptz(6)
@@ -210,9 +225,11 @@ model AuthChallenge {
   updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt  DateTime?            @map("deleted_at") @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  websiteUser WebsiteUser? @relation(fields: [websiteUserId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([websiteUserId])
   @@index([expiresAt])
   @@index([deletedAt])
   @@map("auth_challenges")
@@ -338,6 +355,7 @@ model Company {
   parent Company? @relation("CompanyHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   children Company[] @relation("CompanyHierarchy")
   representatives CompanyRepresentative[]
+  personnelProfiles PersonnelProfile[]
 
   @@index([name])
   @@index([type])
@@ -363,4 +381,79 @@ model CompanyRepresentative {
   @@index([userId])
   @@index([deletedAt])
   @@map("company_representatives")
+}
+
+// Person is the sole source of identity and contact data. Deleted identifiers stay reserved.
+model Person {
+  id String @id @default(uuid()) @db.Uuid
+  firstName String @map("first_name") @db.VarChar(120)
+  lastName String @map("last_name") @db.VarChar(120)
+  nationalCode String @unique @map("national_code") @db.VarChar(10)
+  fatherName String? @map("father_name") @db.VarChar(120)
+  phone String? @unique @db.VarChar(32)
+  gender PersonGender?
+  birthDate DateTime? @map("birth_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  user User?
+  websiteUser WebsiteUser?
+  personnelProfiles PersonnelProfile[]
+  relationships PersonRelationship[] @relation("RelationshipPerson")
+  relatedRelationships PersonRelationship[] @relation("RelationshipRelatedPerson")
+  @@index([deletedAt])
+  @@map("persons")
+}
+
+model WebsiteUser {
+  id String @id @default(uuid()) @db.Uuid
+  personId String @unique @map("person_id") @db.Uuid
+  password String? @db.VarChar(255)
+  status UserStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  sessions Session[]
+  refreshTokens RefreshToken[]
+  otpVerifications OtpVerification[]
+  authChallenges AuthChallenge[]
+  @@index([status])
+  @@index([deletedAt])
+  @@map("website_users")
+}
+
+model PersonnelProfile {
+  id String @id @default(uuid()) @db.Uuid
+  personId String @map("person_id") @db.Uuid
+  companyId String @map("company_id") @db.Uuid
+  personnelCode String @map("personnel_code") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  @@unique([companyId, personnelCode])
+  @@index([personId])
+  @@index([companyId])
+  @@index([deletedAt])
+  @@map("personnel_profiles")
+}
+
+model PersonRelationship {
+  id String @id @default(uuid()) @db.Uuid
+  personId String @map("person_id") @db.Uuid
+  relatedPersonId String @map("related_person_id") @db.Uuid
+  type String @db.VarChar(50)
+  relationship String? @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  person Person @relation("RelationshipPerson", fields: [personId], references: [id], onDelete: Restrict)
+  relatedPerson Person @relation("RelationshipRelatedPerson", fields: [relatedPersonId], references: [id], onDelete: Restrict)
+  @@unique([personId, relatedPersonId, type])
+  @@index([personId])
+  @@index([relatedPersonId])
+  @@index([deletedAt])
+  @@map("person_relationships")
 }

@@ -52,8 +52,8 @@ describe('Seed identity and credential safeguards (integration)', () => {
   it('runs twice without duplicating an administrator or overwriting credentials or inactive state', async () => {
     const environment = seedEnvironmentFactory();
     runSeed(environment);
-    const created = await prisma.base.user.findUniqueOrThrow({
-      where: { nationalCode: environment.ADMIN_NATIONAL_CODE },
+    const created = await prisma.base.user.findFirstOrThrow({
+      where: { person: { nationalCode: environment.ADMIN_NATIONAL_CODE } },
     });
     await prisma.base.user.update({
       where: { id: created.id },
@@ -65,7 +65,9 @@ describe('Seed identity and credential safeguards (integration)', () => {
 
     expect(await prisma.base.user.findUniqueOrThrow({ where: { id: created.id } })).toEqual(before);
     expect(
-      await prisma.base.user.count({ where: { nationalCode: environment.ADMIN_NATIONAL_CODE } }),
+      await prisma.base.user.count({
+        where: { person: { nationalCode: environment.ADMIN_NATIONAL_CODE } },
+      }),
     ).toBe(1);
   });
 
@@ -100,9 +102,14 @@ describe('Seed identity and credential safeguards (integration)', () => {
     const user = await createTestUser(prisma, { roleSlug: SUPER_ADMIN_ROLE_SLUG });
     const environment = seedEnvironmentFactory({ ADMIN_NATIONAL_CODE: user.nationalCode });
     expect(() => runSeed(environment)).toThrow();
-    expect((await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } })).phone).toBe(
-      user.phone,
-    );
+    expect(
+      (
+        await prisma.base.user.findUniqueOrThrow({
+          where: { id: user.id },
+          include: { person: true },
+        })
+      ).person?.phone,
+    ).toBe(user.phone);
   });
 
   it.each(['city', 'field', 'unit', 'position'] as const)(

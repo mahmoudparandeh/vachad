@@ -27,6 +27,7 @@
     "prisma:seed:prod": "node dist/scripts/seed.js",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
+    "identity:deploy": "tsx src/scripts/identity-deployment.ts",
     "prisma:studio": "prisma studio",
     "postinstall": "prisma generate"
   },

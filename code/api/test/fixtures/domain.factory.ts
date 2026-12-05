@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '@/prisma/prisma.service';
 import { AuthChallengePurpose, OtpPurpose } from '@/generated/prisma/enums';
 import { generateNationalCode, generatePhone } from './auth.helper';
+import { personInput, identityCompany } from './identity.factory';
 
 /** Isolated complete graph, independent of managed seed roles and permissions. */
 export async function createDomainGraph(prisma: PrismaService) {
@@ -14,12 +15,19 @@ export async function createDomainGraph(prisma: PrismaService) {
   });
   const user = await prisma.base.user.create({
     data: {
-      firstName: 'کاربر',
-      lastName: 'آزمایشی',
-      nationalCode: generateNationalCode(),
-      phone: generatePhone(),
-      roleId: role.id,
+      person: {
+        create: {
+          firstName: 'کاربر',
+          lastName: 'آزمایشی',
+          nationalCode: generateNationalCode(),
+          phone: generatePhone(),
+        },
+      },
+      role: { connect: { id: role.id } },
+      // This graph tests persistence and soft deletion, never authentication.
+      status: 'INACTIVE',
     },
+    include: { person: true },
   });
   const rolePermission = await prisma.base.rolePermission.create({
     data: { roleId: role.id, permissionId: permission.id },
@@ -37,7 +45,7 @@ export async function createDomainGraph(prisma: PrismaService) {
   const otpVerification = await prisma.base.otpVerification.create({
     data: {
       userId: user.id,
-      phone: user.phone,
+      phone: user.person!.phone!,
       purpose: OtpPurpose.LOGIN,
       codeHash: randomUUID(),
       expiresAt: new Date(Date.now() + 600000),
@@ -62,10 +70,23 @@ export async function createDomainGraph(prisma: PrismaService) {
       size: 64n,
     },
   });
+  const websiteUser = await prisma.base.websiteUser.create({ data: { personId: user.person!.id } });
+  const company = await identityCompany(prisma);
+  const personnelProfile = await prisma.base.personnelProfile.create({
+    data: { personId: user.person!.id, companyId: company.id, personnelCode: suffix },
+  });
+  const related = await prisma.base.person.create({ data: { ...personInput(), birthDate: null } });
+  const personRelationship = await prisma.base.personRelationship.create({
+    data: { personId: related.id, relatedPersonId: user.person!.id, type: 'DEPENDENT_OF' },
+  });
   return {
     role,
     permission,
     user,
+    person: user.person!,
+    websiteUser,
+    personnelProfile,
+    personRelationship,
     rolePermission,
     session,
     refreshToken,

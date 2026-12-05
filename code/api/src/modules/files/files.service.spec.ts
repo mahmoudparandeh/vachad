@@ -29,6 +29,8 @@ const fileRow: FileLike = {
 };
 
 const owner: AuthenticatedUser = {
+  accountType: 'ADMIN',
+  personId: 'person-owner',
   sessionId: 'session-owner',
   id: 'owner-1',
   roleId: 'role-user',
@@ -37,6 +39,8 @@ const owner: AuthenticatedUser = {
 };
 
 const stranger: AuthenticatedUser = {
+  accountType: 'ADMIN',
+  personId: 'person-other',
   sessionId: 'session-other',
   id: 'other-1',
   roleId: 'role-user',

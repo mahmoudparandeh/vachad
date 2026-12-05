@@ -49,7 +49,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
     await http()
       .post('/api/v1/auth/first-login/request-otp')
       .send({ nationalCode: user.nationalCode })
-      .expect(429);
+      .expect(200);
     expect(await prisma.base.otpVerification.count({ where: { userId: user.id } })).toBe(1);
   });
 
@@ -212,13 +212,13 @@ describe('OTP and challenge security (integration/e2e)', () => {
   });
 
   it.each(['login/otp/request', 'forgot-password/request-otp'])(
-    'rejects %s for a passwordless user',
+    'returns the same generic request outcome for a passwordless user at %s',
     async (path) => {
       const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
       await http()
         .post(`/api/v1/auth/${path}`)
         .send({ nationalCode: user.nationalCode })
-        .expect(401);
+        .expect(200);
     },
   );
 });

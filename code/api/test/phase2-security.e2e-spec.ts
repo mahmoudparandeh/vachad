@@ -90,7 +90,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
       .expect(200);
     expect(response.body as unknown).toMatchObject({
       success: true,
-      data: { flow: 'FIRST_PASSWORD_SETUP', methods: ['OTP'] },
+      data: { flow: 'CONTINUE', methods: ['PASSWORD', 'OTP'] },
     });
     expect(JSON.stringify(response.body)).not.toContain(user.phone);
     expect(JSON.stringify(response.body)).not.toContain(user.nationalCode);

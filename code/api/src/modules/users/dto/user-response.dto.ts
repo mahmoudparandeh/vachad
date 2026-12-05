@@ -47,8 +47,13 @@ export class UserResponseDto {
   @ApiProperty({ example: '001****679', description: 'کد ملی ماسک‌شده' })
   nationalCode!: string;
 
-  @ApiProperty({ example: '0912***4567', description: 'تلفن ماسک‌شده' })
-  phone!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '0912***4567',
+    description: 'تلفن ماسک‌شده',
+  })
+  phone!: string | null;
 
   @ApiProperty({ enum: UserStatus })
   status!: UserStatus;

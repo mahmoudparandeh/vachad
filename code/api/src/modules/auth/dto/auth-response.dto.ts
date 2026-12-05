@@ -4,15 +4,16 @@ import { UserAvatarDto, UserRoleSummaryDto } from '@modules/users/dto/user-respo
 
 export class IdentifyResponseDto {
   @ApiProperty({
-    enum: ['FIRST_PASSWORD_SETUP', 'LOGIN'],
-    example: 'FIRST_PASSWORD_SETUP',
-    description: 'مسیر متناسب با وجود رمز عبور',
+    enum: ['CONTINUE'],
+    example: 'CONTINUE',
+    description: 'پاسخ ثابت برای جلوگیری از شناسایی حساب؛ پس از OTP مسیر ادامه تعیین می‌شود.',
   })
   flow!: string;
   @ApiProperty({
     type: [String],
-    example: ['OTP'],
-    description: 'روش‌های مجاز؛ LOGIN شامل PASSWORD و OTP است.',
+    example: ['PASSWORD', 'OTP'],
+    description:
+      'همیشه یکسان؛ برای حساب بدون رمز از login/otp/request و verify چالش تنظیم رمز دریافت کنید.',
   })
   methods!: string[];
 }
@@ -50,11 +51,13 @@ export class TokenEnvelopeDto extends SuccessEnvelopeDto {
   @ApiProperty({ type: TokenResponseDto }) data!: TokenResponseDto;
 }
 export class MeResponseDto {
+  @ApiProperty({ enum: ['ADMIN'] }) accountType!: string;
+  @ApiProperty({ format: 'uuid' }) personId!: string;
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'علی' }) firstName!: string;
   @ApiProperty({ example: 'رضایی' }) lastName!: string;
   @ApiProperty({ example: '001***5679' }) nationalCode!: string;
-  @ApiProperty({ example: '0912***4567' }) phone!: string;
+  @ApiProperty({ type: String, example: '0912***4567', nullable: true }) phone!: string | null;
   @ApiProperty({ enum: ['ACTIVE'] }) status!: string;
   @ApiProperty({ example: true }) hasPassword!: boolean;
   @ApiProperty({ type: UserRoleSummaryDto }) role!: UserRoleSummaryDto;
@@ -63,4 +66,18 @@ export class MeResponseDto {
 }
 export class MeEnvelopeDto extends SuccessEnvelopeDto {
   @ApiProperty({ type: MeResponseDto }) data!: MeResponseDto;
+}
+export class WebsiteMeResponseDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['WEBSITE'] }) accountType!: string;
+  @ApiProperty({ format: 'uuid' }) personId!: string;
+  @ApiProperty() firstName!: string;
+  @ApiProperty() lastName!: string;
+  @ApiProperty() nationalCode!: string;
+  @ApiProperty({ type: String, nullable: true }) phone!: string | null;
+  @ApiProperty({ enum: ['ACTIVE'] }) status!: string;
+  @ApiProperty() hasPassword!: boolean;
+}
+export class WebsiteMeEnvelopeDto extends SuccessEnvelopeDto {
+  @ApiProperty({ type: WebsiteMeResponseDto }) data!: WebsiteMeResponseDto;
 }

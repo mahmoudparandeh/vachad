@@ -1,12 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { HttpException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { OtpConfig } from '@config/configuration';
-import type { User } from '@/generated/prisma/client';
+import type { AuthConfig, OtpConfig } from '@config/configuration';
 import type { OtpPurpose } from '@/generated/prisma/enums';
 import type { AuthTransaction } from '@modules/auth/auth-transaction';
-import { ERROR_CODES } from '@common/constants/error-codes';
-import { MESSAGES } from '@common/constants/messages.fa';
+import { ownerWhere, type Account } from '@modules/auth/account-context';
+import { legacyProofAllowed } from '@modules/auth/legacy-compatibility';
 import { OTP_PROVIDER, type OtpProvider } from './otp-provider.interface';
 
 @Injectable()
@@ -15,58 +14,78 @@ export class OtpService {
     private readonly config: ConfigService,
     @Inject(OTP_PROVIDER) private readonly provider: OtpProvider,
   ) {}
-  async request(tx: AuthTransaction, user: User, purpose: OtpPurpose) {
+  response() {
     const otp = this.config.getOrThrow<OtpConfig>('otp');
+    return { expiresIn: otp.expiresIn, resendAfter: otp.resendCooldown };
+  }
+  async request(tx: AuthTransaction, account: Account, purpose: OtpPurpose) {
+    const otp = this.config.getOrThrow<OtpConfig>('otp');
+    const owner = ownerWhere(account.accountType, account.id);
+    if (!account.person.phone) return this.response();
     const latest = await tx.otpVerification.findFirst({
-      where: { userId: user.id, deletedAt: null },
+      where: { ...owner, deletedAt: null },
       orderBy: { createdAt: 'desc' },
     });
-    if (latest && latest.createdAt.getTime() + otp.resendCooldown * 1000 > Date.now()) {
-      throw new HttpException(
-        { code: ERROR_CODES.TOO_MANY_REQUESTS, message: MESSAGES.OTP_COOLDOWN },
-        429,
-      );
-    }
+    // Suppress delivery, but keep the public outcome identical for unavailable identities.
+    if (latest && latest.createdAt.getTime() + otp.resendCooldown * 1000 > Date.now())
+      return this.response();
     const now = new Date();
     await tx.otpVerification.updateMany({
-      where: { userId: user.id, consumedAt: null },
+      where: { ...owner, consumedAt: null },
       data: { consumedAt: now },
     });
-    // Issuing a new OTP invalidates older password-change challenges too.
     await tx.authChallenge.updateMany({
-      where: { userId: user.id, consumedAt: null },
+      where: { ...owner, consumedAt: null },
       data: { consumedAt: now },
     });
     const code = this.provider.generate();
     await tx.otpVerification.create({
       data: {
-        userId: user.id,
-        phone: user.phone,
+        ...owner,
+        phone: account.person.phone,
         purpose,
-        codeHash: this.hash(user, purpose, code),
+        codeHash: this.hash(account, purpose, code),
         expiresAt: new Date(Date.now() + otp.expiresIn * 1000),
       },
     });
-    await this.provider.send({ phone: user.phone, purpose, code });
-    return { expiresIn: otp.expiresIn, resendAfter: otp.resendCooldown };
+    await this.provider.send({ phone: account.person.phone, purpose, code });
+    return this.response();
   }
-  /** Returns false so the caller can COMMIT attempt counters before returning 401. */
   async verify(
     tx: AuthTransaction,
-    user: User,
+    account: Account,
     purpose: OtpPurpose,
     code: string,
   ): Promise<boolean> {
     const otp = this.config.getOrThrow<OtpConfig>('otp');
+    if (!account.person.phone) return false;
     const row = await tx.otpVerification.findFirst({
-      where: { userId: user.id, phone: user.phone, purpose, deletedAt: null, consumedAt: null },
+      where: {
+        ...ownerWhere(account.accountType, account.id),
+        phone: account.person.phone,
+        purpose,
+        deletedAt: null,
+        consumedAt: null,
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (!row || row.expiresAt.getTime() <= Date.now() || row.attempts >= otp.maxAttempts)
       return false;
-    const actual = Buffer.from(this.hash(user, purpose, code));
-    const expected = Buffer.from(row.codeHash);
-    const valid = actual.length === expected.length && timingSafeEqual(actual, expected);
+    const matches = (hash: string) => {
+      const actual = Buffer.from(hash);
+      const expected = Buffer.from(row.codeHash);
+      return actual.length === expected.length && timingSafeEqual(actual, expected);
+    };
+    const valid =
+      matches(this.hash(account, purpose, code)) ||
+      (account.accountType === 'ADMIN' &&
+        legacyProofAllowed(
+          row.createdAt,
+          row.expiresAt,
+          this.config.getOrThrow<AuthConfig>('auth'),
+          otp.expiresIn,
+        ) &&
+        matches(this.hash(account, purpose, code, true)));
     await tx.otpVerification.update({
       where: { id: row.id },
       data: {
@@ -76,9 +95,15 @@ export class OtpService {
     });
     return valid;
   }
-  private hash(user: User, purpose: OtpPurpose, code: string): string {
+  private hash(account: Account, purpose: OtpPurpose, code: string, legacy = false) {
     return createHmac('sha256', this.config.getOrThrow<string>('jwt.refreshSecret'))
-      .update(JSON.stringify(['otp', user.id, user.phone, purpose, code]))
+      .update(
+        JSON.stringify(
+          legacy
+            ? ['otp', account.id, account.person.phone, purpose, code]
+            : ['otp', account.accountType, account.id, account.person.phone, purpose, code],
+        ),
+      )
       .digest('hex');
   }
 }

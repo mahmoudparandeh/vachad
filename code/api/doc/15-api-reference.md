@@ -2,7 +2,9 @@
 
 پایهٔ مسیرها `/api/v1` و شناسهٔ مسیر UUID است مگر filename فایل عمومی. پیام‌های پاسخ فارسی و نام فیلد/کدها انگلیسی‌اند. قرارداد ماشین‌خوان `../openapi.json`، UI `/swagger` در ریشه و JSON زنده `/swagger-json` است. `npm run openapi:generate` آن را بازتولید می‌کند.
 
-## احراز هویت — ۱۴ عملیات
+## احراز هویت — ۴۲ عملیات در سه مسیر
+
+هر چهارده مسیر زیر در `/auth` و `/admin/auth` با context ADMIN و `/website/auth` با context WEBSITE موجودند. inventory نهایی۹۴ عملیات و operationId یکتا دارد. me وب role/permissions/avatar ندارد؛ phone در هر دو context nullable است.
 
 | متد و مسیر زیر `/auth` | بدنه/سیاست | دادهٔ موفق |
 | --- | --- | --- |
@@ -12,7 +14,7 @@
 | `POST /first-login/set-password` | nationalCode,challenge,password؛ عمومی | جفت توکن |
 | `POST /login/password` | nationalCode,password؛ عمومی | جفت توکن |
 | `POST /login/otp/request` | nationalCode؛ عمومی | expiresIn/resendAfter |
-| `POST /login/otp/verify` | nationalCode,code؛ عمومی | جفت توکن |
+| `POST /login/otp/verify` | nationalCode,code؛ عمومی | جفت توکن یا challenge اولین رمز |
 | `POST /forgot-password/request-otp` | nationalCode؛ عمومی | expiresIn/resendAfter |
 | `POST /forgot-password/verify-otp` | nationalCode,code؛ عمومی | challenge/expiresIn |
 | `POST /forgot-password/reset` | nationalCode,challenge,password؛ عمومی | null؛ بدون توکن |
@@ -21,7 +23,7 @@
 | `POST /logout-all` | Bearer access | null |
 | `GET /me` | Bearer access | حساب امن و مجوزهای فعلی |
 
-همهٔ موفق‌ها ۲۰۰ هستند. ورودی نامعتبر ۴۰۰، حساب/کد/چالش/توکن نامعتبر ۴۰۱، identify ناشناخته ۴۰۴، cooldown/نرخ ۴۲۹ و ارسال پیامک ناموفق ۵۰۳ است.
+همهٔ موفق‌ها۲۰۰ هستند. DTO نامعتبر۴۰۰، proof/رمز/توکن نامعتبر یا context اشتباه۴۰۱ و rate limit۴۲۹ است. identify و درخواست OTP عمومی یکسان‌اند؛ cooldown فقط ارسال را سرکوب می‌کند و درخواست ناشناخته۴۰۴ نمی‌دهد. پاسخ request اثبات ارسال نیست. [قرارداد و cutover](20-identity-migration.md).
 
 ```http
 POST /api/v1/auth/login/password

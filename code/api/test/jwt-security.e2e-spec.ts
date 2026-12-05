@@ -34,7 +34,15 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     const session = await prisma.base.session.create({ data: { userId: user.id } });
     const jti = randomUUID();
-    const payload = { sub: user.id, sid: session.id, jti, type };
+    const identity = await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } });
+    const payload = {
+      sub: user.id,
+      personId: identity.personId,
+      accountType: 'ADMIN',
+      sid: session.id,
+      jti,
+      type,
+    };
     const secret = app
       .get(ConfigService)
       .getOrThrow<string>(type === 'refresh' ? 'jwt.refreshSecret' : 'jwt.accessSecret');
@@ -117,9 +125,17 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
   it('requires active database grants for SUPER_ADMIN too', async () => {
     const user = await createTestUser(prisma, { roleSlug: SUPER_ADMIN_ROLE_SLUG });
     const session = await prisma.base.session.create({ data: { userId: user.id } });
-    const token = await app
-      .get(JwtService)
-      .signAsync({ sub: user.id, sid: session.id, type: 'access' }, { expiresIn: 60 });
+    const identity = await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } });
+    const token = await app.get(JwtService).signAsync(
+      {
+        sub: user.id,
+        personId: identity.personId,
+        accountType: 'ADMIN',
+        sid: session.id,
+        type: 'access',
+      },
+      { expiresIn: 60 },
+    );
     const permission = await prisma.base.permission.findUniqueOrThrow({
       where: { slug: PERMISSIONS.USERS_READ },
     });

@@ -6,9 +6,20 @@ import type { UserStatus } from '@/generated/prisma/enums';
  * every request by the PermissionsGuard.
  */
 export interface AuthenticatedUser {
+  accountType: 'ADMIN';
+  personId: string;
   id: string;
   roleId: string;
   roleSlug: string;
   status: UserStatus;
   sessionId: string;
 }
+
+export interface WebsiteAuthenticatedUser {
+  accountType: 'WEBSITE';
+  id: string;
+  personId: string;
+  status: UserStatus;
+  sessionId: string;
+}
+export type AccountPrincipal = AuthenticatedUser | WebsiteAuthenticatedUser;

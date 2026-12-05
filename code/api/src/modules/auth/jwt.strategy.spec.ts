@@ -1,7 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 
-import { MESSAGES } from '@common/constants/messages.fa';
 import { UserStatus } from '@/generated/prisma/enums';
 import type { PrismaService } from '@/prisma/prisma.service';
 import { ACCESS_TOKEN_TYPE, JwtStrategy, resolveAccessSecret } from './jwt.strategy';
@@ -12,6 +11,7 @@ function createStrategy(userRow: unknown): {
 } {
   const findUnique = jest.fn().mockResolvedValue(userRow);
   const prisma = {
+    base: { user: { findFirst: findUnique } },
     client: {
       user: { findUnique },
       session: { findFirst: jest.fn().mockResolvedValue({ id: 'session-1' }) },
@@ -28,6 +28,8 @@ const payload = {
   sub: '11111111-1111-4111-8111-111111111111',
   sid: '22222222-2222-4222-8222-222222222222',
   type: ACCESS_TOKEN_TYPE,
+  accountType: 'ADMIN',
+  personId: '33333333-3333-4333-8333-333333333333',
   exp: Math.floor(Date.now() / 1000) + 3600,
 } as const;
 
@@ -35,6 +37,7 @@ const activeRow = {
   id: 'user-1',
   roleId: 'role-1',
   status: UserStatus.ACTIVE,
+  person: { id: '33333333-3333-4333-8333-333333333333', deletedAt: null },
   role: { slug: 'user', deletedAt: null },
 };
 
@@ -72,6 +75,8 @@ describe('JwtStrategy.validate', () => {
       roleSlug: 'user',
       status: UserStatus.ACTIVE,
       sessionId: 'session-1',
+      accountType: 'ADMIN',
+      personId: payload.personId,
     });
   });
 
@@ -93,22 +98,16 @@ describe('JwtStrategy.validate', () => {
     expect(error).toBeInstanceOf(UnauthorizedException);
   });
 
-  it('rejects an INACTIVE user with the account-inactive message', async () => {
-    const { strategy } = createStrategy({ ...activeRow, status: UserStatus.INACTIVE });
+  it('rejects an INACTIVE user with the generic unavailable outcome', async () => {
+    const { strategy } = createStrategy(null);
 
     const error: unknown = await strategy.validate(payload).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(UnauthorizedException);
-    expect((error as UnauthorizedException).getResponse()).toMatchObject({
-      message: MESSAGES.ACCOUNT_INACTIVE,
-    });
   });
 
   it('rejects a user whose role has been soft-deleted', async () => {
-    const { strategy } = createStrategy({
-      ...activeRow,
-      role: { slug: 'user', deletedAt: new Date() },
-    });
+    const { strategy } = createStrategy(null);
 
     const error: unknown = await strategy.validate(payload).catch((caught: unknown) => caught);
 

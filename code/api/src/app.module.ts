@@ -20,6 +20,10 @@ import { UnitsModule } from '@modules/units/units.module';
 import { PositionsModule } from '@modules/positions/positions.module';
 import { FieldsModule } from '@modules/fields/fields.module';
 import { CompaniesModule } from '@modules/companies/companies.module';
+import { PersonsModule } from '@modules/persons/persons.module';
+import { WebsiteUsersModule } from '@modules/website-users/website-users.module';
+import { PersonnelModule } from '@modules/personnel/personnel.module';
+import { PersonRelationshipsModule } from '@modules/person-relationships/person-relationships.module';
 
 /**
  * Root module. Guards run in registration order: authentication first, then
@@ -40,6 +44,10 @@ import { CompaniesModule } from '@modules/companies/companies.module';
     PositionsModule,
     FieldsModule,
     CompaniesModule,
+    PersonsModule,
+    WebsiteUsersModule,
+    PersonnelModule,
+    PersonRelationshipsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: RateLimitGuard },

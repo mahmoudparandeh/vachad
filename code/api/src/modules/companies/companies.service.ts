@@ -36,8 +36,15 @@ const SELECT = {
   ...BASIC,
   parent: { select: BASIC },
   representatives: {
-    where: { deletedAt: null, user: { deletedAt: null } },
-    select: { user: { select: { id: true, firstName: true, lastName: true } } },
+    where: { deletedAt: null, user: { deletedAt: null, person: { deletedAt: null } } },
+    select: {
+      user: {
+        select: {
+          id: true,
+          person: { select: { firstName: true, lastName: true, deletedAt: true } },
+        },
+      },
+    },
     orderBy: { userId: 'asc' },
   },
 } as const satisfies Prisma.CompanySelect;
@@ -206,7 +213,11 @@ export class CompaniesService {
     return {
       ...this.basic(basic),
       parent: parent && !parent.deletedAt ? this.basic(parent) : null,
-      representatives: representatives.map((link) => link.user),
+      representatives: representatives.flatMap(({ user }) =>
+        user.person && !user.person.deletedAt
+          ? [{ id: user.id, firstName: user.person.firstName, lastName: user.person.lastName }]
+          : [],
+      ),
     };
   }
   private async assertParent(

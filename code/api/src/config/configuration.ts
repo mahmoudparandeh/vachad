@@ -41,6 +41,7 @@ export interface OtpConfig {
 }
 
 export interface AuthConfig {
+  legacyCutoff: string | null;
   challengeTtl: number;
   throttleTtl: number;
   ipThrottleLimit: number;
@@ -150,6 +151,7 @@ export default function configuration(): Configuration {
       smsSender: process.env.SMS_SENDER ?? '',
     },
     auth: {
+      legacyCutoff: process.env.AUTH_LEGACY_CUTOFF ?? null,
       challengeTtl: toInt(process.env.AUTH_CHALLENGE_TTL, 600),
       throttleTtl: toInt(process.env.AUTH_THROTTLE_TTL, 60),
       ipThrottleLimit: toInt(process.env.AUTH_IP_THROTTLE_LIMIT, 100),

@@ -70,6 +70,9 @@ function toRequiredBoolean(value: unknown): boolean | undefined {
  * optional so the service can boot before Phase 2 modules land.
  */
 export class EnvironmentVariables {
+  @IsOptional()
+  @IsString()
+  AUTH_LEGACY_CUTOFF?: string;
   @IsIn(['development', 'test', 'production'])
   NODE_ENV!: 'development' | 'test' | 'production';
 
@@ -378,6 +381,18 @@ export function validateEnvironment(config: Record<string, unknown>): Environmen
     enableImplicitConversion: false,
     exposeDefaultValues: true,
   });
+
+  if (instance.AUTH_LEGACY_CUTOFF !== undefined) {
+    const cutoff = Date.parse(instance.AUTH_LEGACY_CUTOFF);
+    if (
+      !Number.isFinite(cutoff) ||
+      new Date(cutoff).toISOString() !== instance.AUTH_LEGACY_CUTOFF ||
+      cutoff > Date.now()
+    )
+      throw new Error(
+        'Environment validation failed -> AUTH_LEGACY_CUTOFF must be a fixed past canonical UTC timestamp',
+      );
+  }
 
   const errors = validateSync(instance, {
     skipMissingProperties: false,

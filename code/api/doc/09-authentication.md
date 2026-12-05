@@ -1,10 +1,10 @@
 # احراز هویت
 
-همهٔ عملیات زیر `/api/v1/auth` هستند و نتیجهٔ موفق `200` است. شناسهٔ ورود کد ملی معتبر است؛ تلفن فقط مقصد OTP است.
+هر یک از `/api/v1/auth` و `/api/v1/admin/auth` برای ADMIN و `/api/v1/website/auth` برای WEBSITE چهارده عملیات زیر را دارند. نتیجهٔ موفق `200` است. شناسهٔ ورود از Person خوانده می‌شود و دو حساب رمز و وضعیت مستقل دارند. [مدل، مرز حساب و cutover](20-identity-migration.md).
 
 ## تشخیص مسیر و اولین رمز
 
-`POST /identify` با `{nationalCode}` برای حساب فعال و بدون رمز پاسخ `data:{flow:"FIRST_PASSWORD_SETUP",methods:["OTP"]}` می‌دهد؛ برای حساب دارای رمز `flow:"LOGIN",methods:["PASSWORD","OTP"]` است. تلفن، نام و کد ملی بازتاب داده نمی‌شود. حساب ناشناخته `404` و حساب غیرمجاز `401` می‌گیرد؛ این تفاوت امکان تشخیص وجود حساب را ایجاد می‌کند و با محدودسازی نرخ کنترل می‌شود.
+`POST /identify` با `{nationalCode}` همیشه `data:{flow:"CONTINUE",methods:["PASSWORD","OTP"]}` می‌دهد. request OTP برای ناشناخته، غیرفعال، حذف‌شده، phone=null، cooldown یا شکست adapter همان expiresIn/resendAfter را می‌دهد. پاسخ عمومی اثبات ارسال نیست؛ cooldown ارسال تازه را سرکوب می‌کند. DTO بد۴۰۰ و نرخ بیش‌ازحد۴۲۹ است.
 
 1. `POST /first-login/request-otp` با `{nationalCode}` کد می‌فرستد و `expiresIn/resendAfter` برمی‌گرداند.
 2. `POST /first-login/verify-otp` با `{nationalCode,code}` یک `challenge` تصادفی کوتاه‌عمر می‌دهد؛ توکن ورود صادر نمی‌کند.
@@ -16,11 +16,13 @@ OTP یا کد ملی به‌تنهایی مجوز تنظیم رمز نیست. ch
 
 `POST /login/password` بدنهٔ `{nationalCode,password}` دارد. رمز با hash ذخیره‌شده مقایسه می‌شود و وضعیت حساب/نقش در تراکنش دوباره بررسی می‌شود.
 
-`POST /login/otp/request` و `POST /login/otp/verify` فقط برای حسابی با رمز موجودند. تأیید `{nationalCode,code}` مستقیماً توکن می‌دهد و OTP را مصرف می‌کند. برای حساب بدون رمز از مسیر اولین ورود استفاده کنید.
+`POST /login/otp/request` و `POST /login/otp/verify` برای حساب دارای رمز، توکن و برای حساب بدون رمز challenge اولین رمز می‌دهند؛ کلاینت از پاسخ اثبات‌شده ادامه می‌دهد. proof به context/حساب/purpose محدود است و در حساب دیگر پذیرفته نمی‌شود.
 
 فراموشی رمز سه مرحله دارد: `/forgot-password/request-otp`، `/forgot-password/verify-otp` و `/forgot-password/reset`. دو مرحلهٔ اول مانند بالا با purpose جدا هستند؛ reset بدنهٔ `{nationalCode,challenge,password}` می‌گیرد، رمز را عوض و تمام نشست/refresh/OTP/challengeهای فعال را باطل می‌کند. پاسخ reset `data:null` است و **هیچ توکن ورودی ندارد**؛ کاربر باید دوباره وارد شود.
 
 ## توکن و نشست
+
+JWT جدید sub/accountType/personId/sid/type و refresh نیز jti دارد. UUID باید رشته باشد. هر جدول auth دقیقاً یک مالک User یا WebsiteUser دارد. query و خانواده و revoke context صریح دارند. reset/logout حساب وب رمز یا نشست ADMIN همان Person را عوض نمی‌کند. me وب فاقد role/permissions/avatar و phone در هر دو پاسخ nullable است. WEBSITE به ADMIN/RBAC/فایل خصوصی وارد نمی‌شود. legacy فقط ADMIN با cutoff ثابت evidence و expiry اصلی و امضا/hash/session معتبر است؛ untyped وب رد می‌شود و refresh قدیمی typed صادر می‌کند. cutoff با restart تمدید نمی‌شود.
 
 ```json
 {"success":true,"message":"عملیات با موفقیت انجام شد.","data":{"accessToken":"JWT","refreshToken":"JWT","tokenType":"Bearer","expiresIn":900}}

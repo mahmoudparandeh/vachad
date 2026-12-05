@@ -46,6 +46,8 @@ function createGuard(metadata: Metadata, resolver: ResolverMock): PermissionsGua
 }
 
 const user: AuthenticatedUser = {
+  accountType: 'ADMIN',
+  personId: 'person-1',
   sessionId: 'session-1',
   id: 'user-1',
   roleId: 'role-1',

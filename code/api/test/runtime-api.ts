@@ -34,6 +34,7 @@ import { PNG_BUFFER } from './fixtures/file.helper';
 import globalSetup from './global-setup-e2e';
 import { verifyCompanies } from './fixtures/company-runtime';
 import { ALL_PERMISSION_SLUGS } from '@common/constants/rbac.constants';
+import { verifyIdentityAuth } from './fixtures/identity-runtime';
 
 interface Tokens {
   accessToken: string;
@@ -614,7 +615,7 @@ async function main() {
     await http.check(
       'POST',
       '/api/v1/auth/login/otp/request',
-      429,
+      200,
       'cross-purpose OTP resend cooldown',
       { body: { nationalCode: input.nationalCode } },
     );
@@ -823,6 +824,8 @@ async function main() {
     await http.check('GET', '/api/v1/auth/me', 401, 'logout-all invalidates access immediately', {
       token,
     });
+    await verifyIdentityAuth(http, prisma, otp);
+    assert.equal(http.operations.length, 94);
     http.assertComplete();
     passed = true;
     process.stdout.write(

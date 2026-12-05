@@ -1,31 +1,59 @@
 # API runtime verification
 
-Generated: 2026-12-05T16:40:27.882Z. Overall result: **PASS**.
+Generated: 2026-12-05T18:54:30.572Z. Overall result: **PASS**.
 
-Inventory: **66 OpenAPI operations**; **434 real HTTP requests**.
+Inventory: **94 OpenAPI operations**; **508 real HTTP requests**.
 
 The harness imports the fresh production build in `dist`, applies the production bootstrap, and listens on an ephemeral loopback TCP port. It uses PostgreSQL `localhost:55432/vachad_test` and guarded `storage/test/public` / `storage/test/private` roots. The dedicated file and connected database identity are checked before migrations or fixtures. It never resets, truncates, or targets the development database. Existing test rows/files are retained; this run uses unique fixture identities and soft deletion only.
 
 Only the outbound SMS adapter is replaced with the existing test adapter; authentication, sessions, authorization, DTO transformation, Prisma queries, hierarchy locks, file storage, binary delivery and HTTP transport are real. The isolated app has an increased request budget; separate security suites exercise the actual rate limits. No paid vendor is contacted. Successful status assertions are followed by response/body or persistence assertions in the harness; any later assertion failure marks the entire report incomplete.
 
-Verified isolated base URL for this run: `http://127.0.0.1:53169` (closed after verification). The user-facing development server is verified separately in the incident report.
+Verified isolated base URL for this run: `http://127.0.0.1:50441` (closed after verification). The user-facing development server is verified separately in the incident report.
 
 | Method | Operation | Exercised cases: expected → actual HTTP status | Result |
 | --- | --- | --- | --- |
 | POST | `/api/v1/auth/identify` | empty body validation: 400 → 400; passwordless account next step: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/identify` | empty body validation: 400 → 400; generic context identification: 200 → 200 | PASS |
 | POST | `/api/v1/auth/first-login/request-otp` | empty body validation: 400 → 400; deliver first-login OTP at test boundary: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/first-login/request-otp` | empty body validation: 400 → 400; first password delivery: 200 → 200 | PASS |
 | POST | `/api/v1/auth/first-login/verify-otp` | empty body validation: 400 → 400; verify first-login OTP: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/first-login/verify-otp` | empty body validation: 400 → 400; verified first password proof: 200 → 200 | PASS |
 | POST | `/api/v1/auth/first-login/set-password` | empty body validation: 400 → 400; set first password and create session: 200 → 200; challenge cannot be reused: 401 → 401 | PASS |
+| POST | `/api/v1/admin/auth/first-login/set-password` | empty body validation: 400 → 400; set independent account password: 200 → 200; single-use proof replay: 401 → 401 | PASS |
 | POST | `/api/v1/auth/login/password` | valid super-admin password session: 200 → 200; valid member password session: 200 → 200; empty body validation: 400 → 400; session before password reset: 200 → 200; new password login: 200 → 200; isolated stranger session: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/login/password` | empty body validation: 400 → 400; context password login: 200 → 200; old password rejected: 401 → 401; new context password accepted: 200 → 200 | PASS |
 | POST | `/api/v1/auth/forgot-password/request-otp` | empty body validation: 400 → 400; deliver reset OTP: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/forgot-password/request-otp` | empty body validation: 400 → 400; context reset OTP: 200 → 200 | PASS |
 | POST | `/api/v1/auth/forgot-password/verify-otp` | empty body validation: 400 → 400; purpose-bound reset challenge: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/forgot-password/verify-otp` | empty body validation: 400 → 400; context reset proof: 200 → 200 | PASS |
 | POST | `/api/v1/auth/forgot-password/reset` | empty body validation: 400 → 400; reset password without issuing tokens: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/forgot-password/reset` | empty body validation: 400 → 400; reset independent password without tokens: 200 → 200; reset proof replay denied: 401 → 401; reset proof cannot cross context: 401 → 401 | PASS |
 | POST | `/api/v1/auth/refresh` | empty body validation: 400 → 400; refresh token rotation: 200 → 200; refresh reuse revoked: 401 → 401 | PASS |
-| POST | `/api/v1/auth/login/otp/request` | empty body validation: 400 → 400; cross-purpose OTP resend cooldown: 429 → 429; deliver login OTP: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/refresh` | empty body validation: 400 → 400; rotate context refresh family: 200 → 200; opposite refresh denied: 401 → 401 | PASS |
+| POST | `/api/v1/auth/login/otp/request` | empty body validation: 400 → 400; cross-purpose OTP resend cooldown: 200 → 200; deliver login OTP: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/login/otp/request` | empty body validation: 400 → 400; context login OTP: 200 → 200 | PASS |
 | POST | `/api/v1/auth/login/otp/verify` | empty body validation: 400 → 400; OTP creates real database session: 200 → 200; OTP cannot be reused: 401 → 401 | PASS |
+| POST | `/api/v1/admin/auth/login/otp/verify` | empty body validation: 400 → 400; context OTP token issuance: 200 → 200 | PASS |
 | POST | `/api/v1/auth/logout` | missing bearer session: 401 → 401; logout current member session: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/logout` | missing bearer session: 401 → 401; revoke current context session: 200 → 200 | PASS |
 | POST | `/api/v1/auth/logout-all` | missing bearer session: 401 → 401; logout all administrator test sessions: 200 → 200 | PASS |
+| POST | `/api/v1/admin/auth/logout-all` | missing bearer session: 401 → 401; revoke all context sessions: 200 → 200 | PASS |
 | GET | `/api/v1/auth/me` | missing bearer session: 401 → 401; database-backed identity and permissions: 200 → 200; reuse revokes access session: 401 → 401; reset revokes previous sessions: 401 → 401; inactive account session revoked: 401 → 401; logout invalidates access immediately: 401 → 401; logout-all invalidates access immediately: 401 → 401 | PASS |
+| GET | `/api/v1/admin/auth/me` | missing bearer session: 401 → 401; context-specific identity response: 200 → 200; logout invalidates current access: 401 → 401; logout all invalidates second session: 401 → 401; opposite account token denied: 401 → 401 | PASS |
+| GET | `/api/v1/website/auth/me` | missing bearer session: 401 → 401; opposite account token denied: 401 → 401; context-specific identity response: 200 → 200; logout invalidates current access: 401 → 401; logout all invalidates second session: 401 → 401 | PASS |
+| POST | `/api/v1/website/auth/identify` | empty body validation: 400 → 400; generic context identification: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/first-login/request-otp` | empty body validation: 400 → 400; first password delivery: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/first-login/verify-otp` | empty body validation: 400 → 400; verified first password proof: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/first-login/set-password` | empty body validation: 400 → 400; set independent account password: 200 → 200; single-use proof replay: 401 → 401 | PASS |
+| POST | `/api/v1/website/auth/login/password` | empty body validation: 400 → 400; context password login: 200 → 200; old password rejected: 401 → 401; new context password accepted: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/forgot-password/request-otp` | empty body validation: 400 → 400; context reset OTP: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/forgot-password/verify-otp` | empty body validation: 400 → 400; context reset proof: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/forgot-password/reset` | empty body validation: 400 → 400; reset proof cannot cross context: 401 → 401; reset independent password without tokens: 200 → 200; reset proof replay denied: 401 → 401 | PASS |
+| POST | `/api/v1/website/auth/refresh` | empty body validation: 400 → 400; opposite refresh denied: 401 → 401; rotate context refresh family: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/login/otp/request` | empty body validation: 400 → 400; context login OTP: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/login/otp/verify` | empty body validation: 400 → 400; context OTP token issuance: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/logout` | missing bearer session: 401 → 401; revoke current context session: 200 → 200 | PASS |
+| POST | `/api/v1/website/auth/logout-all` | missing bearer session: 401 → 401; revoke all context sessions: 200 → 200 | PASS |
 | POST | `/api/v1/files` | missing bearer session: 401 → 401; private multipart upload: 201 → 201; public multipart upload: 201 → 201; reject invalid magic bytes: 400 → 400 | PASS |
 | GET | `/api/v1/files/public/{filename}` | public binary delivery: 200 → 200; invalid public filename: 404 → 404; deleted public delivery hidden: 404 → 404; deleted public delivery hidden: 404 → 404 | PASS |
 | GET | `/api/v1/files/private/{id}` | missing bearer session: 401 → 401; private binary delivery: 200 → 200; private owner boundary: 403 → 403; deleted private delivery hidden: 404 → 404; deleted private delivery hidden: 404 → 404 | PASS |

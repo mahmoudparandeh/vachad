@@ -2,11 +2,19 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { JwtConfig } from '@config/configuration';
+import type { AuthConfig, JwtConfig } from '@config/configuration';
 import type { AuthTransaction } from './auth-transaction';
+import { unauthorized } from './auth-transaction';
 import { hashToken } from './challenge.service';
 import { PrismaService } from '@/prisma/prisma.service';
-import { lockUser, requireActiveUser, unauthorized } from './auth-transaction';
+import {
+  lockAccount,
+  ownerWhere,
+  requireAccount,
+  type Account,
+  type AccountType,
+} from './account-context';
+import { legacyTokenAllowed, legacyCutoff } from './legacy-compatibility';
 
 export interface TokenPair {
   accessToken: string;
@@ -19,6 +27,7 @@ export function lifetimeSeconds(value: string): number {
   if (!match) throw new Error('Invalid token lifetime');
   return Number(match[1]) * { s: 1, m: 60, h: 3600, d: 86400 }[match[2] as 's' | 'm' | 'h' | 'd'];
 }
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class TokenService {
@@ -27,70 +36,92 @@ export class TokenService {
     private readonly jwt: JwtService,
     private readonly prisma: PrismaService,
   ) {}
-
-  async refresh(rawToken: string): Promise<TokenPair> {
-    let payload: { sub: string; sid: string; jti: string; type: string; exp?: number };
+  async refresh(rawToken: string, type: AccountType = 'ADMIN'): Promise<TokenPair> {
+    let payload: {
+      sub: string;
+      sid: string;
+      jti: string;
+      type: string;
+      personId?: string;
+      accountType?: AccountType;
+      exp?: number;
+      iat?: number;
+    };
+    const settings = this.config.getOrThrow<JwtConfig>('jwt');
+    const auth = this.config.getOrThrow<AuthConfig>('auth');
     try {
       payload = await this.jwt.verifyAsync(rawToken, {
-        secret: this.config.getOrThrow<string>('jwt.refreshSecret'),
+        secret: settings.refreshSecret,
         algorithms: ['HS256'],
       });
     } catch {
       throw unauthorized();
     }
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (
       !payload ||
       payload.type !== 'refresh' ||
       typeof payload.sub !== 'string' ||
       typeof payload.sid !== 'string' ||
       typeof payload.jti !== 'string' ||
-      !uuid.test(payload.sub) ||
-      !uuid.test(payload.sid) ||
-      !uuid.test(payload.jti) ||
+      !UUID.test(payload.sub) ||
+      !UUID.test(payload.sid) ||
+      !UUID.test(payload.jti) ||
       !Number.isSafeInteger(payload.exp) ||
       (payload.exp ?? 0) <= Date.now() / 1000
     )
       throw unauthorized();
+    const legacy = payload.accountType === undefined && payload.personId === undefined;
+    if (
+      legacy
+        ? type !== 'ADMIN' ||
+          !legacyTokenAllowed(payload, auth, lifetimeSeconds(settings.refreshExpiresIn))
+        : payload.accountType !== type ||
+          typeof payload.personId !== 'string' ||
+          !UUID.test(payload.personId)
+    )
+      throw unauthorized();
+    const owner = ownerWhere(type, payload.sub);
     const rotated = await this.prisma.base.$transaction(async (tx) => {
-      await lockUser(tx, payload.sub);
-      // Raw client is deliberate: reuse detection must see revoked tokens.
+      await lockAccount(tx, type, payload.sub);
       const old = await tx.refreshToken.findFirst({
         where: {
           id: payload.jti,
-          userId: payload.sub,
+          ...owner,
           sessionId: payload.sid,
           tokenHash: hashToken(rawToken),
           deletedAt: null,
         },
       });
-      if (!old) return null;
+      if (!old || (legacy && old.createdAt.getTime() > (legacyCutoff(auth) ?? 0))) return null;
       if (old.revokedAt || old.replacedByTokenId) {
         const family = await tx.refreshToken.findMany({
-          where: { familyId: old.familyId },
+          where: { ...owner, familyId: old.familyId },
           select: { sessionId: true },
         });
         await tx.refreshToken.updateMany({
-          where: { familyId: old.familyId, revokedAt: null },
+          where: { ...owner, familyId: old.familyId, revokedAt: null },
           data: { revokedAt: new Date() },
         });
         await tx.session.updateMany({
           where: {
-            id: { in: family.flatMap((item) => (item.sessionId ? [item.sessionId] : [])) },
-            userId: old.userId,
+            ...owner,
+            id: { in: family.flatMap((row) => (row.sessionId ? [row.sessionId] : [])) },
             revokedAt: null,
           },
           data: { revokedAt: new Date() },
         });
-        return null; // Returning commits revocation; throwing here would roll it back.
+        return null;
       }
       if (old.expiresAt.getTime() <= Date.now()) return null;
-      await requireActiveUser(tx, old.userId);
-      const session = await tx.session.findFirst({
-        where: { id: payload.sid, userId: payload.sub, revokedAt: null, deletedAt: null },
-      });
-      if (!session) return null;
-      const next = await this.issue(tx, old.userId, {
+      const account = await requireAccount(tx, type, payload.sub);
+      if (!legacy && account.personId !== payload.personId) return null;
+      if (
+        !(await tx.session.findFirst({
+          where: { id: payload.sid, ...owner, revokedAt: null, deletedAt: null },
+        }))
+      )
+        return null;
+      const next = await this.issue(tx, account, {
         sessionId: payload.sid,
         familyId: old.familyId,
       });
@@ -105,27 +136,34 @@ export class TokenService {
   }
   async issue(
     tx: AuthTransaction,
-    userId: string,
+    account: Account,
     existing?: { sessionId: string; familyId: string },
   ): Promise<TokenPair & { refreshId: string }> {
     const settings = this.config.getOrThrow<JwtConfig>('jwt');
-    const sessionId = existing?.sessionId ?? (await tx.session.create({ data: { userId } })).id;
+    const owner = ownerWhere(account.accountType, account.id);
+    const sessionId = existing?.sessionId ?? (await tx.session.create({ data: owner })).id;
     const familyId = existing?.familyId ?? randomUUID();
     const refreshId = randomUUID();
     const expiresIn = lifetimeSeconds(settings.accessExpiresIn);
     const refreshLifetime = lifetimeSeconds(settings.refreshExpiresIn);
+    const claims = {
+      sub: account.id,
+      personId: account.personId,
+      accountType: account.accountType,
+      sid: sessionId,
+    };
     const accessToken = await this.jwt.signAsync(
-      { sub: userId, sid: sessionId, type: 'access' },
+      { ...claims, type: 'access' },
       { secret: settings.accessSecret, algorithm: 'HS256', expiresIn },
     );
     const refreshToken = await this.jwt.signAsync(
-      { sub: userId, sid: sessionId, type: 'refresh', jti: refreshId },
+      { ...claims, type: 'refresh', jti: refreshId },
       { secret: settings.refreshSecret, algorithm: 'HS256', expiresIn: refreshLifetime },
     );
     await tx.refreshToken.create({
       data: {
         id: refreshId,
-        userId,
+        ...owner,
         sessionId,
         familyId,
         tokenHash: hashToken(refreshToken),

@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -10,6 +9,11 @@ import { MESSAGES } from '@common/constants/messages.fa';
 import { maskNationalCode, maskPhone } from '@common/utils/mask';
 import { normalizeNationalCode } from '@common/utils/national-code';
 import { normalizeIranianPhone } from '@common/utils/phone';
+import {
+  PersonService,
+  identityConflict,
+  translateIdentityError,
+} from '@modules/persons/person.service';
 import { buildPaginationMeta, normalizePagination } from '@common/utils/pagination';
 import { toLatinDigits } from '@common/utils/digits';
 import type {
@@ -30,7 +34,7 @@ import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
 import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
 import { PERMISSIONS } from '@common/constants/rbac.constants';
 
-const USER_INCLUDE = { role: true, avatarFile: true } as const;
+const USER_INCLUDE = { role: true, avatarFile: true, person: true } as const;
 type UserWithRelations = UserGetPayload<{ include: typeof USER_INCLUDE }>;
 
 @Injectable()
@@ -39,6 +43,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly filesService: FilesService,
     private readonly permissions: PermissionResolver,
+    private readonly persons: PersonService,
   ) {}
 
   async assertMayManage(actor: AuthenticatedUser, userId?: string, assignedRoleId?: string) {
@@ -71,13 +76,17 @@ export class UsersService {
     try {
       const user = await this.prisma.base.$transaction(async (tx) => {
         await this.ensureRoleExists(tx, dto.roleId);
-        await this.assertNoConflict(tx, { nationalCode, phone });
+        const person = await this.persons.findOrCreateIn(tx, {
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+          nationalCode,
+          phone,
+        });
+        if (await tx.user.findUnique({ where: { personId: person.id }, select: { id: true } }))
+          throw identityConflict('Admin account already exists or is reserved');
         const created = await tx.user.create({
           data: {
-            firstName: dto.firstName,
-            lastName: dto.lastName,
-            nationalCode,
-            phone,
+            personId: person.id,
             password: null,
             status: dto.status ?? UserStatus.ACTIVE,
             roleId: dto.roleId,
@@ -92,7 +101,29 @@ export class UsersService {
       return this.toResponse(user);
     } catch (error) {
       if (avatarFile) await this.filesService.compensateUpload(avatarFile.id);
-      throw error;
+      return translateIdentityError(error);
+    }
+  }
+
+  async createForPerson(
+    personId: string,
+    roleId: string,
+    status: UserStatus = UserStatus.ACTIVE,
+  ): Promise<UserResponseDto> {
+    try {
+      const user = await this.prisma.base.$transaction(async (tx) => {
+        await this.persons.requireActive(tx, personId);
+        await this.ensureRoleExists(tx, roleId);
+        if (await tx.user.findUnique({ where: { personId }, select: { id: true } }))
+          throw identityConflict('Admin account already exists or is reserved');
+        return tx.user.create({
+          data: { personId, roleId, status, password: null },
+          include: USER_INCLUDE,
+        });
+      });
+      return this.toResponse(user);
+    } catch (error) {
+      return translateIdentityError(error);
     }
   }
 
@@ -122,7 +153,10 @@ export class UsersService {
   }
 
   async findOne(id: string): Promise<UserResponseDto> {
-    const user = await this.prisma.client.user.findUnique({ where: { id }, include: USER_INCLUDE });
+    const user = await this.prisma.client.user.findUnique({
+      where: { id, person: { deletedAt: null } },
+      include: USER_INCLUDE,
+    });
     if (!user) throw this.userNotFound();
     return this.toResponse(user);
   }
@@ -140,13 +174,23 @@ export class UsersService {
     try {
       const user = await this.prisma.base.$transaction(async (tx) => {
         await lockUser(tx, id);
-        const existing = await tx.user.findUnique({ where: { id, deletedAt: null } });
+        const existing = await tx.user.findUnique({
+          where: { id, deletedAt: null },
+          include: { person: true },
+        });
         if (!existing) throw this.userNotFound();
         if (dto.roleId !== undefined) await this.ensureRoleExists(tx, dto.roleId);
         const nationalCode =
           dto.nationalCode === undefined ? undefined : normalizeNationalCode(dto.nationalCode);
         const phone = dto.phone === undefined ? undefined : normalizeIranianPhone(dto.phone);
-        await this.assertNoConflict(tx, { nationalCode, phone }, id);
+        if (!existing.personId || !existing.person || existing.person.deletedAt)
+          throw this.userNotFound();
+        await this.persons.updateIn(tx, existing.personId, {
+          ...(dto.firstName !== undefined ? { firstName: dto.firstName } : {}),
+          ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
+          ...(nationalCode !== undefined ? { nationalCode } : {}),
+          ...(phone !== undefined ? { phone } : {}),
+        });
         if ((avatarFile || dto.removeAvatar) && existing.avatarFileId)
           await tx.file.updateMany({
             where: { id: existing.avatarFileId, deletedAt: null },
@@ -155,10 +199,6 @@ export class UsersService {
         const updated = await tx.user.update({
           where: { id, deletedAt: null },
           data: {
-            ...(dto.firstName !== undefined ? { firstName: dto.firstName } : {}),
-            ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
-            ...(nationalCode !== undefined ? { nationalCode } : {}),
-            ...(phone !== undefined ? { phone } : {}),
             ...(dto.roleId !== undefined ? { roleId: dto.roleId } : {}),
             ...(avatarFile
               ? { avatarFileId: avatarFile.id }
@@ -174,16 +214,21 @@ export class UsersService {
       return this.toResponse(user);
     } catch (error) {
       if (avatarFile) await this.filesService.compensateUpload(avatarFile.id);
-      throw error;
+      return translateIdentityError(error);
     }
   }
 
   async changeStatus(id: string, dto: ChangeUserStatusDto): Promise<UserResponseDto> {
     const user = await this.prisma.base.$transaction(async (tx) => {
       await lockUser(tx, id);
-      const existing = await tx.user.findUnique({ where: { id, deletedAt: null } });
+      const existing = await tx.user.findUnique({
+        where: { id, deletedAt: null },
+        include: { person: true },
+      });
       if (!existing) throw this.userNotFound();
       if (existing.status === dto.status) throw this.badRequest(MESSAGES.USER_STATUS_UNCHANGED);
+      if (dto.status === UserStatus.ACTIVE && (!existing.person || existing.person.deletedAt))
+        throw this.badRequest('An active linked Person is required');
       const updated = await tx.user.update({
         where: { id, deletedAt: null },
         data: { status: dto.status },
@@ -215,7 +260,10 @@ export class UsersService {
       if (!user) throw this.userNotFound();
       if (!user.deletedAt) throw this.badRequest(MESSAGES.USER_NOT_DELETED);
       await this.ensureRoleExists(tx, user.roleId);
-      await this.assertNoConflict(tx, { nationalCode: user.nationalCode, phone: user.phone }, id);
+      if (!user.personId || !user.person) throw this.badRequest('A linked Person is required');
+      // Restoring one account cannot implicitly revive a shared identity or another account.
+      if (user.person.deletedAt)
+        throw this.badRequest('Restore the Person explicitly before restoring this account');
       // Only the target is restored. Revoked sessions/OTPs/challenges stay revoked.
       return tx.user.update({ where: { id }, data: { deletedAt: null }, include: USER_INCLUDE });
     });
@@ -227,13 +275,14 @@ export class UsersService {
     if (query.status) where.status = query.status;
     if (query.roleId) where.roleId = query.roleId;
     if (query.deleted === 'only') where.deletedAt = { not: null };
+    if (!query.deleted || query.deleted === 'exclude') where.person = { deletedAt: null };
     if (query.search) {
       const digits = toLatinDigits(query.search);
       where.OR = [
-        { firstName: { contains: query.search, mode: 'insensitive' } },
-        { lastName: { contains: query.search, mode: 'insensitive' } },
-        { phone: { contains: digits } },
-        { nationalCode: { contains: digits } },
+        { person: { firstName: { contains: query.search, mode: 'insensitive' } } },
+        { person: { lastName: { contains: query.search, mode: 'insensitive' } } },
+        { person: { phone: { contains: digits } } },
+        { person: { nationalCode: { contains: digits } } },
       ];
     }
     return where;
@@ -244,6 +293,8 @@ export class UsersService {
     sortOrder: ListUsersQueryDto['sortOrder'],
   ): UserOrderByWithRelationInput {
     const allowed = ['createdAt', 'updatedAt', 'firstName', 'lastName', 'status'];
+    if (sortBy === 'firstName' || sortBy === 'lastName')
+      return { person: { [sortBy]: sortOrder === 'asc' ? 'asc' : 'desc' } };
     return {
       [sortBy && allowed.includes(sortBy) ? sortBy : 'createdAt']:
         sortOrder === 'asc' ? 'asc' : 'desc',
@@ -259,30 +310,6 @@ export class UsersService {
     if (!role) throw this.badRequest(MESSAGES.ROLE_NOT_FOUND);
   }
 
-  private async assertNoConflict(
-    tx: AuthTransaction,
-    values: { nationalCode?: string | undefined; phone?: string | undefined },
-    excludeId?: string,
-  ) {
-    const conditions: UserWhereInput[] = [];
-    if (values.nationalCode) conditions.push({ nationalCode: values.nationalCode });
-    if (values.phone) conditions.push({ phone: values.phone });
-    if (!conditions.length) return;
-    // Includes deleted rows to preserve reserved identifiers.
-    const conflict = await tx.user.findFirst({
-      where: { OR: conditions, ...(excludeId ? { id: { not: excludeId } } : {}) },
-      select: { nationalCode: true, phone: true },
-    });
-    if (conflict)
-      throw new ConflictException({
-        code: ERROR_CODES.CONFLICT,
-        message:
-          values.nationalCode === conflict.nationalCode
-            ? MESSAGES.NATIONAL_CODE_EXISTS
-            : MESSAGES.PHONE_EXISTS,
-      });
-  }
-
   private assertAvatar(avatar?: Express.Multer.File) {
     if (avatar && !['image/png', 'image/jpeg', 'image/webp'].includes(avatar.mimetype))
       throw this.badRequest(MESSAGES.AVATAR_IMAGE_REQUIRED);
@@ -290,12 +317,14 @@ export class UsersService {
 
   private toResponse(user: UserWithRelations): UserResponseDto {
     const avatar = user.avatarFile;
+    const person = user.person;
+    if (!person) throw this.userNotFound();
     return {
       id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      nationalCode: maskNationalCode(user.nationalCode),
-      phone: maskPhone(user.phone),
+      firstName: person.firstName,
+      lastName: person.lastName,
+      nationalCode: maskNationalCode(person.nationalCode),
+      phone: person.phone ? maskPhone(person.phone) : null,
       status: user.status,
       hasPassword: user.password !== null,
       role:

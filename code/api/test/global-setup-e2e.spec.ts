@@ -1,11 +1,16 @@
-import { execSync } from 'node:child_process';
+import { deployIdentity } from '../src/scripts/identity-deployment';
 import { config } from 'dotenv';
 import { Client } from 'pg';
+import type * as FileSystem from 'node:fs';
 
 import globalSetup from './global-setup-e2e';
 import { loadTestEnvironment } from './test-environment';
 
-jest.mock('node:child_process', () => ({ execSync: jest.fn() }));
+jest.mock('../src/scripts/identity-deployment', () => ({ deployIdentity: jest.fn() }));
+jest.mock('node:fs', () => ({
+  ...jest.requireActual<typeof FileSystem>('node:fs'),
+  existsSync: jest.fn().mockReturnValue(false),
+}));
 jest.mock('dotenv', () => ({ config: jest.fn() }));
 jest.mock('pg', () => ({ Client: jest.fn() }));
 
@@ -30,6 +35,11 @@ describe('E2E database isolation', () => {
   const end = jest.fn();
 
   beforeEach(() => {
+    jest
+      .mocked(deployIdentity)
+      .mockResolvedValue({ cutoff: '2026-12-05T00:00:00.000Z' } as Awaited<
+        ReturnType<typeof deployIdentity>
+      >);
     jest.mocked(config).mockReturnValue({ parsed: environmentFactory() });
     connect.mockResolvedValue(undefined);
     query.mockResolvedValue(databaseIdentityFactory());
@@ -48,7 +58,7 @@ describe('E2E database isolation', () => {
     jest.mocked(config).mockReturnValue({ parsed: {} });
 
     await expect(globalSetup()).rejects.toThrow(/TEST_DATABASE_URL/);
-    expect(execSync).not.toHaveBeenCalled();
+    expect(deployIdentity).not.toHaveBeenCalled();
   });
 
   it.each(['vachad', 'production'])(
@@ -63,7 +73,10 @@ describe('E2E database isolation', () => {
       expect(process.env.DATABASE_URL).toBe(environmentFactory().TEST_DATABASE_URL);
       expect(process.env.SHADOW_DATABASE_URL).toBeUndefined();
       expect(process.env.PGHOST).toBeUndefined();
-      expect(execSync).toHaveBeenCalledTimes(1);
+      expect(deployIdentity).toHaveBeenCalledWith(
+        environmentFactory().TEST_DATABASE_URL,
+        expect.objectContaining({ target: 'isolated' }),
+      );
       expect(end).toHaveBeenCalledTimes(1);
     },
   );
@@ -89,7 +102,7 @@ describe('E2E database isolation', () => {
     jest.mocked(config).mockReturnValue({ parsed: environmentFactory({ TEST_DATABASE_URL: url }) });
     await expect(globalSetup()).rejects.toThrow(/TEST_DATABASE_URL/);
     expect(Client).not.toHaveBeenCalled();
-    expect(execSync).not.toHaveBeenCalled();
+    expect(deployIdentity).not.toHaveBeenCalled();
   });
 
   it('accepts a legacy DATABASE_URL only when explicitly present in the dedicated test file', () => {
@@ -109,13 +122,13 @@ describe('E2E database isolation', () => {
     jest.mocked(config).mockReturnValue({ parsed: environmentFactory(paths) });
     await expect(globalSetup()).rejects.toThrow(/upload paths/);
     expect(Client).not.toHaveBeenCalled();
-    expect(execSync).not.toHaveBeenCalled();
+    expect(deployIdentity).not.toHaveBeenCalled();
   });
 
   it('refuses migrations if the connected server returns a different database identity', async () => {
     query.mockResolvedValue(databaseIdentityFactory('vachad'));
     await expect(globalSetup()).rejects.toThrow(/identity verification failed/);
-    expect(execSync).not.toHaveBeenCalled();
+    expect(deployIdentity).not.toHaveBeenCalled();
     expect(end).toHaveBeenCalledTimes(1);
   });
 
@@ -124,11 +137,11 @@ describe('E2E database isolation', () => {
     await expect(globalSetup()).rejects.toThrow(
       '[e2e] Dedicated test database identity verification failed; no migrations or fixtures were applied',
     );
-    expect(execSync).not.toHaveBeenCalled();
+    expect(deployIdentity).not.toHaveBeenCalled();
   });
 
   it('sanitizes migration failures so connection credentials cannot reach test output', async () => {
-    jest.mocked(execSync).mockImplementation(() => {
+    jest.mocked(deployIdentity).mockImplementation(() => {
       throw new Error('fixture-only database credential');
     });
     await expect(globalSetup()).rejects.toThrow(
