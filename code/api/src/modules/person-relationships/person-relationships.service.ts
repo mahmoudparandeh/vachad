@@ -5,7 +5,8 @@ import { normalizePagination, buildPaginationMeta } from '@common/utils/paginati
 import type { Prisma } from '@/generated/prisma/client';
 
 const ACTIVE_PERSONNEL = {
-  some: { deletedAt: null, company: { deletedAt: null, status: true } },
+  // Organizational approval is independent and does not control dependent eligibility.
+  some: { deletedAt: null, status: 'APPROVED', company: { deletedAt: null, status: true } },
 } as const;
 @Injectable()
 export class PersonRelationshipsService {

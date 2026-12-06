@@ -116,11 +116,18 @@ export abstract class ReferenceService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.mutate(async (_tx, delegate) => {
+    await this.mutate(async (tx, delegate) => {
       if (!(await delegate.findUnique({ where: { id, deletedAt: null }, select: { id: true } })))
         throw this.notFound();
       if (await delegate.count({ where: { parentId: id, deletedAt: null } }))
         throw this.conflict(MESSAGES.REFERENCE_HAS_CHILDREN);
+      if (await tx.personnelProfile.count({ where: { [`${this.model}Id`]: id, deletedAt: null } }))
+        throw this.conflict('این مرجع در پرونده پرسنلی استفاده شده است');
+      if (
+        this.model === 'city' &&
+        (await tx.personnelCompanion.count({ where: { cityId: id, deletedAt: null } }))
+      )
+        throw this.conflict('این شهر برای همراه پرسنلی استفاده شده است');
       await delegate.update({ where: { id, deletedAt: null }, data: { deletedAt: new Date() } });
     });
   }

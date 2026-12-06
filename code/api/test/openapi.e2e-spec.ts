@@ -5,7 +5,96 @@ import { createSwaggerDocument } from '@/bootstrap';
 import { createTestApp } from './create-test-app';
 
 describe('OpenAPI contract (integration)', () => {
-  it('advertises 94 operations with unique IDs, separate website DTO and nullable string phone', () => {
+  it('documents the protected lookup and strict nested-versus-legacy alternatives without identity reassignment', () => {
+    const document = createSwaggerDocument(app);
+    expect(document.paths['/api/v1/persons/lookup']?.post).toHaveProperty(
+      'x-required-permissions',
+      ['persons.read'],
+    );
+    expect(document.paths['/api/v1/persons/lookup']?.post?.security).toEqual([
+      { 'access-token': [] },
+    ]);
+    expect(document.components?.schemas?.CreateUnifiedUserDto).toMatchObject({
+      additionalProperties: false,
+      required: ['person', 'user'],
+    });
+    expect(document.components?.schemas?.UpdateUnifiedCompanionDto).toMatchObject({
+      additionalProperties: false,
+      anyOf: [{ required: ['person'] }, { required: ['companion'] }],
+    });
+    expect(document.components?.schemas?.UpdateCompanionDto).not.toHaveProperty(
+      'properties.personId',
+    );
+    expect(document.components?.schemas?.PersonInputDto).toMatchObject({
+      additionalProperties: false,
+      required: expect.arrayContaining(['firstName', 'lastName', 'nationalCode']) as unknown,
+      properties: {
+        phone: { type: 'string', nullable: true },
+        birthDate: { type: 'string', nullable: true, format: 'date' },
+      },
+    });
+    expect(document.components?.schemas?.PersonLookupResponseDto).toHaveProperty(
+      'properties.person.nullable',
+      true,
+    );
+  });
+  it('documents companion all with required parent, exact enum and nullable date-only Person fields', () => {
+    const document = createSwaggerDocument(app);
+    const all = document.paths['/api/v1/personnel-companions/all']?.get;
+    const params = all?.parameters as Array<{ name: string; required?: boolean }>;
+    expect(params.find((p) => p.name === 'parentId')?.required).toBe(true);
+    expect(params.some((p) => ['page', 'limit'].includes(p.name))).toBe(false);
+    expect(all).toHaveProperty('x-required-permissions', ['personnel-companions.read']);
+    expect(all?.summary).toMatch(/[\u0600-\u06ff]/);
+    expect(document.components?.schemas?.CreateCompanionDto).toMatchObject({
+      properties: {
+        relationship: { enum: ['CHILD', 'FATHER', 'MOTHER', 'SPOUSE'] },
+        cityId: { type: 'string', nullable: true, format: 'uuid' },
+      },
+    });
+    expect(document.components?.schemas?.CompanionPersonDto).toMatchObject({
+      properties: {
+        birthDate: { type: 'string', format: 'date', nullable: true },
+        phone: { type: 'string', nullable: true },
+      },
+    });
+  });
+  it('documents personnel enums, nullable UUIDs, immutable identity, ADMIN grants and unpaginated all', () => {
+    const document = createSwaggerDocument(app);
+    const collection = document.paths['/api/v1/personnel'];
+    const all = document.paths['/api/v1/personnel/all']?.get;
+    const record = document.paths['/api/v1/personnel/{id}'];
+    expect(collection?.post).toHaveProperty('x-required-permissions', ['personnel.create']);
+    expect(collection?.get).toHaveProperty('x-required-permissions', ['personnel.read']);
+    expect(all).toHaveProperty('x-required-permissions', ['personnel.read']);
+    expect(record?.patch).toHaveProperty('x-required-permissions', ['personnel.update']);
+    expect(record?.delete).toHaveProperty('x-required-permissions', ['personnel.delete']);
+    expect(all?.security).toEqual([{ 'access-token': [] }]);
+    expect(all?.summary).toMatch(/[\u0600-\u06ff]/);
+    expect((all?.parameters as Array<{ name: string }>).map((item) => item.name)).not.toEqual(
+      expect.arrayContaining(['page', 'limit']),
+    );
+    expect(document.components?.schemas?.UpdatePersonnelDto).not.toHaveProperty(
+      'properties.personId',
+    );
+    expect(document.components?.schemas?.CreatePersonnelDto).toMatchObject({
+      properties: {
+        cityId: { type: 'string', format: 'uuid', nullable: true },
+        status: { enum: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'], default: 'UNDER_REVIEW' },
+        organizationalStatus: {
+          enum: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
+          default: 'UNDER_REVIEW',
+        },
+      },
+      required: expect.arrayContaining(['personId', 'companyId', 'personnelCode']) as unknown,
+    });
+    expect(document.components?.schemas?.PersonnelAllEnvelopeDto).toMatchObject({
+      properties: {
+        data: { type: 'array', items: { $ref: '#/components/schemas/PersonnelResponseDto' } },
+      },
+    });
+  });
+  it('advertises 107 operations with unique IDs, separate website DTO and nullable string phone', () => {
     const document = createSwaggerDocument(app);
     const operations = Object.values(document.paths).flatMap((item) =>
       ['get', 'post', 'patch', 'delete', 'put'].flatMap((method) => {
@@ -13,8 +102,8 @@ describe('OpenAPI contract (integration)', () => {
         return operation ? [operation] : [];
       }),
     );
-    expect(operations).toHaveLength(94);
-    expect(new Set(operations.map((operation) => operation.operationId)).size).toBe(94);
+    expect(operations).toHaveLength(107);
+    expect(new Set(operations.map((operation) => operation.operationId)).size).toBe(107);
     expect(document.paths['/api/v1/website/auth/me']?.get?.responses['200']).toMatchObject({
       content: {
         'application/json': { schema: { $ref: '#/components/schemas/WebsiteMeEnvelopeDto' } },

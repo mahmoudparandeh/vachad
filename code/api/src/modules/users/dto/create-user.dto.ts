@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsEnum, ValidateIf, IsString, IsUUID, Length } from 'class-validator';
 
 import { UserStatus } from '@/generated/prisma/enums';
 import { IsIranianNationalCode } from '@common/validators/is-iranian-national-code.validator';
@@ -35,7 +35,7 @@ export class CreateUserDto {
   roleId!: string;
 
   @ApiPropertyOptional({ enum: UserStatus, default: UserStatus.ACTIVE })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @IsEnum(UserStatus)
   status?: UserStatus;
 }

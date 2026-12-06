@@ -26,6 +26,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiTags,
+  ApiExtraModels,
+  getSchemaPath,
 } from '@nestjs/swagger';
 
 import { PERMISSIONS } from '@common/constants/rbac.constants';
@@ -44,11 +46,14 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UserListResponseEnvelopeDto, UserResponseEnvelopeDto } from './dto/user-response.dto';
 import { UsersService } from './users.service';
 import { ApiErrors } from '@common/decorators/api-errors.decorator';
+import { CreateUnifiedUserDto, UpdateUnifiedUserDto } from './dto/unified-user.dto';
+import { validatedPersonBody } from '@modules/persons/validated-person-body.pipe';
 
 @ApiTags('users')
 @ApiBearerAuth('access-token')
 @Controller('users')
 @ApiErrors()
+@ApiExtraModels(CreateUserDto, UpdateUserDto, CreateUnifiedUserDto, UpdateUnifiedUserDto)
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
@@ -58,21 +63,23 @@ export class UsersController {
   @Post()
   @RequirePermissions(PERMISSIONS.USERS_CREATE)
   @UseInterceptors(FileInterceptor('avatar'))
-  @ApiConsumes('multipart/form-data')
-  @ApiOperation({ summary: 'ایجاد کاربر (با آواتار اختیاری)' })
+  @ApiConsumes('application/json', 'multipart/form-data')
+  @ApiOperation({
+    summary: 'ایجاد کاربر با هویت یکپارچه',
+    description:
+      'JSON به شکل {person, user} یا بدنه مسطح قدیمی و multipart قدیمی پذیرفته می‌شود. users.create همراه persons.read و برای شخص جدید persons.create لازم است. هویت موجود با کد ملی بدون تغییر استفاده می‌شود؛ حساب تکراری خطای ۴۰۹ است. رمز عبور از CRUD پذیرفته نمی‌شود؛ روند اولین رمز با OTP حفظ شده است. مجوز تخصیص نقش و مالکیت تصویر بررسی می‌شوند.',
+  })
   @ApiBody({
     schema: {
-      type: 'object',
-      required: ['firstName', 'lastName', 'nationalCode', 'phone', 'roleId'],
-      properties: {
-        firstName: { type: 'string' },
-        lastName: { type: 'string' },
-        nationalCode: { type: 'string' },
-        phone: { type: 'string' },
-        roleId: { type: 'string', format: 'uuid' },
-        status: { type: 'string', enum: ['ACTIVE', 'INACTIVE'] },
-        avatar: { type: 'string', format: 'binary' },
-      },
+      oneOf: [
+        { $ref: getSchemaPath(CreateUnifiedUserDto) },
+        {
+          allOf: [
+            { $ref: getSchemaPath(CreateUserDto) },
+            { type: 'object', properties: { avatar: { type: 'string', format: 'binary' } } },
+          ],
+        },
+      ],
     },
   })
   @ApiCreatedResponse({ type: UserResponseEnvelopeDto })
@@ -83,12 +90,17 @@ export class UsersController {
   @ApiResponse({ status: 400, description: 'ورودی نامعتبر است.', type: ApiErrorResponseDto })
   @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
   async create(
-    @Body() dto: CreateUserDto,
+    @Body(validatedPersonBody(CreateUnifiedUserDto, CreateUserDto, 'user'))
+    dto: CreateUserDto | CreateUnifiedUserDto,
     @CurrentUser() user: AuthenticatedUser,
     @UploadedFile() avatar?: Express.Multer.File,
   ) {
-    await this.usersService.assertMayManage(user, undefined, dto.roleId);
-    return this.usersService.create(dto, avatar);
+    await this.usersService.assertMayManage(
+      user,
+      undefined,
+      'user' in dto ? dto.user.roleId : dto.roleId,
+    );
+    return this.usersService.create(dto, avatar, user);
   }
 
   @Get()
@@ -147,10 +159,18 @@ export class UsersController {
   @RequirePermissions(PERMISSIONS.USERS_UPDATE)
   @UseInterceptors(FileInterceptor('avatar'))
   @ApiConsumes('application/json', 'multipart/form-data')
-  @ApiBody({ type: UpdateUserDto })
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(UpdateUnifiedUserDto) },
+        { $ref: getSchemaPath(UpdateUserDto) },
+      ],
+    },
+  })
   @ApiOperation({
     summary: 'ویرایش کاربر',
-    description: 'فقط فیلدهای مجاز (نام، نام خانوادگی، کد ملی، تلفن، نقش) قابل تغییرند.',
+    description:
+      'JSON به شکل {person?, user?} یا PATCH مسطح قدیمی. ویرایش هویت، حتی در قرارداد قدیمی، مجوز اضافی persons.update لازم دارد و تنظیمات حساب‌های مرتبط را تغییر نمی‌دهد. ویرایش فقط حساب Person را تغییر نمی‌دهد. تغییر صریح user.status به users.change-status نیز نیاز دارد و غیرفعال‌سازی همان ابطال نشست موجود را اجرا می‌کند. رمز عبور و تغییر personId ممنوع است. تغییر واقعی کد ملی یا تلفن اثبات‌های OTP و چالش هر دو زمینه را باطل می‌کند؛ نشست‌ها صرفاً به علت ویرایش هویت باطل نمی‌شوند.',
   })
   @ApiOkResponse({ type: UserResponseEnvelopeDto })
   @ApiNotFoundResponse({ description: 'کاربر یافت نشد.', type: ApiErrorResponseDto })
@@ -162,12 +182,17 @@ export class UsersController {
   @ApiResponse({ status: 403, description: 'دسترسی ندارید.', type: ApiErrorResponseDto })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateUserDto,
+    @Body(validatedPersonBody(UpdateUnifiedUserDto, UpdateUserDto, 'user'))
+    dto: UpdateUserDto | UpdateUnifiedUserDto,
     @CurrentUser() user: AuthenticatedUser,
     @UploadedFile() avatar?: Express.Multer.File,
   ) {
-    await this.usersService.assertMayManage(user, id, dto.roleId);
-    return this.usersService.update(id, dto, avatar);
+    await this.usersService.assertMayManage(
+      user,
+      id,
+      'user' in dto ? dto.user?.roleId : 'roleId' in dto ? dto.roleId : undefined,
+    );
+    return this.usersService.update(id, dto, avatar, user);
   }
 
   @Delete(':id')

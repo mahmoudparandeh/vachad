@@ -70,3 +70,6 @@
 `permissions.assign` اختیار مدیریت سیاست دسترسی است. مدیری که آن را ندارد، در مدیریت کاربر نمی‌تواند از مجموعهٔ مجوزهای خودش فراتر برود. ایجاد نقش به‌تنهایی مجوزی به نقش نمی‌دهد.
 
 seed نقش‌ها و مجوزهای سیستمی را به همین ماتریس برمی‌گرداند؛ بنابراین اجرای seed می‌تواند تخصیص سیستمی حذف‌شده را دوباره فعال کند. حساب مدیر موجود هرگز به‌طور ضمنی ارتقا یا restore نمی‌شود. جزئیات در [پایگاه داده](04-database.md).
+> Personnel adds `personnel.create/read/update/delete`; only the existing super-admin default gains them. See [Personnel Management](21-personnel.md).
+> `personnel-companions.create/read/update/delete` default only to super-admin: [Companions](22-personnel-companions.md).
+> مجوزهای `persons.read/create/update` فقط به super-admin پیش‌فرض اضافه می‌شوند. ایجاد قدیمی کاربر نیز اکنون به `persons.read` و برای شخص جدید `persons.create` نیاز دارد؛ ویرایش هویت مشترک در هر قرارداد به `persons.update` نیاز دارد. ویرایش صرفاً کسب‌وکار مستقل است: [قرارداد و جدول مجوزهای یکپارچه](23-unified-person-apis.md).

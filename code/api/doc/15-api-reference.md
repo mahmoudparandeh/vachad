@@ -118,3 +118,6 @@ include/only حذف‌شده‌ها علاوه بر read به restore نیاز �
 ```
 
 فهرست‌های صفحه‌بندی‌شده `data:{items:[],meta:{page,limit,total,totalPages}}` و مسیرهای all داده‌های پایه فقط `data:{items:[]}` دارند. `GET /permissions` و `GET /companies/all` بدون صفحه‌بندی `data:[]` دارند؛ `page/limit` خطای ۴۰۰ می‌دهند. `GET /companies/type-based` در همان envelope دارای `data:{"1":[],"2":[],"3":[],"4":[]}` است. `x-request-id` پیگیری درخواست را ممکن می‌کند. هیچ متن خطا یا پارامتر داخلی دیتابیس نباید مبنای منطق کلاینت باشد؛ `code` پایدار است.
+> Personnel Management: see [the six protected endpoints, request/response contract and filters](21-personnel.md).
+> Personnel Companions adds six ADMIN operations with mandatory parent filtering on `/all`: [contract](22-personnel-companions.md).
+> مرحله سوم: `POST /api/v1/persons/lookup` فقط خواندنی و محافظت‌شده، و POST/PATCH یکپارچه person با personnel/user/companion. تمام مسیرهای قبلی باقی‌اند؛ PATCH همراه دیگر personId را نمی‌پذیرد. موجودی واقعی اکنون ۱۰۷ عملیات است: [قراردادهای جدید و سازگاری](23-unified-person-apis.md).

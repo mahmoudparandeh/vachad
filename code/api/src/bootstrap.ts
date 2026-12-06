@@ -26,6 +26,53 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
     .build();
 
   const document = SwaggerModule.createDocument(app, documentConfig);
+  const schemas = document.components?.schemas ?? {};
+  for (const name of [
+    'PersonLookupDto',
+    'PersonInputDto',
+    'UpdatePersonInputDto',
+    'PersonnelInputDto',
+    'CreatePersonnelDto',
+    'UpdatePersonnelDto',
+    'PersonnelCompanionInputDto',
+    'CreateCompanionDto',
+    'UpdateCompanionDto',
+    'UserInputDto',
+    'UpdateUserInputDto',
+    'CreateUserDto',
+    'UpdateUserDto',
+    'CreateUnifiedPersonnelDto',
+    'UpdateUnifiedPersonnelDto',
+    'CreateUnifiedCompanionDto',
+    'UpdateUnifiedCompanionDto',
+    'CreateUnifiedUserDto',
+    'UpdateUnifiedUserDto',
+  ]) {
+    const schema = schemas[name];
+    if (schema && !('$ref' in schema)) schema.additionalProperties = false;
+  }
+  for (const [name, key] of [
+    ['UpdateUnifiedPersonnelDto', 'personnel'],
+    ['UpdateUnifiedCompanionDto', 'companion'],
+    ['UpdateUnifiedUserDto', 'user'],
+  ]) {
+    const schema = schemas[name!];
+    if (schema && !('$ref' in schema))
+      schema.anyOf = [{ required: ['person'] }, { required: [key!] }];
+  }
+  // Multipart is the preserved flat upload contract; nested DTOs use JSON.
+  const createBody = document.paths[`/${appConfig.apiPrefix}/users`]?.post?.requestBody;
+  const legacyCreate = schemas.CreateUserDto;
+  if (createBody && 'content' in createBody && legacyCreate && !('$ref' in legacyCreate))
+    createBody.content['multipart/form-data'] = {
+      schema: {
+        ...legacyCreate,
+        properties: {
+          ...legacyCreate.properties,
+          avatar: { type: 'string', format: 'binary', description: 'تصویر اختیاری حساب' },
+        },
+      },
+    };
   for (const [path, item] of Object.entries(document.paths)) {
     for (const method of ['get', 'post', 'patch', 'put', 'delete'] as const) {
       const operation = item?.[method];
@@ -48,19 +95,17 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
   if (body && 'content' in body)
     body.content['multipart/form-data'] = {
       schema: {
-        allOf: [
-          { $ref: '#/components/schemas/UpdateUserDto' },
-          {
-            type: 'object',
-            properties: {
-              avatar: {
-                type: 'string',
-                format: 'binary',
-                description: 'تصویر آواتار جدید؛ هم‌زمان با removeAvatar=true مجاز نیست.',
-              },
-            },
+        ...schemas.UpdateUserDto,
+        properties: {
+          ...(schemas.UpdateUserDto && !('$ref' in schemas.UpdateUserDto)
+            ? schemas.UpdateUserDto.properties
+            : {}),
+          avatar: {
+            type: 'string',
+            format: 'binary',
+            description: 'تصویر آواتار جدید؛ هم‌زمان با removeAvatar=true مجاز نیست.',
           },
-        ],
+        },
       },
     };
   const companyGroups = document.components?.schemas?.CompanyTypeBasedDto;

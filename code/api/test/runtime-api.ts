@@ -35,6 +35,9 @@ import globalSetup from './global-setup-e2e';
 import { verifyCompanies } from './fixtures/company-runtime';
 import { ALL_PERMISSION_SLUGS } from '@common/constants/rbac.constants';
 import { verifyIdentityAuth } from './fixtures/identity-runtime';
+import { verifyPersonnel } from './fixtures/personnel-runtime';
+import { verifyCompanions } from './fixtures/companion-runtime';
+import { verifyUnifiedPersons } from './fixtures/unified-person-runtime';
 
 interface Tokens {
   accessToken: string;
@@ -801,6 +804,9 @@ async function main() {
     }
     await references(http, prisma, token);
     await verifyCompanies(http, prisma, token, [admin.id, member.id]);
+    await verifyPersonnel(http, prisma, token, app.get(PasswordService));
+    await verifyCompanions(http, prisma, token, app.get(PasswordService));
+    await verifyUnifiedPersons(http, prisma, token, app.get(PasswordService));
     await http.check(
       'DELETE',
       '/api/v1/users/{id}',
@@ -825,7 +831,7 @@ async function main() {
       token,
     });
     await verifyIdentityAuth(http, prisma, otp);
-    assert.equal(http.operations.length, 94);
+    assert.equal(http.operations.length, 107);
     http.assertComplete();
     passed = true;
     process.stdout.write(

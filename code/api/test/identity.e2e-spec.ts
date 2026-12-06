@@ -109,6 +109,10 @@ describe('Person identity and account isolation', () => {
       type: 'DEPENDENT_OF',
       relationship: 'child',
     };
+    await expect(relations.create(input)).rejects.toBeInstanceOf(BadRequestException);
+    await personnel.update(profile.id, { status: 'REJECTED' });
+    await expect(relations.create(input)).rejects.toBeInstanceOf(BadRequestException);
+    await personnel.update(profile.id, { status: 'APPROVED', organizationalStatus: 'REJECTED' });
     const relationship = await relations.create(input);
     expect((await relations.dependents(employee.id)).items.map((row) => row.id)).toContain(
       relationship.id,

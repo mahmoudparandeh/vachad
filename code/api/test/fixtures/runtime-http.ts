@@ -69,7 +69,8 @@ export class RuntimeHttp {
   }
 
   async data<T>(response: Response): Promise<T> {
-    const body = (await response.json()) as { success: boolean; data: T };
+    // Parse in this realm too: Node fetch JSON objects otherwise cross Jest's VM boundary.
+    const body = JSON.parse(await response.text()) as { success: boolean; data: T };
     assert.equal(body.success, true);
     return body.data;
   }

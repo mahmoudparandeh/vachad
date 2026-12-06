@@ -17,6 +17,17 @@ export const SYSTEM_ROLE_SLUGS: readonly string[] = [
 ];
 
 export const PERMISSIONS = {
+  PERSONS_READ: 'persons.read',
+  PERSONS_CREATE: 'persons.create',
+  PERSONS_UPDATE: 'persons.update',
+  COMPANIONS_CREATE: 'personnel-companions.create',
+  COMPANIONS_READ: 'personnel-companions.read',
+  COMPANIONS_UPDATE: 'personnel-companions.update',
+  COMPANIONS_DELETE: 'personnel-companions.delete',
+  PERSONNEL_CREATE: 'personnel.create',
+  PERSONNEL_READ: 'personnel.read',
+  PERSONNEL_UPDATE: 'personnel.update',
+  PERSONNEL_DELETE: 'personnel.delete',
   COMPANIES_CREATE: 'companies.create',
   COMPANIES_READ: 'companies.read',
   COMPANIES_UPDATE: 'companies.update',
@@ -69,6 +80,57 @@ export interface PermissionDefinition {
 }
 
 export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
+  {
+    slug: PERMISSIONS.PERSONS_READ,
+    name: 'خواندن هویت اشخاص',
+    description: 'استعلام و انتخاب هویت مشترک شخص',
+  },
+  {
+    slug: PERMISSIONS.PERSONS_CREATE,
+    name: 'ایجاد هویت شخص',
+    description: 'ایجاد شخص جدید در درخواست یکپارچه',
+  },
+  {
+    slug: PERMISSIONS.PERSONS_UPDATE,
+    name: 'ویرایش هویت شخص',
+    description: 'ویرایش هویت مشترک در تمام حساب‌ها و پرونده‌ها',
+  },
+  {
+    slug: PERMISSIONS.COMPANIONS_CREATE,
+    name: 'ایجاد همراه پرسنل',
+    description: 'اتصال شخص موجود به پرونده پرسنلی',
+  },
+  {
+    slug: PERMISSIONS.COMPANIONS_READ,
+    name: 'مشاهده همراهان پرسنل',
+    description: 'فهرست و جزئیات مجاز همراهان',
+  },
+  {
+    slug: PERMISSIONS.COMPANIONS_UPDATE,
+    name: 'ویرایش همراه پرسنل',
+    description: 'ویرایش ارتباط‌ها بدون تغییر هویت',
+  },
+  {
+    slug: PERMISSIONS.COMPANIONS_DELETE,
+    name: 'حذف همراه پرسنل',
+    description: 'حذف نرم همراه بدون تغییر والد یا شخص',
+  },
+  {
+    slug: PERMISSIONS.PERSONNEL_CREATE,
+    name: 'ایجاد پرسنل',
+    description: 'ایجاد پرونده برای شخص موجود',
+  },
+  {
+    slug: PERMISSIONS.PERSONNEL_READ,
+    name: 'مشاهده پرسنل',
+    description: 'فهرست و جزئیات مجاز پرسنل',
+  },
+  {
+    slug: PERMISSIONS.PERSONNEL_UPDATE,
+    name: 'ویرایش پرسنل',
+    description: 'ویرایش اطلاعات استخدام و وضعیت‌های مستقل',
+  },
+  { slug: PERMISSIONS.PERSONNEL_DELETE, name: 'حذف پرسنل', description: 'حذف نرم پرونده پرسنلی' },
   {
     slug: PERMISSIONS.COMPANIES_CREATE,
     name: 'ایجاد شرکت',

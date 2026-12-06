@@ -33,6 +33,13 @@ import type { UserListResponseDto, UserResponseDto } from './dto/user-response.d
 import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
 import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
 import { PERMISSIONS } from '@common/constants/rbac.constants';
+import type {
+  CreateUnifiedUserDto,
+  UpdateUnifiedUserDto,
+  UpdateUserInputDto,
+} from './dto/unified-user.dto';
+import type { PersonInput } from '@modules/persons/person.service';
+import { personResponse } from '@modules/persons/dto/person-response.dto';
 
 const USER_INCLUDE = { role: true, avatarFile: true, person: true } as const;
 type UserWithRelations = UserGetPayload<{ include: typeof USER_INCLUDE }>;
@@ -66,9 +73,23 @@ export class UsersService {
     }
   }
 
-  async create(dto: CreateUserDto, avatar?: Express.Multer.File): Promise<UserResponseDto> {
-    const nationalCode = normalizeNationalCode(dto.nationalCode);
-    const phone = normalizeIranianPhone(dto.phone);
+  async create(
+    input: CreateUserDto | CreateUnifiedUserDto,
+    avatar?: Express.Multer.File,
+    actor?: AuthenticatedUser,
+  ): Promise<UserResponseDto> {
+    const dto = 'user' in input ? input.user : input;
+    const identity =
+      'user' in input
+        ? input.person
+        : {
+            firstName: input.firstName,
+            lastName: input.lastName,
+            nationalCode: normalizeNationalCode(input.nationalCode),
+            phone: normalizeIranianPhone(input.phone),
+          };
+    if (avatar && 'avatarFileId' in dto && dto.avatarFileId)
+      throw this.badRequest('فقط یک تصویر قابل ارسال است');
     this.assertAvatar(avatar);
     const avatarFile = avatar
       ? await this.filesService.persist(avatar, null, FileVisibility.PRIVATE)
@@ -76,26 +97,33 @@ export class UsersService {
     try {
       const user = await this.prisma.base.$transaction(async (tx) => {
         await this.ensureRoleExists(tx, dto.roleId);
-        const person = await this.persons.findOrCreateIn(tx, {
-          firstName: dto.firstName,
-          lastName: dto.lastName,
-          nationalCode,
-          phone,
-        });
+        const person =
+          actor || 'user' in input
+            ? await this.persons.resolveIn(
+                tx,
+                identity,
+                'personId' in input ? input.personId : undefined,
+                actor,
+              )
+            : await this.persons.findOrCreateIn(tx, identity);
         if (await tx.user.findUnique({ where: { personId: person.id }, select: { id: true } }))
-          throw identityConflict('Admin account already exists or is reserved');
+          throw identityConflict('حساب مدیر این شخص قبلاً ثبت شده یا رزرو است');
+        const selectedAvatarId = 'avatarFileId' in dto ? dto.avatarFileId : undefined;
+        if (selectedAvatarId) await this.assertAvatarFile(tx, selectedAvatarId, actor);
         const created = await tx.user.create({
           data: {
             personId: person.id,
             password: null,
             status: dto.status ?? UserStatus.ACTIVE,
             roleId: dto.roleId,
-            avatarFileId: avatarFile?.id ?? null,
+            avatarFileId: avatarFile?.id ?? selectedAvatarId ?? null,
           },
           include: USER_INCLUDE,
         });
         if (avatarFile)
           await tx.file.update({ where: { id: avatarFile.id }, data: { ownerId: created.id } });
+        if (selectedAvatarId)
+          await tx.file.update({ where: { id: selectedAvatarId }, data: { ownerId: created.id } });
         return created;
       });
       return this.toResponse(user);
@@ -163,9 +191,31 @@ export class UsersService {
 
   async update(
     id: string,
-    dto: UpdateUserDto,
+    input: UpdateUserDto | UpdateUnifiedUserDto,
     avatar?: Express.Multer.File,
+    actor?: AuthenticatedUser,
   ): Promise<UserResponseDto> {
+    const nested = 'person' in input || 'user' in input;
+    const dto: UpdateUserDto & UpdateUserInputDto = nested
+      ? (input.user ?? {})
+      : (input as UpdateUserDto);
+    const legacy = input as UpdateUserDto;
+    const identity: Partial<PersonInput> | undefined = nested
+      ? input.person
+      : Object.fromEntries(
+          Object.entries({
+            firstName: legacy.firstName,
+            lastName: legacy.lastName,
+            nationalCode: legacy.nationalCode,
+            phone: legacy.phone,
+          }).filter(([, v]) => v !== undefined),
+        );
+    if (identity !== undefined && (nested || Object.keys(identity).length))
+      await this.persons.assertPermission(actor, PERMISSIONS.PERSONS_UPDATE);
+    if (dto.status !== undefined)
+      await this.persons.assertPermission(actor, PERMISSIONS.USERS_CHANGE_STATUS);
+    if ((avatar && dto.avatarFileId) || (dto.removeAvatar && dto.avatarFileId))
+      throw this.badRequest('فقط یک تغییر تصویر قابل ارسال است');
     if (avatar && dto.removeAvatar) throw this.badRequest(MESSAGES.BAD_REQUEST);
     this.assertAvatar(avatar);
     const avatarFile = avatar
@@ -179,36 +229,47 @@ export class UsersService {
           include: { person: true },
         });
         if (!existing) throw this.userNotFound();
+        if (dto.status !== undefined && dto.status === existing.status)
+          throw this.badRequest(MESSAGES.USER_STATUS_UNCHANGED);
         if (dto.roleId !== undefined) await this.ensureRoleExists(tx, dto.roleId);
-        const nationalCode =
-          dto.nationalCode === undefined ? undefined : normalizeNationalCode(dto.nationalCode);
-        const phone = dto.phone === undefined ? undefined : normalizeIranianPhone(dto.phone);
         if (!existing.personId || !existing.person || existing.person.deletedAt)
           throw this.userNotFound();
-        await this.persons.updateIn(tx, existing.personId, {
-          ...(dto.firstName !== undefined ? { firstName: dto.firstName } : {}),
-          ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
-          ...(nationalCode !== undefined ? { nationalCode } : {}),
-          ...(phone !== undefined ? { phone } : {}),
-        });
-        if ((avatarFile || dto.removeAvatar) && existing.avatarFileId)
+        if (identity !== undefined && Object.keys(identity).length)
+          await this.persons.updateIn(tx, existing.personId, identity);
+        if (dto.avatarFileId && dto.avatarFileId !== existing.avatarFileId)
+          await this.assertAvatarFile(tx, dto.avatarFileId, actor);
+        if (
+          (avatarFile ||
+            dto.removeAvatar ||
+            (dto.avatarFileId !== undefined && dto.avatarFileId !== existing.avatarFileId)) &&
+          existing.avatarFileId
+        )
           await tx.file.updateMany({
             where: { id: existing.avatarFileId, deletedAt: null },
             data: { deletedAt: new Date() },
           });
-        const updated = await tx.user.update({
-          where: { id, deletedAt: null },
-          data: {
-            ...(dto.roleId !== undefined ? { roleId: dto.roleId } : {}),
-            ...(avatarFile
-              ? { avatarFileId: avatarFile.id }
-              : dto.removeAvatar
-                ? { avatarFileId: null }
+        const data = {
+          ...(dto.roleId !== undefined ? { roleId: dto.roleId } : {}),
+          ...(dto.status !== undefined ? { status: dto.status } : {}),
+          ...(avatarFile
+            ? { avatarFileId: avatarFile.id }
+            : dto.removeAvatar
+              ? { avatarFileId: null }
+              : dto.avatarFileId !== undefined
+                ? { avatarFileId: dto.avatarFileId }
                 : {}),
-          },
-          include: USER_INCLUDE,
-        });
-        if (phone !== undefined || nationalCode !== undefined) await revokeUserAccess(tx, id);
+        };
+        if (dto.avatarFileId && dto.avatarFileId !== existing.avatarFileId)
+          await tx.file.update({ where: { id: dto.avatarFileId }, data: { ownerId: id } });
+        const updated = Object.keys(data).length
+          ? await tx.user.update({
+              where: { id, deletedAt: null },
+              data,
+              include: USER_INCLUDE,
+            })
+          : await tx.user.findUniqueOrThrow({ where: { id }, include: USER_INCLUDE });
+        if (dto.status === UserStatus.INACTIVE && existing.status !== UserStatus.INACTIVE)
+          await revokeUserAccess(tx, id);
         return updated;
       });
       return this.toResponse(user);
@@ -315,12 +376,32 @@ export class UsersService {
       throw this.badRequest(MESSAGES.AVATAR_IMAGE_REQUIRED);
   }
 
+  private async assertAvatarFile(tx: AuthTransaction, id: string, actor?: AuthenticatedUser) {
+    await tx.$queryRaw`SELECT id FROM files WHERE id=${id}::uuid FOR UPDATE`;
+    const file = await tx.file.findUnique({
+      where: { id, deletedAt: null },
+      include: { avatarOf: { select: { id: true } } },
+    });
+    if (
+      !actor ||
+      !file ||
+      file.ownerId !== actor.id ||
+      file.avatarOf ||
+      !['image/png', 'image/jpeg', 'image/webp'].includes(file.mimeType)
+    )
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'فایل تصویر فعال باید متعلق به درخواست‌کننده و آزاد باشد',
+      });
+  }
+
   private toResponse(user: UserWithRelations): UserResponseDto {
     const avatar = user.avatarFile;
     const person = user.person;
     if (!person) throw this.userNotFound();
     return {
       id: user.id,
+      person: personResponse(person),
       firstName: person.firstName,
       lastName: person.lastName,
       nationalCode: maskNationalCode(person.nationalCode),

@@ -52,3 +52,6 @@ npm run openapi:generate
 خروجی نهایی هر فرمان باید صفر باشد. خطای عمدی ۵۰۰ در test fixture یا ۵۰۳ در سناریوی قطع DB با assertion بررسی می‌شود و شکست suite نیست. هشدار runtime دربارهٔ experimental VM modules مربوط به فرمان Jest موجود است.
 
 راستی‌آزمایی Docker مستقل است: ساخت تصویر واقعی، کانتینر PostgreSQL، سلامت، Swagger HTML، JSON خام، مسیرهای محافظت‌شده و seed تولید باید بررسی شوند. صرفاً `compose config` یا وجود فایل spec کافی نیست. مسیر و فرمان‌های آن در [Docker](06-docker.md) است. شمار دقیق آزمون‌ها در گزارش نهایی همان اجرا ثبت می‌شود، نه به‌عنوان عدد ثابت و زودکهنه در این راهنما.
+> Personnel CRUD, migration-preservation and real TCP checks: [Personnel Management verification commands](21-personnel.md#آزمونها-و-شواهد). The existing Jest/Supertest harness is retained without new dependencies.
+> Companion CRUD and Person-only identity tests extend the real HTTP inventory to 106 operations: [verification](22-personnel-companions.md).
+> مرحله سوم inventory را به ۱۰۷ عملیات افزایش می‌دهد. آزمون‌های `unified-*` و ماتریس `unified-person-runtime.ts` تشخیص معتبر در تراکنش نهایی، rollback، رقابت کد ملی، ثبات timestamp، مجوز هویت، ابطال اثبات‌ها و استقلال حساب را بررسی می‌کنند. شواهد توسعه جداگانه و فاقد CRUD ساختگی است: [راهنمای یکپارچه](23-unified-person-apis.md).

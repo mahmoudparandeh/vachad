@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaginationMetaDto } from '@common/dto/pagination-meta.dto';
 import { SuccessEnvelopeDto } from '@common/dto/success-envelope.dto';
 import { UserStatus } from '@/generated/prisma/enums';
+import { PersonResponseDto } from '@modules/persons/dto/person-response.dto';
 
 export class UserRoleSummaryDto {
   @ApiProperty({ format: 'uuid' })
@@ -33,6 +34,11 @@ export class UserAvatarDto {
 }
 
 export class UserResponseDto {
+  @ApiProperty({
+    type: PersonResponseDto,
+    description: 'هویت کامل واقعی از منبع مشترک Person؛ نام‌های مسطح برای سازگاری حفظ می‌شوند',
+  })
+  person!: PersonResponseDto;
   @ApiProperty({ description: 'آیا کاربر قبلاً رمز عبور تنظیم کرده است؟', example: false })
   hasPassword!: boolean;
   @ApiProperty({ format: 'uuid' })

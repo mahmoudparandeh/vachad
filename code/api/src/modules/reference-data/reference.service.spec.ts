@@ -28,6 +28,8 @@ async function referenceHarness(
   };
   const base = {
     [model]: delegate,
+    personnelProfile: { count: jest.fn().mockResolvedValue(0) },
+    personnelCompanion: { count: jest.fn().mockResolvedValue(0) },
     $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(),
   };
@@ -142,6 +144,15 @@ describe.each(services)('%s reference service', (Service, model) => {
       where: { id: row.id, deletedAt: null },
       data: { deletedAt: expect.any(Date) as unknown },
     });
+  });
+
+  it('prevents deleting a reference assigned to nondeleted personnel', async () => {
+    const { service, delegate, base } = await referenceHarness(Service, model);
+    const row = referenceRow();
+    delegate.findUnique.mockResolvedValue(row);
+    base.personnelProfile.count.mockResolvedValue(1);
+    await expect(service.remove(row.id)).rejects.toBeInstanceOf(ConflictException);
+    expect(delegate.update).not.toHaveBeenCalled();
   });
 
   it('returns paginated records and the matching total using only two data queries', async () => {

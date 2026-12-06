@@ -28,3 +28,6 @@
 # راهنمای انتقال هویت
 
 برای قرارداد Person، حساب‌های مستقل ADMIN/WEBSITE، inventory نهایی۹۴ عملیات، gate مهاجرت، cutoff ثابت و rollback، [انتقال هویت](20-identity-migration.md) را بخوانید. اعمال توسعه و شروع مجدد۵۵۵۵ در فاز جدا انجام می‌شود.
+Personnel Management: [21-personnel.md](21-personnel.md).
+Personnel Companions: [22-personnel-companions.md](22-personnel-companions.md).
+Unified Person APIs: [23-unified-person-apis.md](23-unified-person-apis.md).

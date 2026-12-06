@@ -54,3 +54,5 @@ rolePermissions: {
 تست `soft-delete.e2e-spec.ts` نه مدل اولیه و `reference-data.e2e-spec.ts` چهار مدل جدید، count، update/delete، روابط و uniqueness محفوظ را در دیتابیس واقعی بررسی می‌کنند. مدل‌های مرجع خود-FK با RESTRICT، قید نام غیرخالی/والد غیرخود و unique index نام نرمال‌شده در ریشه و هر والد دارند. اطلاعات parent در پاسخ بارگذاری نمی‌شود. قواعد حذف فرزند، وضعیت، جنگل فیلترشده و قفل هم‌زمانی در [داده‌های پایه](18-reference-data.md) و تاریخچهٔ migration در [پایگاه داده](04-database.md) آمده است.
 
 شرکت در پاسخ تمام scalarها و parent پایهٔ غیر بازگشتی دارد؛ parent حذف‌شده در mapper پنهان و pivot و User حذف‌شده در query صریحاً فیلتر می‌شوند. نماینده فقط id/firstName/lastName دارد. حذف شرکت دارای فرزند زنده ممنوع و حذف برگ با حذف نرم پیوندها یکپارچه است؛ کاربران و فایل‌ها حفظ می‌شوند. قفل منبع شرکت و تست‌های هم‌زمانی در [مدیریت شرکت‌ها](19-companies.md) شرح داده شده‌اند.
+> PersonnelProfile additions and preservation migration: [Personnel Management](21-personnel.md#مهاجرت-و-استقرار).
+> PersonnelCompanion references Person and PersonnelProfile without identity duplication: [schema and migration](22-personnel-companions.md).

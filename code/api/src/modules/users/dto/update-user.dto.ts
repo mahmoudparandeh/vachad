@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsBoolean, ValidateIf, IsString, IsUUID, Length } from 'class-validator';
 
 import { IsIranianNationalCode } from '@common/validators/is-iranian-national-code.validator';
 import { IsIranianPhone } from '@common/validators/is-iranian-phone.validator';
@@ -18,7 +18,7 @@ export class UpdateUserDto {
     description: 'حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست.',
     type: Boolean,
   })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @Transform(({ value }: { value: unknown }) =>
     value === 'true' ? true : value === 'false' ? false : value,
   )
@@ -26,31 +26,31 @@ export class UpdateUserDto {
   removeAvatar?: boolean;
 
   @ApiPropertyOptional({ minLength: 2, maxLength: 120 })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @Transform(trim)
   @IsString()
   @Length(2, 120)
   firstName?: string;
 
   @ApiPropertyOptional({ minLength: 2, maxLength: 120 })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @Transform(trim)
   @IsString()
   @Length(2, 120)
   lastName?: string;
 
   @ApiPropertyOptional({ example: '0012345679' })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @IsIranianNationalCode()
   nationalCode?: string;
 
   @ApiPropertyOptional({ example: '09121234567' })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @IsIranianPhone()
   phone?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
+  @ValidateIf((_o, value: unknown) => value !== undefined)
   @IsUUID('all')
   roleId?: string;
 }

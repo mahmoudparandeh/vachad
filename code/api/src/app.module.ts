@@ -24,6 +24,7 @@ import { PersonsModule } from '@modules/persons/persons.module';
 import { WebsiteUsersModule } from '@modules/website-users/website-users.module';
 import { PersonnelModule } from '@modules/personnel/personnel.module';
 import { PersonRelationshipsModule } from '@modules/person-relationships/person-relationships.module';
+import { PersonnelCompanionsModule } from '@modules/personnel-companions/personnel-companions.module';
 
 /**
  * Root module. Guards run in registration order: authentication first, then
@@ -47,6 +48,7 @@ import { PersonRelationshipsModule } from '@modules/person-relationships/person-
     PersonsModule,
     WebsiteUsersModule,
     PersonnelModule,
+    PersonnelCompanionsModule,
     PersonRelationshipsModule,
   ],
   providers: [

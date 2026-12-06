@@ -23,6 +23,7 @@ const SOFT_DELETE_MODELS: ReadonlySet<string> = new Set<string>([
   'Person',
   'WebsiteUser',
   'PersonnelProfile',
+  'PersonnelCompanion',
   'PersonRelationship',
 ]);
 

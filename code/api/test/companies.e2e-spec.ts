@@ -637,6 +637,6 @@ describe('Company management HTTP/database contract', () => {
       'x-required-permissions',
       ['companies.read'],
     );
-    expect(Object.values(doc.paths).flatMap((path) => Object.keys(path))).toHaveLength(94);
+    expect(Object.values(doc.paths).flatMap((path) => Object.keys(path))).toHaveLength(107);
   });
 });

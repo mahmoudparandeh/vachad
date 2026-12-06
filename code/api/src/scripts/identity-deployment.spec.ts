@@ -18,7 +18,7 @@ function snapshot(): IdentitySnapshot {
   );
 }
 describe('identity deployment safety', () => {
-  it('keeps the four reference model blocks exactly unchanged', () => {
+  it('keeps reference hierarchies unchanged apart from the personnel reverse relation', () => {
     const previous = execFileSync('git', [
       'show',
       'f07a364:code/api/prisma/schema.prisma',
@@ -29,7 +29,14 @@ describe('identity deployment safety', () => {
         ...text
           .replace(/\r\n/g, '\n')
           .matchAll(/^model (?:City|Unit|Position|Field) \{[\s\S]*?^\}/gm),
-      ].map((match) => match[0]);
+      ].map((match) =>
+        match[0]
+          .replace(
+            /^\s*(?:personnelProfiles\s+PersonnelProfile|personnelCompanions\s+PersonnelCompanion)\[\]\r?\n/gm,
+            '',
+          )
+          .replace(/[ \t]+/g, ' '),
+      );
     expect(blocks(current)).toHaveLength(4);
     expect(blocks(current)).toEqual(blocks(previous));
   });

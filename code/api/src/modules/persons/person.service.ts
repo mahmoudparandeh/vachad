@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,10 @@ import { Prisma, type Person, type PersonGender } from '@/generated/prisma/clien
 import { PrismaService } from '@/prisma/prisma.service';
 import { isValidIranianNationalCode, normalizeNationalCode } from '@common/utils/national-code';
 import { isValidIranianPhone, normalizeIranianPhone } from '@common/utils/phone';
+import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
+import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
+import { PERMISSIONS, type PermissionSlug } from '@common/constants/rbac.constants';
+import { PERSON_SELECT, personResponse } from './dto/person-response.dto';
 
 export interface PersonInput {
   firstName: string;
@@ -18,12 +23,24 @@ export interface PersonInput {
   gender?: PersonGender | null;
   birthDate?: string | null;
 }
-export function identityConflict(message = 'Identity is already reserved'): ConflictException {
+export function identityConflict(
+  message = 'هویت یا حساب قبلاً ثبت شده یا رزرو است',
+): ConflictException {
   return new ConflictException({ code: 'CONFLICT', message });
 }
 export function translateIdentityError(error: unknown): never {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-    throw identityConflict();
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    const target = JSON.stringify(error.meta ?? {});
+    throw identityConflict(
+      /phone/.test(target)
+        ? 'شماره همراه قبلاً ثبت شده یا رزرو است'
+        : /national_code|nationalCode/.test(target)
+          ? 'کد ملی قبلاً ثبت شده یا رزرو است'
+          : /person_id|personId/.test(target)
+            ? 'حساب این شخص قبلاً ثبت شده یا رزرو است'
+            : undefined,
+    );
+  }
   throw error;
 }
 export function dateOnly(value: string | null | undefined): Date | null | undefined {
@@ -36,14 +53,74 @@ export function dateOnly(value: string | null | undefined): Date | null | undefi
   )
     throw new BadRequestException({
       code: 'VALIDATION_ERROR',
-      message: 'birthDate must be a valid YYYY-MM-DD date',
+      message: 'تاریخ تولد باید تاریخ معتبر میلادی به شکل YYYY-MM-DD باشد',
     });
   return date;
 }
 
 @Injectable()
 export class PersonService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionResolver,
+  ) {}
+
+  async lookup(code: string) {
+    const person = await this.prisma.base.person.findUnique({
+      where: { nationalCode: normalizeNationalCode(code), deletedAt: null },
+      select: PERSON_SELECT,
+    });
+    return { exists: person !== null, person: person ? personResponse(person) : null };
+  }
+
+  async assertPermission(actor: AuthenticatedUser | undefined, permission: PermissionSlug) {
+    // An absent actor is reserved for trusted internal callers, never HTTP controllers.
+    if (
+      actor &&
+      (actor.accountType !== 'ADMIN' ||
+        !(await this.permissions.hasPermission(actor.roleId, permission)))
+    )
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'مجوز دسترسی به هویت شخص وجود ندارد',
+      });
+  }
+
+  async resolveIn(
+    tx: Prisma.TransactionClient,
+    input: PersonInput | undefined,
+    personId?: string,
+    actor?: AuthenticatedUser,
+  ): Promise<Person> {
+    await this.assertPermission(actor, PERMISSIONS.PERSONS_READ);
+    if (!input) {
+      if (!personId)
+        throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'هویت شخص الزامی است' });
+      return this.requireActive(tx, personId);
+    }
+    this.validate(input);
+    const birthDate = dateOnly(input.birthDate);
+    const nationalCode = normalizeNationalCode(input.nationalCode);
+    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'person:' + nationalCode},0))`;
+    await tx.$queryRaw`SELECT id FROM persons WHERE national_code=${nationalCode} FOR UPDATE`;
+    const existing = await tx.person.findUnique({ where: { nationalCode } });
+    if (existing?.deletedAt) throw identityConflict('کد ملی شخص حذف شده همچنان رزرو است');
+    if (personId && existing?.id !== personId)
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'شناسه شخص و کد ملی باید متعلق به یک شخص باشند',
+      });
+    if (existing) return existing;
+    await this.assertPermission(actor, PERMISSIONS.PERSONS_CREATE);
+    return tx.person.create({
+      data: {
+        ...input,
+        nationalCode,
+        phone: input.phone == null ? null : normalizeIranianPhone(input.phone),
+        birthDate: birthDate ?? null,
+      },
+    });
+  }
 
   async findOrCreate(input: PersonInput): Promise<Person> {
     try {
@@ -85,7 +162,7 @@ export class PersonService {
   async requireActive(tx: Prisma.TransactionClient, id: string): Promise<Person> {
     await tx.$queryRaw`SELECT id FROM persons WHERE id=${id}::uuid FOR UPDATE`;
     const person = await tx.person.findUnique({ where: { id, deletedAt: null } });
-    if (!person) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Person not found' });
+    if (!person) throw new NotFoundException({ code: 'NOT_FOUND', message: 'شخص یافت نشد' });
     return person;
   }
 
@@ -137,7 +214,7 @@ export class PersonService {
     )
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
-        message: 'Invalid person identity',
+        message: 'اطلاعات هویتی شخص نامعتبر است',
       });
   }
 }

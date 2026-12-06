@@ -6782,41 +6782,81 @@
     },
     "/api/v1/users": {
       "post": {
+        "description": "JSON به شکل {person, user} یا بدنه مسطح قدیمی و multipart قدیمی پذیرفته می‌شود. users.create همراه persons.read و برای شخص جدید persons.create لازم است. هویت موجود با کد ملی بدون تغییر استفاده می‌شود؛ حساب تکراری خطای ۴۰۹ است. رمز عبور از CRUD پذیرفته نمی‌شود؛ روند اولین رمز با OTP حفظ شده است. مجوز تخصیص نقش و مالکیت تصویر بررسی می‌شوند.\n\nمجوزهای الزامی: users.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
         "operationId": "post__api_v1_users",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateUnifiedUserDto"
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/CreateUserDto"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "avatar": {
+                            "type": "string",
+                            "format": "binary"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["firstName", "lastName", "nationalCode", "phone", "roleId"],
                 "properties": {
                   "firstName": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "علی",
+                    "minLength": 2,
+                    "maxLength": 120
                   },
                   "lastName": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "رضایی",
+                    "minLength": 2,
+                    "maxLength": 120
                   },
                   "nationalCode": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "0012345679",
+                    "description": "کد ملی ۱۰ رقمی"
                   },
                   "phone": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "09121234567",
+                    "description": "شماره تلفن همراه"
                   },
                   "roleId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "description": "شناسه نقش"
                   },
                   "status": {
                     "type": "string",
-                    "enum": ["ACTIVE", "INACTIVE"]
+                    "enum": ["ACTIVE", "INACTIVE"],
+                    "default": "ACTIVE"
                   },
                   "avatar": {
                     "type": "string",
-                    "format": "binary"
+                    "format": "binary",
+                    "description": "تصویر اختیاری حساب"
                   }
-                }
+                },
+                "required": ["firstName", "lastName", "nationalCode", "phone", "roleId"],
+                "additionalProperties": false
               }
             }
           }
@@ -6928,10 +6968,9 @@
             "access-token": []
           }
         ],
-        "summary": "ایجاد کاربر (با آواتار اختیاری)",
+        "summary": "ایجاد کاربر با هویت یکپارچه",
         "tags": ["users"],
-        "x-required-permissions": ["users.create"],
-        "description": "مجوزهای الزامی: users.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
+        "x-required-permissions": ["users.create"]
       },
       "get": {
         "operationId": "get__api_v1_users",
@@ -7255,7 +7294,7 @@
         "description": "مجوزهای الزامی: users.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
       "patch": {
-        "description": "فقط فیلدهای مجاز (نام، نام خانوادگی، کد ملی، تلفن، نقش) قابل تغییرند.\n\nمجوزهای الزامی: users.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "description": "JSON به شکل {person?, user?} یا PATCH مسطح قدیمی. ویرایش هویت، حتی در قرارداد قدیمی، مجوز اضافی persons.update لازم دارد و تنظیمات حساب‌های مرتبط را تغییر نمی‌دهد. ویرایش فقط حساب Person را تغییر نمی‌دهد. تغییر صریح user.status به users.change-status نیز نیاز دارد و غیرفعال‌سازی همان ابطال نشست موجود را اجرا می‌کند. رمز عبور و تغییر personId ممنوع است. تغییر واقعی کد ملی یا تلفن اثبات‌های OTP و چالش هر دو زمینه را باطل می‌کند؛ نشست‌ها صرفاً به علت ویرایش هویت باطل نمی‌شوند.\n\nمجوزهای الزامی: users.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
         "operationId": "patch__api_v1_users_id_",
         "parameters": [
           {
@@ -7272,26 +7311,53 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateUserDto"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateUnifiedUserDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdateUserDto"
+                  }
+                ]
               }
             },
             "multipart/form-data": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpdateUserDto"
+                "type": "object",
+                "properties": {
+                  "removeAvatar": {
+                    "type": "boolean",
+                    "description": "حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست."
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "avatar": {
-                        "type": "string",
-                        "format": "binary",
-                        "description": "تصویر آواتار جدید؛ هم‌زمان با removeAvatar=true مجاز نیست."
-                      }
-                    }
+                  "firstName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "nationalCode": {
+                    "type": "string",
+                    "example": "0012345679"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "example": "09121234567"
+                  },
+                  "roleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "تصویر آواتار جدید؛ هم‌زمان با removeAvatar=true مجاز نیست."
                   }
-                ]
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -7792,6 +7858,133 @@
         "summary": "بازیابی کاربر حذف‌شده",
         "tags": ["users"],
         "x-required-permissions": ["users.restore"]
+      }
+    },
+    "/api/v1/persons/lookup": {
+      "post": {
+        "description": "فقط مدیر دارای persons.read؛ فاقد هرگونه تغییر یا اطلاعات حساب. شخص حذف شده مانند شخص ناموجود است.\n\nمجوزهای الزامی: persons.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "post__api_v1_persons_lookup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonLookupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonLookupEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "استعلام فقط خواندنی شخص با کد ملی",
+        "tags": ["اشخاص"],
+        "x-required-permissions": ["persons.read"]
       }
     },
     "/api/v1/health": {
@@ -12475,6 +12668,2102 @@
         "tags": ["شرکت‌ها"],
         "x-required-permissions": ["companies.delete"]
       }
+    },
+    "/api/v1/personnel": {
+      "post": {
+        "description": "بدنه یکپارچه {person, personnel} یا قرارداد قدیمی انتخاب personId. علاوه بر personnel.create، مجوز persons.read و برای شخص جدید persons.create الزامی است. تشخیص نهایی فقط با کد ملی و در همان تراکنش انجام می‌شود؛ هویت موجود هرگز بازنویسی نمی‌شود. شرکت برای بدنه یکپارچه فعال و حذف‌نشده و مراجع ارسالی فعال هستند. وضعیت‌ها مستقل و پیش‌فرض UNDER_REVIEW هستند.\n\nمجوزهای الزامی: personnel.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "post__api_v1_personnel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateUnifiedPersonnelDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreatePersonnelDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد پرونده پرسنلی",
+        "tags": ["مدیریت پرسنل"],
+        "x-required-permissions": ["personnel.create"]
+      },
+      "get": {
+        "description": "data شامل items و meta است. حذف‌شده‌ها و پرونده دارای شخص یا شرکت حذف‌شده نمایش داده نمی‌شوند. شرکت غیرفعال و ارتباط قدیمی با مرجع غیرفعال حفظ می‌شوند. کد ملی و تلفن فقط برای مدیر مجاز بدون پوشاندن ارقام است.\n\nمجوزهای الزامی: personnel.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_personnel",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجو در کد ملی، نام، نام خانوادگی و کد پرسنلی",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "personId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شخص",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شرکت",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cityId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شهر",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر واحد",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "positionId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر سمت",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fieldId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر رشته",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "nationalCode",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از کد ملی؛ ارقام فارسی نیز پذیرفته می‌شود",
+            "schema": {
+              "maxLength": 10,
+              "type": "string"
+            }
+          },
+          {
+            "name": "firstName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام، بدون حساسیت به بزرگی حروف",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام خانوادگی",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "personnelCode",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از کد پرسنلی",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده",
+            "schema": {
+              "type": "string",
+              "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"]
+            }
+          },
+          {
+            "name": "organizationalStatus",
+            "required": false,
+            "in": "query",
+            "description": "وضعیت مستقل سازمانی؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده",
+            "schema": {
+              "type": "string",
+              "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار؛ شناسه معیار دوم صعودی است",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "personnelCode",
+                "firstName",
+                "lastName",
+                "nationalCode"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelListEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شده پرسنل",
+        "tags": ["مدیریت پرسنل"],
+        "x-required-permissions": ["personnel.read"]
+      }
+    },
+    "/api/v1/personnel/all": {
+      "get": {
+        "description": "data آرایه تمام نتایج است؛ بدون سقف پنهان، items یا meta. همه فیلترها، جستجو و ترتیب فهرست عادی پشتیبانی می‌شوند. page و limit مجاز نیستند و خطای ۴۰۰ دارند.\n\nمجوزهای الزامی: personnel.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_personnel_all",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجو در کد ملی، نام، نام خانوادگی و کد پرسنلی",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "personId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شخص",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شرکت",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cityId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شهر",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر واحد",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "positionId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر سمت",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fieldId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر رشته",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "nationalCode",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از کد ملی؛ ارقام فارسی نیز پذیرفته می‌شود",
+            "schema": {
+              "maxLength": 10,
+              "type": "string"
+            }
+          },
+          {
+            "name": "firstName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام، بدون حساسیت به بزرگی حروف",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام خانوادگی",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "personnelCode",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از کد پرسنلی",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده",
+            "schema": {
+              "type": "string",
+              "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"]
+            }
+          },
+          {
+            "name": "organizationalStatus",
+            "required": false,
+            "in": "query",
+            "description": "وضعیت مستقل سازمانی؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده",
+            "schema": {
+              "type": "string",
+              "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی پایدار؛ شناسه معیار دوم صعودی است",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "personnelCode",
+                "firstName",
+                "lastName",
+                "nationalCode"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelAllEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تمام پرسنل بدون صفحه‌بندی",
+        "tags": ["مدیریت پرسنل"],
+        "x-required-permissions": ["personnel.read"]
+      }
+    },
+    "/api/v1/personnel/{id}": {
+      "get": {
+        "description": "شخص، شرکت و مراجع با فیلدهای مجاز؛ جزئیات مرجع حذف‌شده null می‌شود و شناسه ذخیره‌شده حفظ می‌شود. ناموجود یا حذف‌شده خطای ۴۰۴.\n\nمجوزهای الزامی: personnel.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_personnel_id_",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات پرونده پرسنلی",
+        "tags": ["مدیریت پرسنل"],
+        "x-required-permissions": ["personnel.read"]
+      },
+      "patch": {
+        "description": "بدنه {person?, personnel?}؛ person فقط هویت شخص فعلی را با مجوز اضافی persons.update ویرایش می‌کند. هر دو تغییر اتمیک هستند. ویرایش فقط شخص زمان پرونده را تغییر نمی‌دهد و برعکس. personId و ترکیب فیلدهای مسطح با بدنه تو در تو ممنوع است؛ PATCH مسطح قدیمی فقط برای پرونده حفظ شده است. حذف فیلد مقدار را حفظ و null فقط فیلدهای nullable را پاک می‌کند.\n\nمجوزهای الزامی: personnel.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "patch__api_v1_personnel_id_",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateUnifiedPersonnelDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdatePersonnelDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش پرونده پرسنلی",
+        "tags": ["مدیریت پرسنل"],
+        "x-required-permissions": ["personnel.update"]
+      },
+      "delete": {
+        "description": "فقط deletedAt پرونده ثبت می‌شود؛ شخص، شرکت، مراجع، نمایندگان و حساب‌ها حفظ می‌شوند. تکرار حذف خطای ۴۰۴ دارد.\n\nمجوزهای الزامی: personnel.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "delete__api_v1_personnel_id_",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم پرونده پرسنلی",
+        "tags": ["مدیریت پرسنل"],
+        "x-required-permissions": ["personnel.delete"]
+      }
+    },
+    "/api/v1/personnel-companions": {
+      "post": {
+        "description": "بدنه {person, companion} یا قرارداد قدیمی انتخاب personId. مجوز personnel-companions.create همراه persons.read و برای هویت جدید persons.create الزامی است. کد ملی در تراکنش نهایی تعیین‌کننده است و هویت موجود بازنویسی نمی‌شود. والد پرونده پرسنلی حذف‌نشده است، نه Person؛ تایید وضعیت والد لازم نیست. شهر ارسالی باید فعال باشد. هیچ حساب یا پرونده خودکاری ساخته نمی‌شود؛ چند همراه با یک شخص مجاز است.\n\nمجوزهای الزامی: personnel-companions.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "post__api_v1_personnel_companions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateUnifiedCompanionDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateCompanionDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ایجاد همراه پرسنلی",
+        "tags": ["همراهان پرسنل"],
+        "x-required-permissions": ["personnel-companions.create"]
+      },
+      "get": {
+        "description": "data شامل items و meta؛ فیلتر و جستجوی هویتی فقط روی شخص همراه است. همراه، شخص همراه و والد باید حذف‌نشده باشند. اطلاعات هویتی فقط برای مدیر دارای مجوز نمایش داده می‌شود.\n\nمجوزهای الزامی: personnel-companions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_personnel_companions",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شخص همراه",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cityId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شهر",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "relationship",
+            "required": false,
+            "in": "query",
+            "description": "CHILD: فرزند؛ FATHER: پدر؛ MOTHER: مادر؛ SPOUSE: همسر",
+            "schema": {
+              "type": "string",
+              "enum": ["CHILD", "FATHER", "MOTHER", "SPOUSE"]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجو فقط در کد ملی، نام و نام خانوادگی شخص همراه",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "nationalCode",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از کد ملی شخص همراه",
+            "schema": {
+              "maxLength": 10,
+              "type": "string"
+            }
+          },
+          {
+            "name": "firstName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام شخص همراه",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام خانوادگی شخص همراه",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی مجاز؛ معیار دوم شناسه صعودی",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "firstName",
+                "lastName",
+                "nationalCode",
+                "relationship"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "parentId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر پرونده پرسنلی والد",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionListEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "فهرست صفحه‌بندی‌شده همراهان",
+        "tags": ["همراهان پرسنل"],
+        "x-required-permissions": ["personnel-companions.read"]
+      }
+    },
+    "/api/v1/personnel-companions/all": {
+      "get": {
+        "description": "parentId با UUID معتبر الزامی است؛ حذف آن ۴۰۰، والد ناموجود یا حذف‌شده ۴۰۴. data آرایه مستقیم تمام نتایج بدون سقف، items یا meta است. page و limit خطای ۴۰۰ دارند. هیچ والد پیش‌فرض یا فهرست همه والدها وجود ندارد.\n\nمجوزهای الزامی: personnel-companions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_personnel_companions_all",
+        "parameters": [
+          {
+            "name": "personId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شخص همراه",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cityId",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر شهر",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "relationship",
+            "required": false,
+            "in": "query",
+            "description": "CHILD: فرزند؛ FATHER: پدر؛ MOTHER: مادر؛ SPOUSE: همسر",
+            "schema": {
+              "type": "string",
+              "enum": ["CHILD", "FATHER", "MOTHER", "SPOUSE"]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "جستجو فقط در کد ملی، نام و نام خانوادگی شخص همراه",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "nationalCode",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از کد ملی شخص همراه",
+            "schema": {
+              "maxLength": 10,
+              "type": "string"
+            }
+          },
+          {
+            "name": "firstName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام شخص همراه",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": false,
+            "in": "query",
+            "description": "بخشی از نام خانوادگی شخص همراه",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "مرتب‌سازی مجاز؛ معیار دوم شناسه صعودی",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "firstName",
+                "lastName",
+                "nationalCode",
+                "relationship"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "جهت مرتب‌سازی",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "parentId",
+            "required": true,
+            "in": "query",
+            "description": "الزامی؛ شناسه پرونده پرسنلی موجود و حذف‌نشده. نبودن ۴۰۰ و ناموجود یا حذف‌شده ۴۰۴",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionAllEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "همه همراهان یک پرونده بدون صفحه‌بندی",
+        "tags": ["همراهان پرسنل"],
+        "x-required-permissions": ["personnel-companions.read"]
+      }
+    },
+    "/api/v1/personnel-companions/{id}": {
+      "get": {
+        "description": "شخص، شهر و اطلاعات پایه پرونده والد؛ تاریخ تولد فقط تاریخ است. ناموجود، حذف‌شده یا شخص و والد حذف‌شده خطای ۴۰۴. جزئیات شهر حذف‌شده null و شناسه ذخیره‌شده حفظ می‌شود.\n\nمجوزهای الزامی: personnel-companions.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_personnel_companions_id_",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "جزئیات همراه پرسنلی",
+        "tags": ["همراهان پرسنل"],
+        "x-required-permissions": ["personnel-companions.read"]
+      },
+      "patch": {
+        "description": "بدنه {person?, companion?}؛ هویت شخص فعلی با persons.update و مجوز ویرایش همراه به صورت مشترک و اتمیک تغییر می‌کند. تغییر personId حتی در قرارداد مسطح قدیمی اکنون ممنوع و خطای ۴۰۰ است. قرارداد قدیمی parentId، cityId و relationship حفظ شده است. null فقط فیلدهای nullable را پاک می‌کند. ویرایش فقط شخص زمان همراه را تغییر نمی‌دهد و برعکس.\n\nمجوزهای الزامی: personnel-companions.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "patch__api_v1_personnel_companions_id_",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateUnifiedCompanionDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdateCompanionDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ویرایش ارتباط همراه",
+        "tags": ["همراهان پرسنل"],
+        "x-required-permissions": ["personnel-companions.update"]
+      },
+      "delete": {
+        "description": "فقط deletedAt همراه ثبت می‌شود؛ شخص، پرونده والد، شهر، حساب‌ها و روابط مستقل دست‌نخورده‌اند. حذف تکراری ۴۰۴ است؛ حذف نرم والد همراهان را فیزیکی حذف نمی‌کند.\n\nمجوزهای الزامی: personnel-companions.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "delete__api_v1_personnel_companions_id_",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "حذف نرم همراه",
+        "tags": ["همراهان پرسنل"],
+        "x-required-permissions": ["personnel-companions.delete"]
+      }
     }
   },
   "info": {
@@ -13375,9 +15664,346 @@
         },
         "required": ["success", "message", "data"]
       },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "علی",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "lastName": {
+            "type": "string",
+            "example": "رضایی",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "nationalCode": {
+            "type": "string",
+            "example": "0012345679",
+            "description": "کد ملی ۱۰ رقمی"
+          },
+          "phone": {
+            "type": "string",
+            "example": "09121234567",
+            "description": "شماره تلفن همراه"
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه نقش"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "INACTIVE"],
+            "default": "ACTIVE"
+          }
+        },
+        "required": ["firstName", "lastName", "nationalCode", "phone", "roleId"],
+        "additionalProperties": false
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "removeAvatar": {
+            "type": "boolean",
+            "description": "حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست."
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "nationalCode": {
+            "type": "string",
+            "example": "0012345679"
+          },
+          "phone": {
+            "type": "string",
+            "example": "09121234567"
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PersonInputDto": {
+        "type": "object",
+        "properties": {
+          "nationalCode": {
+            "type": "string",
+            "example": "0012345679",
+            "description": "کد ملی معتبر شخص؛ فقط خواندنی"
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام خانوادگی"
+          },
+          "fatherName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "نام پدر؛ null برای پاک کردن"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "شماره همراه اختیاری"
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["MALE", "FEMALE", "OTHER", "NOT_SPECIFIED"],
+            "nullable": true,
+            "description": "جنسیت اختیاری"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2000-02-29",
+            "description": "تاریخ تولد میلادی معتبر بدون ساعت"
+          }
+        },
+        "required": ["nationalCode", "firstName", "lastName"],
+        "additionalProperties": false
+      },
+      "UserInputDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "نقش مجاز حساب مدیر"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "INACTIVE"],
+            "default": "ACTIVE",
+            "description": "وضعیت مستقل حساب"
+          },
+          "avatarFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "فایل تصویر فعال متعلق به درخواست‌کننده؛ فقط حساب مدیر"
+          }
+        },
+        "required": ["roleId"],
+        "additionalProperties": false
+      },
+      "CreateUnifiedUserDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "description": "هویت؛ مقادیر ثبت شده شخص موجود معتبر و بدون تغییر هستند",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonInputDto"
+              }
+            ]
+          },
+          "user": {
+            "description": "حساب مدیر بدون رمز عبور اولیه",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserInputDto"
+              }
+            ]
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "در صورت ارسال باید متعلق به همان کد ملی باشد"
+          }
+        },
+        "required": ["person", "user"],
+        "additionalProperties": false
+      },
+      "UpdatePersonInputDto": {
+        "type": "object",
+        "properties": {
+          "nationalCode": {
+            "type": "string",
+            "example": "0012345679",
+            "description": "کد ملی معتبر شخص؛ فقط خواندنی"
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "نام خانوادگی"
+          },
+          "fatherName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "نام پدر؛ null برای پاک کردن"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "شماره همراه اختیاری"
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["MALE", "FEMALE", "OTHER", "NOT_SPECIFIED"],
+            "nullable": true,
+            "description": "جنسیت اختیاری"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2000-02-29",
+            "description": "تاریخ تولد میلادی معتبر بدون ساعت"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateUserInputDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "نقش مجاز حساب مدیر"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "INACTIVE"],
+            "default": "ACTIVE",
+            "description": "وضعیت مستقل حساب"
+          },
+          "avatarFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "فایل تصویر فعال متعلق به درخواست‌کننده؛ فقط حساب مدیر"
+          },
+          "removeAvatar": {
+            "type": "boolean",
+            "description": "حذف تصویر فعلی حساب"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateUnifiedUserDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "description": "ویرایش هویت مشترک شخص فعلی با persons.update",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdatePersonInputDto"
+              }
+            ]
+          },
+          "user": {
+            "description": "تنظیمات مستقل حساب؛ تغییر وضعیت نیازمند users.change-status است",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateUserInputDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["person"]
+          },
+          {
+            "required": ["user"]
+          }
+        ]
+      },
+      "PersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "نام واقعی ثبت شده"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "نام خانوادگی واقعی ثبت شده"
+          },
+          "nationalCode": {
+            "type": "string",
+            "description": "کد ملی کامل"
+          },
+          "fatherName": {
+            "type": "string",
+            "nullable": true,
+            "description": "نام پدر"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "شماره همراه کامل"
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["MALE", "FEMALE", "OTHER", "NOT_SPECIFIED"],
+            "nullable": true,
+            "description": "جنسیت"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "تاریخ تولد بدون ساعت"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "nationalCode",
+          "fatherName",
+          "phone",
+          "gender",
+          "birthDate"
+        ]
+      },
       "UserResponseDto": {
         "type": "object",
         "properties": {
+          "person": {
+            "description": "هویت کامل واقعی از منبع مشترک Person؛ نام‌های مسطح برای سازگاری حفظ می‌شوند",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonResponseDto"
+              }
+            ]
+          },
           "hasPassword": {
             "type": "boolean",
             "description": "آیا کاربر قبلاً رمز عبور تنظیم کرده است؟",
@@ -13442,6 +16068,7 @@
           }
         },
         "required": [
+          "person",
           "hasPassword",
           "id",
           "firstName",
@@ -13514,36 +16141,54 @@
         },
         "required": ["status"]
       },
-      "UpdateUserDto": {
+      "PersonLookupDto": {
         "type": "object",
         "properties": {
-          "removeAvatar": {
-            "type": "boolean",
-            "description": "حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست."
-          },
-          "firstName": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 120
-          },
-          "lastName": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 120
-          },
           "nationalCode": {
             "type": "string",
-            "example": "0012345679"
-          },
-          "phone": {
-            "type": "string",
-            "example": "09121234567"
-          },
-          "roleId": {
-            "type": "string",
-            "format": "uuid"
+            "example": "0012345679",
+            "description": "کد ملی معتبر شخص؛ فقط خواندنی"
           }
-        }
+        },
+        "required": ["nationalCode"],
+        "additionalProperties": false
+      },
+      "PersonLookupResponseDto": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "description": "وجود شخص حذف نشده"
+          },
+          "person": {
+            "nullable": true,
+            "description": "هویت ثبت شده یا null",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonResponseDto"
+              }
+            ]
+          }
+        },
+        "required": ["exists", "person"]
+      },
+      "PersonLookupEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonLookupResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
       },
       "HealthDatabaseDto": {
         "type": "object",
@@ -14165,6 +16810,913 @@
             "description": "والد جدید؛ رابطه با نوع مؤثر بررسی می‌شود، حذف فیلد والد فعلی را حفظ می‌کند"
           }
         }
+      },
+      "CreatePersonnelDto": {
+        "type": "object",
+        "properties": {
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه شهر فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه واحد فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "positionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه سمت فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه رشته فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "default": "UNDER_REVIEW",
+            "description": "وضعیت پرسنلی مستقل؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "organizationalStatus": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "default": "UNDER_REVIEW",
+            "description": "وضعیت سازمانی مستقل؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شرکت حذف‌نشده؛ فعال بودن شرکت الزامی نیست"
+          },
+          "personnelCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "example": "EMP-001",
+            "description": "کد پرسنلی پس از حذف فاصله ابتدا و انتها؛ در هر شرکت یکتا، حتی پس از حذف نرم"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص موجود و حذف‌نشده؛ هویت جدید ایجاد یا ویرایش نمی‌شود"
+          }
+        },
+        "required": ["companyId", "personnelCode", "personId"],
+        "additionalProperties": false
+      },
+      "UpdatePersonnelDto": {
+        "type": "object",
+        "properties": {
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه شهر فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه واحد فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "positionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه سمت فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه رشته فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "default": "UNDER_REVIEW",
+            "description": "وضعیت پرسنلی مستقل؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "organizationalStatus": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "default": "UNDER_REVIEW",
+            "description": "وضعیت سازمانی مستقل؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شرکت حذف‌نشده؛ فعال بودن شرکت الزامی نیست"
+          },
+          "personnelCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "example": "EMP-001",
+            "description": "کد پرسنلی پس از حذف فاصله ابتدا و انتها؛ در هر شرکت یکتا، حتی پس از حذف نرم"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PersonnelInputDto": {
+        "type": "object",
+        "properties": {
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه شهر فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه واحد فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "positionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه سمت فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شناسه رشته فعال و حذف‌نشده؛ null برای پاک کردن ارتباط"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "default": "UNDER_REVIEW",
+            "description": "وضعیت پرسنلی مستقل؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "organizationalStatus": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "default": "UNDER_REVIEW",
+            "description": "وضعیت سازمانی مستقل؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شرکت حذف‌نشده؛ فعال بودن شرکت الزامی نیست"
+          },
+          "personnelCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "example": "EMP-001",
+            "description": "کد پرسنلی پس از حذف فاصله ابتدا و انتها؛ در هر شرکت یکتا، حتی پس از حذف نرم"
+          }
+        },
+        "required": ["companyId", "personnelCode"],
+        "additionalProperties": false
+      },
+      "CreateUnifiedPersonnelDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "description": "هویت؛ شخص موجود بدون تغییر استفاده می‌شود",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonInputDto"
+              }
+            ]
+          },
+          "personnel": {
+            "description": "اطلاعات پرونده پرسنلی",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelInputDto"
+              }
+            ]
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "در صورت ارسال باید با کد ملی همان شخص مطابقت داشته باشد"
+          }
+        },
+        "required": ["person", "personnel"],
+        "additionalProperties": false
+      },
+      "UpdateUnifiedPersonnelDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "description": "ویرایش هویت مشترک؛ نیازمند persons.update",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdatePersonInputDto"
+              }
+            ]
+          },
+          "personnel": {
+            "description": "ویرایش مستقل پرونده",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdatePersonnelDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["person"]
+          },
+          {
+            "required": ["personnel"]
+          }
+        ]
+      },
+      "PersonnelPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "نام"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "نام خانوادگی"
+          },
+          "nationalCode": {
+            "type": "string",
+            "example": "0012345679",
+            "description": "کد ملی؛ فقط برای مدیر مجاز و بدون پوشاندن ارقام"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": null,
+            "description": "شماره همراه؛ فقط برای مدیر مجاز"
+          },
+          "fatherName": {
+            "type": "string",
+            "nullable": true,
+            "description": "نام پدر"
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["MALE", "FEMALE", "OTHER", "NOT_SPECIFIED"],
+            "nullable": true,
+            "description": "جنسیت"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "تاریخ تولد"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "nationalCode",
+          "phone",
+          "fatherName",
+          "gender",
+          "birthDate"
+        ]
+      },
+      "PersonnelCompanyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه مرجع"
+          },
+          "name": {
+            "type": "string",
+            "description": "نام مرجع"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["TYPE_1", "TYPE_2", "TYPE_3", "TYPE_4"],
+            "description": "نوع شرکت"
+          }
+        },
+        "required": ["id", "name", "type"]
+      },
+      "PersonnelReferenceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه مرجع"
+          },
+          "name": {
+            "type": "string",
+            "description": "نام مرجع"
+          }
+        },
+        "required": ["id", "name"]
+      },
+      "PersonnelResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه پرونده پرسنلی"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شرکت"
+          },
+          "personnelCode": {
+            "type": "string",
+            "example": "EMP-001",
+            "description": "کد پرسنلی"
+          },
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "شناسه شهر ذخیره‌شده"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "شناسه واحد ذخیره‌شده"
+          },
+          "positionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "شناسه سمت ذخیره‌شده"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "شناسه رشته ذخیره‌شده"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "description": "UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "organizationalStatus": {
+            "type": "string",
+            "enum": ["UNDER_REVIEW", "APPROVED", "REJECTED"],
+            "description": "مستقل از وضعیت پرسنلی؛ UNDER_REVIEW: در حال بررسی؛ APPROVED: تایید شده؛ REJECTED: رد شده"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ایجاد به UTC"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان آخرین ویرایش به UTC"
+          },
+          "person": {
+            "description": "هویت شخص حذف‌نشده",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelPersonDto"
+              }
+            ]
+          },
+          "company": {
+            "description": "شرکت حذف‌نشده، حتی اگر غیرفعال باشد",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelCompanyDto"
+              }
+            ]
+          },
+          "city": {
+            "nullable": true,
+            "description": "شهر؛ مرجع حذف‌شده نمایش داده نمی‌شود",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelReferenceDto"
+              }
+            ]
+          },
+          "unit": {
+            "nullable": true,
+            "description": "واحد؛ ارتباط با مرجع غیرفعال حفظ می‌شود",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelReferenceDto"
+              }
+            ]
+          },
+          "position": {
+            "nullable": true,
+            "description": "سمت",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelReferenceDto"
+              }
+            ]
+          },
+          "field": {
+            "nullable": true,
+            "description": "رشته",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelReferenceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "companyId",
+          "personnelCode",
+          "cityId",
+          "unitId",
+          "positionId",
+          "fieldId",
+          "status",
+          "organizationalStatus",
+          "createdAt",
+          "updatedAt",
+          "person",
+          "company",
+          "city",
+          "unit",
+          "position",
+          "field"
+        ]
+      },
+      "PersonnelEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonnelResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "PersonnelListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonnelResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMetaDto"
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "PersonnelListEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonnelListDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "PersonnelAllEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "description": "تمام نتایج بدون صفحه‌بندی یا سقف پنهان",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonnelResponseDto"
+            }
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "CreateCompanionDto": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه پرونده پرسنلی موجود و حذف‌نشده؛ تایید وضعیت والد لازم نیست"
+          },
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شهر فعال و حذف‌نشده؛ null برای حذف ارتباط"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": ["CHILD", "FATHER", "MOTHER", "SPOUSE"],
+            "example": "CHILD",
+            "description": "CHILD: فرزند؛ FATHER: پدر؛ MOTHER: مادر؛ SPOUSE: همسر"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص موجود برای قرارداد قدیمی انتخاب شخص"
+          }
+        },
+        "required": ["parentId", "relationship", "personId"],
+        "additionalProperties": false
+      },
+      "UpdateCompanionDto": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه پرونده پرسنلی موجود و حذف‌نشده؛ تایید وضعیت والد لازم نیست"
+          },
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شهر فعال و حذف‌نشده؛ null برای حذف ارتباط"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": ["CHILD", "FATHER", "MOTHER", "SPOUSE"],
+            "example": "CHILD",
+            "description": "CHILD: فرزند؛ FATHER: پدر؛ MOTHER: مادر؛ SPOUSE: همسر"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PersonnelCompanionInputDto": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه پرونده پرسنلی موجود و حذف‌نشده؛ تایید وضعیت والد لازم نیست"
+          },
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": null,
+            "description": "شهر فعال و حذف‌نشده؛ null برای حذف ارتباط"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": ["CHILD", "FATHER", "MOTHER", "SPOUSE"],
+            "example": "CHILD",
+            "description": "CHILD: فرزند؛ FATHER: پدر؛ MOTHER: مادر؛ SPOUSE: همسر"
+          }
+        },
+        "required": ["parentId", "relationship"],
+        "additionalProperties": false
+      },
+      "CreateUnifiedCompanionDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "description": "هویت مشترک شخص همراه",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonInputDto"
+              }
+            ]
+          },
+          "companion": {
+            "description": "اطلاعات همراه",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelCompanionInputDto"
+              }
+            ]
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "باید با کد ملی ارسالی مطابق باشد"
+          }
+        },
+        "required": ["person", "companion"],
+        "additionalProperties": false
+      },
+      "UpdateUnifiedCompanionDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "description": "ویرایش شخص فعلی؛ تغییر اتصال شخص مجاز نیست",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdatePersonInputDto"
+              }
+            ]
+          },
+          "companion": {
+            "description": "ویرایش مستقل اطلاعات همراه",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateCompanionDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["person"]
+          },
+          {
+            "required": ["companion"]
+          }
+        ]
+      },
+      "CompanionPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "نام"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "نام خانوادگی"
+          },
+          "nationalCode": {
+            "type": "string",
+            "example": "0012345679",
+            "description": "کد ملی؛ فقط برای مدیر مجاز و بدون پوشاندن ارقام"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": null,
+            "description": "شماره همراه؛ فقط برای مدیر مجاز"
+          },
+          "fatherName": {
+            "type": "string",
+            "nullable": true,
+            "description": "نام پدر"
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["MALE", "FEMALE", "OTHER", "NOT_SPECIFIED"],
+            "nullable": true,
+            "description": "جنسیت"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "تاریخ تولد"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "nationalCode",
+          "phone",
+          "fatherName",
+          "gender",
+          "birthDate"
+        ]
+      },
+      "CompanionParentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه پرونده پرسنلی والد"
+          },
+          "personnelCode": {
+            "type": "string",
+            "description": "کد پرسنلی والد"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شرکت والد"
+          }
+        },
+        "required": ["id", "personnelCode", "companyId"]
+      },
+      "CompanionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه همراه"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه پرونده والد، نه شناسه شخص"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه شخص همراه"
+          },
+          "cityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "شناسه ذخیره‌شده شهر"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": ["CHILD", "FATHER", "MOTHER", "SPOUSE"],
+            "description": "CHILD: فرزند؛ FATHER: پدر؛ MOTHER: مادر؛ SPOUSE: همسر"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ایجاد به UTC"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "زمان ویرایش به UTC"
+          },
+          "person": {
+            "description": "اطلاعات هویتی فقط برای مدیر دارای مجوز؛ بدون پوشاندن کد ملی و تلفن",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanionPersonDto"
+              }
+            ]
+          },
+          "parent": {
+            "description": "اطلاعات پایه پرونده والد",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanionParentDto"
+              }
+            ]
+          },
+          "city": {
+            "nullable": true,
+            "description": "شهر؛ جزئیات شهر حذف‌شده null است",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelReferenceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "parentId",
+          "personId",
+          "cityId",
+          "relationship",
+          "createdAt",
+          "updatedAt",
+          "person",
+          "parent",
+          "city"
+        ]
+      },
+      "CompanionEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompanionResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "CompanionListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanionResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMetaDto"
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "CompanionListEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CompanionListDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "CompanionAllEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "description": "تمام همراهان والد الزامی؛ بدون سقف یا صفحه‌بندی",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanionResponseDto"
+            }
+          }
+        },
+        "required": ["success", "message", "data"]
       }
     }
   }
