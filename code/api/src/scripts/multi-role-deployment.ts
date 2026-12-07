@@ -1,19 +1,16 @@
 /** Preservation-gated additive/backfill deployment; import has no side effects. */
 import { createHash } from 'node:crypto';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { Client } from 'pg';
 import { validateTarget, CONTRACT_MIGRATION as IDENTITY_CONTRACT } from './identity-deployment';
+import {
+  migrationNames,
+  stageMigrationHistory,
+  verifiedMigrationHistory,
+} from './migration-history';
 
 export const ROLE_EXPAND = '20261207000000_multi_role_expand';
 export const ROLE_BACKFILL = '20261207001000_multi_role_backfill';
@@ -25,7 +22,10 @@ export interface RoleSnapshot {
 }
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 
-export async function snapshotRoles(client: Client): Promise<RoleSnapshot> {
+export async function snapshotRoles(
+  client: Client,
+  excludeRoleStatus = false,
+): Promise<RoleSnapshot> {
   const names = (
     await client.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
@@ -41,13 +41,15 @@ export async function snapshotRoles(client: Client): Promise<RoleSnapshot> {
   for (const { tablename } of names) {
     if (!/^[a-z_]+$/.test(tablename)) throw new Error('Unexpected table identifier');
     const expression =
-      tablename === 'users'
-        ? "to_jsonb(t)-'role_id'"
-        : tablename === 'sessions'
-          ? "to_jsonb(t)-'active_role_id'"
-          : tablename === 'auth_challenges'
-            ? "to_jsonb(t)-'session_id'"
-            : 'to_jsonb(t)';
+      tablename === 'roles' && excludeRoleStatus
+        ? "to_jsonb(t)-'status'"
+        : tablename === 'users'
+          ? "to_jsonb(t)-'role_id'"
+          : tablename === 'sessions'
+            ? "to_jsonb(t)-'active_role_id'"
+            : tablename === 'auth_challenges'
+              ? "to_jsonb(t)-'session_id'"
+              : 'to_jsonb(t)';
     const rows = (
       await client.query<{ id: string; canonical: string }>(
         `SELECT t.id::text AS id,(${expression})::text AS canonical FROM "${tablename}" t ORDER BY t.id`,
@@ -91,20 +93,11 @@ export async function verifyRoleBackfill(client: Client, before: RoleSnapshot) {
 }
 
 /** Existing migration source is copied unchanged; contract appears only after gates. */
-function deploy(connectionString: string, contract: boolean) {
+function deploy(connectionString: string, contract: boolean, applied: string[]) {
   const stage = mkdtempSync(join(tmpdir(), 'opencode', 'roles-stage-'));
   try {
     const migrations = join(stage, 'migrations');
-    cpSync(resolve('prisma/migrations'), migrations, { recursive: true });
-    for (const name of [
-      IDENTITY_CONTRACT,
-      ROLE_EXPAND,
-      ROLE_BACKFILL,
-      ...(contract ? [ROLE_CONTRACT] : []),
-    ])
-      cpSync(resolve('prisma/controlled-migrations', name), join(migrations, name), {
-        recursive: true,
-      });
+    stageMigrationHistory(migrations, contract ? ROLE_CONTRACT : ROLE_BACKFILL, applied);
     const configuration = join(stage, 'prisma.config.ts');
     writeFileSync(
       configuration,
@@ -167,18 +160,13 @@ export async function deployRoles(
       throw new Error('Role deployment target identity mismatch');
     const before = await snapshotRoles(client);
     const checksums: Record<string, string> = {};
-    for (const folder of ['prisma/migrations', 'prisma/controlled-migrations'])
-      for (const name of readdirSync(folder)) {
-        if (!/^\d/.test(name)) continue;
-        checksums[name] = digest(readFileSync(join(folder, name, 'migration.sql'), 'utf8'));
-      }
-    const journal = (
-      await client.query<{ migration_name: string; checksum: string }>(
-        'SELECT migration_name,checksum FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
-      )
-    ).rows;
-    if (journal.some((row) => checksums[row.migration_name] !== row.checksum))
-      throw new Error('Applied migration checksum mismatch');
+    for (const name of migrationNames())
+      checksums[name] = createHash('sha256')
+        .update(readFileSync(join('prisma/migrations', name, 'migration.sql')))
+        .digest('hex');
+    const applied = await verifiedMigrationHistory(client);
+    if (!applied.includes(IDENTITY_CONTRACT))
+      throw new Error('Identity contract must already be verified; use deployIdentity first');
     const evidence = {
       database: identity.database,
       phase: 'preflight',
@@ -190,14 +178,14 @@ export async function deployRoles(
     const save = () =>
       writeFileSync(options.evidencePath, JSON.stringify(evidence, null, 2), { mode: 0o600 });
     save();
-    deploy(connectionString, false);
+    deploy(connectionString, false, applied);
     await verifyRoleBackfill(client, before);
     evidence.after = await snapshotRoles(client);
     assertRolePreservation(before, evidence.after);
     evidence.phase = 'backfill-verified';
     save();
     if (options.contract) {
-      deploy(connectionString, true);
+      deploy(connectionString, true, applied);
       await verifyRoleBackfill(client, before);
       evidence.after = await snapshotRoles(client);
       assertRolePreservation(before, evidence.after);

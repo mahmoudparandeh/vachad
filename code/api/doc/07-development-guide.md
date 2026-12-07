@@ -29,7 +29,7 @@ doc/            راهنمای فارسی
 | `npm run test:e2e` | تمام تست‌های HTTP/دیتابیس واقعی |
 | `npm run openapi:generate` | build و بازتولید قرارداد |
 | `npm run prisma:generate` | تولید کلاینت |
-| `npm run prisma:migrate:deploy` | اعمال migration موجود |
+| `npm run prisma:migrate:deploy -- <explicit target/env/evidence flags>` | اجرای امن فازهای هویت، چندنقشی و وضعیت نقش؛ راهنمای ۲۵ |
 | `npm run prisma:seed` / `prisma:seed:prod` | seed سورس / خروجی تولید |
 
 برای افزودن قابلیت، ابتدا کوچک‌ترین رفتار قابل مشاهده را تست و شکست آن را تأیید کنید. سپس حداقل پیاده‌سازی و بازآرایی در حالت سبز انجام شود. ماژول ویژگی، کنترلر نازک، سرویس و DTOهای دارای Swagger اضافه کنید. policy عمومی/نشست/مجوز و مالکیت منبع باید صریح باشد؛ route بدون policy با `403` رد می‌شود.

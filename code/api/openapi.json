@@ -6443,6 +6443,15 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر وضعیت نقش؛ فقط true یا false",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "search",
             "required": false,
             "in": "query",
@@ -16152,6 +16161,14 @@
           "activeRole": {
             "$ref": "#/components/schemas/UserRoleSummaryDto"
           },
+          "permissions": {
+            "example": ["users.read"],
+            "description": "فهرست تازهٔ نامک مجوزهای مؤثر فقط برای نقش انتخاب‌شده",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "user": {
             "$ref": "#/components/schemas/AuthenticatedAccountDto"
           }
@@ -16163,6 +16180,7 @@
           "expiresIn",
           "authenticated",
           "activeRole",
+          "permissions",
           "user"
         ]
       },
@@ -16300,6 +16318,11 @@
       "CreateRoleDto": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "boolean",
+            "default": true,
+            "description": "وضعیت نقش؛ پیش‌فرض فعال است"
+          },
           "name": {
             "type": "string",
             "example": "پشتیبانی",
@@ -16335,6 +16358,11 @@
             "type": "string",
             "example": "admin"
           },
+          "status": {
+            "type": "boolean",
+            "example": true,
+            "description": "فعال یا غیرفعال بودن نقش برای ورود و دسترسی"
+          },
           "description": {
             "type": "object",
             "example": "مدیریت کاربران و فایل‌ها",
@@ -16352,7 +16380,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "name", "slug", "isSystem", "createdAt", "updatedAt"]
+        "required": ["id", "name", "slug", "status", "isSystem", "createdAt", "updatedAt"]
       },
       "RoleResponseEnvelopeDto": {
         "type": "object",
@@ -16469,6 +16497,11 @@
             "type": "string",
             "example": "admin"
           },
+          "status": {
+            "type": "boolean",
+            "example": true,
+            "description": "فعال یا غیرفعال بودن نقش برای ورود و دسترسی"
+          },
           "description": {
             "type": "object",
             "example": "مدیریت کاربران و فایل‌ها",
@@ -16492,7 +16525,16 @@
             }
           }
         },
-        "required": ["id", "name", "slug", "isSystem", "createdAt", "updatedAt", "permissions"]
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "status",
+          "isSystem",
+          "createdAt",
+          "updatedAt",
+          "permissions"
+        ]
       },
       "RoleDetailResponseEnvelopeDto": {
         "type": "object",
@@ -16514,6 +16556,10 @@
       "UpdateRoleDto": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "boolean",
+            "description": "true برای فعال‌سازی و false برای غیرفعال‌سازی نقش"
+          },
           "name": {
             "type": "string",
             "example": "پشتیبانی",

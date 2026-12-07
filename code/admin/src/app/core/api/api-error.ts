@@ -37,6 +37,8 @@ export function mapApiError(error: unknown): ApiError {
   const codeMessages: Readonly<Record<string, string>> = {
     NO_USABLE_ROLES: 'هیچ نقش قابل استفاده‌ای برای حساب شما وجود ندارد. با مدیر سامانه تماس بگیرید.',
     ROLE_SELECTION_REQUIRED: 'برای ادامه، نقش فعال خود را انتخاب کنید.',
+    ROLE_NOT_ASSIGNED: 'این نقش دیگر در دسترس نیست؛ نقش دیگری انتخاب کنید.',
+    LAST_ACTIVE_SUPER_ADMIN: 'غیرفعال‌کردن آخرین نقش مدیر ارشد فعال مجاز نیست.',
     INVALID_CREDENTIALS: 'کد ملی یا رمز عبور صحیح نیست.',
     INVALID_OTP: 'کد تأیید معتبر نیست یا منقضی شده است.',
     INVALID_CHALLENGE: 'مهلت این مرحله به پایان رسیده است. از ابتدا تلاش کنید.',

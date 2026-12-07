@@ -1,5 +1,5 @@
 // این فایل از OpenAPI تولید می‌شود؛ تغییر مستقیم ندهید.
-// SHA256: d5ecc7ea3dc8f06b7d492f5e3add9eccefaab397c15ab1b51aeb47ddc0870edf
+// SHA256: 78eef4c0a2495ef41849161a5b7d207439c33aadbd2a767acd6251e6e116afcf
 export type ApiErrorDetailDto = { "field": string; "message": string; };
 export type ApiErrorResponseDto = { "success": boolean; "message": string; "errors": Array<ApiErrorDetailDto>; "code": string; "timestamp": string; "path": string; };
 export type UserRoleSummaryDto = { "id": string; "name": string; "slug": string; };
@@ -26,22 +26,22 @@ export type WebsiteMeResponseDto = { "id": string; "accountType": "WEBSITE"; "pe
 export type WebsiteMeEnvelopeDto = { "success": boolean; "message": string; "data": WebsiteMeResponseDto; };
 export type SelectRoleDto = { "roleId": string; "selectionToken": string; };
 export type AuthenticatedAccountDto = { "id": string; "personId": string; "firstName": string; "lastName": string; };
-export type AuthenticatedResponseDto = { "accessToken": string; "refreshToken": string; "tokenType": "Bearer"; "expiresIn": number; "authenticated": true; "activeRole": UserRoleSummaryDto; "user": AuthenticatedAccountDto; };
+export type AuthenticatedResponseDto = { "accessToken": string; "refreshToken": string; "tokenType": "Bearer"; "expiresIn": number; "authenticated": true; "activeRole": UserRoleSummaryDto; "permissions": Array<string>; "user": AuthenticatedAccountDto; };
 export type AuthenticatedEnvelopeDto = { "success": boolean; "message": string; "data": AuthenticatedResponseDto; };
 export type AvailableRolesEnvelopeDto = { "success": boolean; "message": string; "data": Array<UserRoleSummaryDto>; };
 export type SwitchRoleDto = { "roleId": string; };
 export type FileResponseDto = { "id": string; "originalName": string; "filename": string; "mimeType": string; "extension": string; "size": (number | string); "visibility": "PUBLIC" | "PRIVATE"; "ownerId"?: (unknown) | null; "url": string; "createdAt": string; };
 export type FileResponseEnvelopeDto = { "success": boolean; "message": string; "data": FileResponseDto; };
-export type CreateRoleDto = { "name": string; "slug": string; "description"?: string; };
-export type RoleResponseDto = { "id": string; "name": string; "slug": string; "description"?: (unknown) | null; "isSystem": boolean; "createdAt": string; "updatedAt": string; };
+export type CreateRoleDto = { "status"?: boolean; "name": string; "slug": string; "description"?: string; };
+export type RoleResponseDto = { "id": string; "name": string; "slug": string; "status": boolean; "description"?: (unknown) | null; "isSystem": boolean; "createdAt": string; "updatedAt": string; };
 export type RoleResponseEnvelopeDto = { "success": boolean; "message": string; "data": RoleResponseDto; };
 export type PaginationMetaDto = { "page": number; "limit": number; "total": number; "totalPages": number; };
 export type RoleListResponseDto = { "items": Array<RoleResponseDto>; "meta": PaginationMetaDto; };
 export type RoleListResponseEnvelopeDto = { "success": boolean; "message": string; "data": RoleListResponseDto; };
 export type PermissionResponseDto = { "id": string; "name": string; "slug": string; "description"?: (unknown) | null; "createdAt": string; "updatedAt": string; };
-export type RoleDetailResponseDto = { "id": string; "name": string; "slug": string; "description"?: (unknown) | null; "isSystem": boolean; "createdAt": string; "updatedAt": string; "permissions": Array<PermissionResponseDto>; };
+export type RoleDetailResponseDto = { "id": string; "name": string; "slug": string; "status": boolean; "description"?: (unknown) | null; "isSystem": boolean; "createdAt": string; "updatedAt": string; "permissions": Array<PermissionResponseDto>; };
 export type RoleDetailResponseEnvelopeDto = { "success": boolean; "message": string; "data": RoleDetailResponseDto; };
-export type UpdateRoleDto = { "name"?: string; "slug"?: string; "description"?: string; };
+export type UpdateRoleDto = { "status"?: boolean; "name"?: string; "slug"?: string; "description"?: string; };
 export type RolePermissionsResponseDto = { "roleId": string; "permissions": Array<PermissionResponseDto>; };
 export type RolePermissionsResponseEnvelopeDto = { "success": boolean; "message": string; "data": RolePermissionsResponseDto; };
 export type AssignPermissionsDto = { "permissionIds": Array<string>; };
@@ -164,7 +164,7 @@ export interface ApiOperations {
   "GET /files/private/{id}": { body: unknown; response: unknown; query: {  }; params: { "id": string; } };
   "DELETE /files/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
   "POST /roles": { body: CreateRoleDto; response: RoleResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /roles": { body: unknown; response: RoleListResponseEnvelopeDto; query: { "page"?: number; "limit"?: number; "search"?: string; "sortBy"?: "name" | "slug" | "createdAt" | "updatedAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /roles": { body: unknown; response: RoleListResponseEnvelopeDto; query: { "page"?: number; "limit"?: number; "status"?: boolean; "search"?: string; "sortBy"?: "name" | "slug" | "createdAt" | "updatedAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
   "GET /roles/{id}": { body: unknown; response: RoleDetailResponseEnvelopeDto; query: {  }; params: { "id": string; } };
   "PATCH /roles/{id}": { body: UpdateRoleDto; response: RoleDetailResponseEnvelopeDto; query: {  }; params: { "id": string; } };
   "DELETE /roles/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };

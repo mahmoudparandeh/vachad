@@ -100,6 +100,12 @@ export class AuthenticatedAccountDto {
 export class AuthenticatedResponseDto extends TokenResponseDto {
   @ApiProperty({ enum: [true] }) authenticated!: true;
   @ApiProperty({ type: UserRoleSummaryDto }) activeRole!: UserRoleSummaryDto;
+  @ApiProperty({
+    type: [String],
+    example: ['users.read'],
+    description: 'فهرست تازهٔ نامک مجوزهای مؤثر فقط برای نقش انتخاب‌شده',
+  })
+  permissions!: string[];
   @ApiProperty({ type: AuthenticatedAccountDto }) user!: AuthenticatedAccountDto;
 }
 export class AuthenticatedEnvelopeDto extends SuccessEnvelopeDto {

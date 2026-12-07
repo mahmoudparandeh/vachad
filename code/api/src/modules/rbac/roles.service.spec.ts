@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 
 import type { PrismaService } from '@/prisma/prisma.service';
 import { RolesService } from './roles.service';
@@ -80,6 +85,22 @@ const permissionRow = {
 
 describe('RolesService', () => {
   describe('create', () => {
+    it('returns a disabled role status without exposing persistence fields', async () => {
+      const { service, prisma } = createHarness();
+      prisma.client.role.create.mockResolvedValue(roleRow(false));
+
+      const role = await service.create({ name: 'Support', slug: 'support', status: false });
+
+      expect(role).toMatchObject({ status: false, slug: 'support' });
+      expect(role).not.toHaveProperty('deletedAt');
+      expect(prisma.client.role.create).toHaveBeenCalledWith({
+        data: {
+          name: 'Support',
+          slug: 'support',
+          status: false,
+        },
+      });
+    });
     it('rejects a duplicate slug', async () => {
       const { service, prisma } = createHarness();
       prisma.base.role.findFirst.mockResolvedValue({ slug: 'support' });
@@ -109,6 +130,27 @@ describe('RolesService', () => {
   });
 
   describe('update', () => {
+    it('refuses to disable the role that supplies all active superadmins', async () => {
+      const { service, prisma } = createHarness();
+      prisma.client.role.findUnique.mockResolvedValue({ ...roleRow(), slug: 'super-admin' });
+      prisma.client.userRole.count.mockResolvedValue(1);
+      await expect(service.update('role-1', { status: false })).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(prisma.client.role.update).not.toHaveBeenCalled();
+    });
+
+    it('preserves an inactive role status when a wording-only update omits it', async () => {
+      const { service, prisma } = createHarness();
+      prisma.client.role.findUnique.mockResolvedValue({ ...roleRow(false), rolePermissions: [] });
+      expect(await service.update('role-1', { name: 'Support team' })).toMatchObject({
+        status: false,
+      });
+      expect(prisma.client.role.update).toHaveBeenCalledWith({
+        where: { id: 'role-1' },
+        data: { name: 'Support team' },
+      });
+    });
     it('prevents renaming the slug of a system role', async () => {
       const { service, prisma } = createHarness();
       prisma.client.role.findUnique.mockResolvedValue({ id: 'role-1', slug: 'admin' });
@@ -195,3 +237,16 @@ describe('RolesService', () => {
     });
   });
 });
+
+function roleRow(status = true) {
+  return {
+    id: 'role-1',
+    name: 'Support',
+    slug: 'support',
+    status,
+    description: null,
+    deletedAt: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}

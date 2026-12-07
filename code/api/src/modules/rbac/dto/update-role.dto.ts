@@ -1,9 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
 
 import { ROLE_SLUG_PATTERN } from './create-role.dto';
 
 export class UpdateRoleDto {
+  @ApiPropertyOptional({ description: 'true برای فعال‌سازی و false برای غیرفعال‌سازی نقش' })
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  status?: boolean;
+
   @ApiPropertyOptional({ example: 'پشتیبانی', minLength: 2, maxLength: 80 })
   @IsOptional()
   @IsString()

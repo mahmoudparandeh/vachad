@@ -16,6 +16,7 @@ export interface RoleLike {
   id: string;
   name: string;
   slug: string;
+  status: boolean;
   description: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -37,6 +38,7 @@ export function toRoleResponse(role: RoleLike): RoleResponseDto {
     id: role.id,
     name: role.name,
     slug: role.slug,
+    status: role.status,
     description: role.description,
     isSystem: SYSTEM_ROLE_SLUGS.includes(role.slug),
     createdAt: role.createdAt.toISOString(),

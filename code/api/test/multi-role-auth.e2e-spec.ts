@@ -29,6 +29,42 @@ describe('Mandatory admin role selection (e2e)', () => {
     await app.close();
   });
 
+  it.each(['auth', 'admin/auth'])(
+    'returns only freshly resolved selected-role permissions on %s',
+    async (prefix) => {
+      const account = await multiRoleAccount(app, [['users.read', 'users.update'], ['roles.read']]);
+      const http = request(app.getHttpServer() as Server);
+      const path = `/api/v1/${prefix}`;
+      const login = await http.post(`${path}/login/password`).send(account.credentials).expect(200);
+      await prisma.base.rolePermission.updateMany({
+        where: { roleId: account.roles[0]!.id, permission: { slug: 'users.update' } },
+        data: { deletedAt: new Date() },
+      });
+      const selected = await http
+        .post(`${path}/select-role`)
+        .send({
+          selectionToken: (login.body as { data: Selection }).data.selectionToken,
+          roleId: account.roles[0]!.id,
+        })
+        .expect(200);
+      expect((selected.body as { data: object }).data).toMatchObject({
+        authenticated: true,
+        activeRole: { id: account.roles[0]!.id },
+        permissions: ['users.read'],
+      });
+      await prisma.base.rolePermission.updateMany({
+        where: { roleId: account.roles[1]!.id },
+        data: { deletedAt: new Date() },
+      });
+      const switched = await http
+        .post(`${path}/switch-role`)
+        .set(bearer((selected.body as { data: Tokens }).data.accessToken))
+        .send({ roleId: account.roles[1]!.id })
+        .expect(200);
+      expect((switched.body as { data: object }).data).toMatchObject({ permissions: [] });
+    },
+  );
+
   it('requires explicit selection even when the admin has exactly one role', async () => {
     const user = await createTestUser(prisma, { roleSlug: 'user' });
     await prisma.base.user.update({

@@ -66,15 +66,39 @@ describe('identity deployment safety', () => {
     expect(() => validateCutoff('2099-01-01T00:00:00.000Z')).toThrow();
     expect(() => validateCutoff('2026-01-01')).toThrow();
   });
-  it('keeps the contract outside ordinary migration deploy and preserves all six historical SQL checksums', () => {
+  it('keeps the guarded contract in the main history and preserves all six historical SQL checksums', () => {
     const folders = readdirSync('prisma/migrations').filter((name) => /^2026120[45]/.test(name));
     expect(folders).toHaveLength(6);
-    expect(readdirSync('prisma/migrations')).not.toContain('20261206002000_identity_contract');
+    expect(readdirSync('prisma/migrations')).toContain('20261206002000_identity_contract');
     for (const name of folders) {
       const path = `code/api/prisma/migrations/${name}/migration.sql`;
       const previous = execFileSync('git', ['show', `f07a364:${path}`]);
       const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
       expect(hash(readFileSync(`prisma/migrations/${name}/migration.sql`))).toBe(hash(previous));
     }
+  });
+  it.each([
+    [
+      '20261206002000_identity_contract',
+      'e65537965a05fa41d82c305b6d7b24b4b6da6ad2eae1249d9957085c438f44c1',
+    ],
+    [
+      '20261207000000_multi_role_expand',
+      '65caf514073119334551ada16338d867d35c3ad10150a5d8bfd505fbf3fd108d',
+    ],
+    [
+      '20261207001000_multi_role_backfill',
+      'a57b51670670a14d35aa8beec69a3ae0d2f888dc335fc5397beef3def0ad6ced',
+    ],
+    [
+      '20261207002000_multi_role_contract',
+      'b0f1593803f462e44748338f5d41c2136e39102f7b52cc8e374e0865c4d1e641',
+    ],
+  ])('preserves the exact bytes of relocated migration %s', (name, checksum) => {
+    expect(
+      createHash('sha256')
+        .update(readFileSync(`prisma/migrations/${name}/migration.sql`))
+        .digest('hex'),
+    ).toBe(checksum);
   });
 });

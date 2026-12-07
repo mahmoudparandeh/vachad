@@ -6,6 +6,7 @@ import { Pagination } from '../../../core/model/pagination';
 import { AccessControlService } from '../../../core/service/access-control.service';
 import { SessionService } from '../../../core/service/session.service';
 import { RoleDto, RoleFormValue } from '../model/role.model';
+import { RoleStatus } from '../model/role.enum';
 import { clearOnSessionChange } from '../../../core/util/session-scope';
 
 @Service()
@@ -19,7 +20,7 @@ export class RoleService {
   private view(role: RoleResponseDto | RoleDetailResponseDto): RoleDto {
     return {
       ...role, description: typeof role.description === 'string' ? role.description : '',
-      status: undefined, frontendLoginAllowed: undefined, adminPanelLoginAllowed: undefined,
+      status: role.status ? RoleStatus.Active : RoleStatus.Deactive, frontendLoginAllowed: undefined, adminPanelLoginAllowed: undefined,
       permissions: 'permissions' in role ? role.permissions.map(permission => ({ id: permission.id, name: permission.slug, description: typeof permission.description === 'string' ? permission.description : permission.name })) : [],
     };
   }
@@ -47,7 +48,7 @@ export class RoleService {
     if (body.permissions.length && !this.session.hasPermission('permissions.assign')) return throwError(() => new Error('مجوز تخصیص دسترسی ندارید.'));
     const slug = body.slug;
     const pending = this.pendingCreates.get(slug);
-    const created = pending ? of(pending) : this.api.create({ name: body.name, slug, description: body.description || undefined }).pipe(map(role => this.view(role)));
+    const created = pending ? of(pending) : this.api.create({ name: body.name, slug, description: body.description || undefined, status: body.status === RoleStatus.Active }).pipe(map(role => this.view(role)));
     return created.pipe(
       tap(role => this.pendingCreates.set(slug, role)),
       switchMap(role => this.assign(role, body.permissions)),
@@ -55,13 +56,14 @@ export class RoleService {
     );
   }
 
-  update(id: string | number, body: RoleFormValue) {
+  update(id: string | number, body: Omit<RoleFormValue, 'status'> & { status?: RoleStatus }) {
     if (typeof id !== 'string') return throwError(() => new Error('شناسهٔ نقش باید UUID باشد.'));
     return this.get(id).pipe(switchMap(original => {
       const changes: UpdateRoleDto = {};
       if (body.name !== original.name) changes.name = body.name;
       if (!original.isSystem && body.slug !== undefined && body.slug !== original.slug) changes.slug = body.slug;
       if (body.description !== undefined && body.description !== original.description) changes.description = body.description;
+      if (body.status !== undefined && body.status !== original.status) changes.status = body.status === RoleStatus.Active;
       const updated = Object.keys(changes).length ? this.api.update(id, changes).pipe(map(role => ({ ...this.view(role), permissions: original.permissions }))) : of(original);
       return updated.pipe(switchMap(role => this.assign(role, body.permissions)));
     }));

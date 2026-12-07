@@ -22,12 +22,12 @@ identify همیشه CONTINUE با PASSWORD/OTP می‌دهد. request OTP برا
 
 ## مراحل و gate
 
-1. شش migration تاریخی و checksum آن‌ها دست‌نخورده‌اند. ordinary `prisma/migrations` فقط expand و backfill جدید را دارد.
+1. شش migration تاریخی و checksum آن‌ها دست‌نخورده‌اند. همهٔ مراحل هویت و چندنقشی اکنون در `prisma/migrations` هستند؛ فایل‌های منتقل‌شده حتی در comment و پایان خط تغییر نکرده‌اند.
 2. expand چهار ستون هویتی قبلی User را نگه می‌دارد، چهار جدول جدید و nullable/XOR/indexهای auth را می‌سازد؛ دادهٔ قدیمی را تغییر نمی‌دهد.
 3. preflight فقط خواندنی، نام/کد ملی/تلفن canonical و checksum و duplicate را بررسی می‌کند. گزارش فقط ID و reason است؛ هیچ PII یا hash رمز گزارش نمی‌شود. هویت متعارض merge، overwrite یا restore نمی‌شود.
 4. backfill برای هر User یک Person با UUID تازه می‌سازد و هر سه timestamp، از جمله deletedAt را دقیق کپی می‌کند. اتصال با SQL خام انجام می‌شود تا users.updated_at حتی در میکروثانیه عوض نشود. هیچ WebsiteUser یا personnel/dependent ساخته نمی‌شود.
 5. runner پیش و پس از backfill از همهٔ ستون‌های قدیمی User و تمام جداول auth/RBAC/File/reference/company/نمایندگی با canonical JSON در PostgreSQL و SHA-256 snapshot می‌گیرد؛ JavaScript تاریخ‌ها را برای hash به Date تبدیل نمی‌کند. ساختار جداول دست‌نخورده نیز مقایسه می‌شود. gate اختلاف را با ID گزارش می‌کند و ستون‌ها باقی می‌مانند.
-6. contract در `prisma/controlled-migrations/20261206002000_identity_contract` است. runner فقط پس از gate آن را در پوشهٔ موقت stage می‌کند. SQL علاوه بر کنترل کپی، session setting `vachad.identity_contract_gate=preservation-verified` می‌خواهد. deploy عادی نمی‌تواند تصادفاً چهار ستون را حذف کند. setting جایگزین gate خارجی نیست.
+6. contract در `prisma/migrations/20261206002000_identity_contract` است. runner فقط پس از gate نسخهٔ pending آن را در پوشهٔ موقت stage می‌کند. SQL علاوه بر کنترل کپی، session setting `vachad.identity_contract_gate=preservation-verified` می‌خواهد. فرمان npm deploy از runner امن استفاده می‌کند؛ اجرای مستقیم Prisma روی دیتابیس تازه در gate متوقف می‌شود و نباید کورکورانه retry یا resolve شود. setting جایگزین gate خارجی نیست.
 7. contract فقط first_name/last_name/national_code/phone را از User حذف می‌کند. gate پس از contract دوباره اجرا و evidence با phase=contract-verified ذخیره می‌شود. evidence شامل شمارش و hash و ID است، نه مقادیر هویتی یا token.
 
 ## دستورات ایزوله
@@ -37,6 +37,7 @@ identify همیشه CONTINUE با PASSWORD/OTP می‌دهد. request OTP برا
 ```sh
 npm run identity:deploy -- --target isolated --env .env.test
 npm run identity:deploy -- --target isolated --env .env.test --execute --evidence storage/test/identity-cutover.json
+npm run prisma:migrate:deploy -- --target isolated --env .env.test --execute --code-and-tests-verified --evidence storage/test/full-schema
 npm run typecheck
 npm test -- --runInBand
 npm run test:e2e
@@ -44,6 +45,8 @@ npm run test:runtime
 ```
 
 بدون `--execute` فقط preflight خواندنی است. runner تست cutoff را یک بار ثبت و در resume از همان evidence استفاده می‌کند. cutoff توسعه هرگز از مقدار تست کپی نشود. evidence را حذف یا برای رفع خطا بازنویسی نکنید. اگر Prisma migration نیمه‌تمام گزارش کرد، ابتدا state/journal را بررسی کنید؛ retry یا resolve کور ممنوع است.
+
+فرمان `identity:deploy` فقط فاز هویت را مدیریت می‌کند. ورودی کامل `prisma:migrate:deploy` ابتدا هویت، سپس چندنقشی و در پایان status نقش را اعمال می‌کند. checksum تاریخچه پیش از اجرا بررسی می‌شود؛ contract ثبت‌شده دوباره اجرا نمی‌شود. روی توسعهٔ تأییدشدهٔ loopback:5432/vachad، پس از backup و توقف issuer، همان فرمان کامل با `--target development --env .env --issuer-stopped --local-postgres` اجرا می‌شود. cutoff ثابت `2026-12-05T19:02:08.167Z` و baseline اصلی باید حفظ شوند. فایل rollback ستون status دستور دستی عملیاتی است، نه مجوز حذف تاریخچه یا اجرای آن روی برنامهٔ فعال.
 
 ## روش cutover توسعه
 

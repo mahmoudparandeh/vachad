@@ -98,7 +98,7 @@ export class RoleContainer {
     if (!this.session.hasPermission(`roles.${permission}`)) return;
     if ($event.action === 'view' || $event.action === 'edit') {
       this.service.get($event.role.id).pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: role => { this.roleAction.set({ ...$event, role }); this.selectedRole.set({ ...role, status: RoleStatus.Active, frontendLoginAllowed: false, adminPanelLoginAllowed: false, permissions: role.permissions.map(permission => permission.id) }); if ($event.action === 'edit') this.newDrawerOpen.set(true); else this.infoDrawerOpen.set(true); },
+        next: role => { this.roleAction.set({ ...$event, role }); this.selectedRole.set({ ...role, status: role.status ?? RoleStatus.Active, frontendLoginAllowed: false, adminPanelLoginAllowed: false, permissions: role.permissions.map(permission => permission.id) }); if ($event.action === 'edit') this.newDrawerOpen.set(true); else this.infoDrawerOpen.set(true); },
         error: (error: unknown) => this.messageService.error(mapApiError(error).message),
       });
       return;

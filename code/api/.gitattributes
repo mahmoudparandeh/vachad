@@ -1,0 +1,3 @@
+# Applied Prisma SQL is immutable, including line endings on Windows.
+prisma/**/migration.sql -text
+docker/*.sh text eol=lf

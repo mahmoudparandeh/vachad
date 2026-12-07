@@ -65,6 +65,7 @@ async function seedRbac(prisma: Prisma.TransactionClient): Promise<Map<string, s
         slug: definition.slug,
         name: definition.name,
         description: definition.description,
+        status: true,
       },
       update: {
         name: definition.name,

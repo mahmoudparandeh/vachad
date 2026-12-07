@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { catchError, defer, finalize, firstValueFrom, from, map, Observable, of, shareReplay, Subject, switchMap, take, tap, throwError } from 'rxjs';
 import { ApiError, mapApiError } from '../api/api-error';
-import type { MeResponseDto, RoleSelectionResponseDto, TokenResponseDto, UserRoleSummaryDto } from '../api/generated-contracts';
+import type { AuthenticatedResponseDto, MeResponseDto, RoleSelectionResponseDto, TokenResponseDto, UserRoleSummaryDto } from '../api/generated-contracts';
 import { AuthService } from '../auth/auth.service';
 import { requiresRoleSelection } from '../auth/model/auth';
 import { AccessRequirement } from '../model/permission';
@@ -74,7 +74,7 @@ export class SessionService {
       const tokens = await firstValueFrom(this.auth.selectRole(selection.selectionToken, roleId));
       if (generation !== this.generation) return;
       issued = true;
-      await this.establish(tokens, generation, roleId);
+      await this.establish(tokens, generation, roleId, tokens);
     } catch (error) {
       if (generation === this.generation) {
         if (issued) this.reset();
@@ -99,14 +99,15 @@ export class SessionService {
       issued = true;
       this.currentUser.set(null);
       this.changed.next();
-      await this.establish(tokens, generation, roleId);
+      await this.establish(tokens, generation, roleId, tokens);
       await this.router.navigateByUrl('/');
     } catch (error) {
+      const safe = mapApiError(error);
       if (generation === this.generation) {
-        if (issued) { this.reset(); void this.router.navigateByUrl('/auth/login'); }
+        if (issued || safe.status === 401 || safe.code === 'NO_USABLE_ROLES') this.expire();
         else this.currentPhase.set('authenticated');
       }
-      throw mapApiError(error);
+      throw safe;
     }
   }
 
@@ -163,17 +164,18 @@ export class SessionService {
     return pending;
   }
 
-  private async establish(tokens: TokenResponseDto, generation: number, expectedRoleId?: string): Promise<void> {
+  private async establish(tokens: TokenResponseDto, generation: number, expectedRoleId?: string, selected?: AuthenticatedResponseDto): Promise<void> {
     if (generation !== this.generation) return;
     this.credentials.set(tokens);
     const user = await firstValueFrom(this.auth.me());
     if (generation !== this.generation) return;
-    if (user.accountType !== 'ADMIN' || (expectedRoleId && user.activeRole.id !== expectedRoleId)) {
+    if (user.accountType !== 'ADMIN' || (expectedRoleId && user.activeRole.id !== expectedRoleId)
+      || (selected && (selected.activeRole.id !== user.activeRole.id || selected.user.id !== user.id))) {
       throw new ApiError('نشست معتبر پنل مدیریت دریافت نشد.', 401, 'INVALID_ACCOUNT_CONTEXT');
     }
     clearTimeout(this.selectionTimer);
     this.pendingSelection.set(null);
-    this.currentUser.set(user);
+    this.currentUser.set(selected ? { ...user, permissions: [...selected.permissions] } : user);
     this.currentPhase.set('authenticated');
   }
 

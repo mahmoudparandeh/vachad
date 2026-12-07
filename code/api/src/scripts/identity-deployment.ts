@@ -1,20 +1,13 @@
 /** Controlled, preservation-gated migration. Merely importing this module never deploys. */
 import { createHash } from 'node:crypto';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Client } from 'pg';
 import { config } from 'dotenv';
 import { assessLegacyIdentities, type LegacyIdentity } from './identity-validation';
+import { stageMigrationHistory, verifiedMigrationHistory } from './migration-history';
 
 export const CONTRACT_MIGRATION = '20261206002000_identity_contract';
 export const PRESERVED_TABLES = [
@@ -255,20 +248,19 @@ async function readOnly<T>(connectionString: string, work: (client: Client) => P
     await client.end();
   }
 }
-function deployPrisma(connectionString: string, includeContract: boolean) {
+function deployPrisma(connectionString: string, includeContract: boolean, applied: string[]) {
   const root = resolve('.');
   const tempRoot = join(tmpdir(), 'opencode');
   mkdirSync(tempRoot, { recursive: true });
   const stage = mkdtempSync(join(tempRoot, 'identity-stage-'));
   try {
     const migrations = join(stage, 'migrations');
-    cpSync(resolve('prisma/migrations'), migrations, { recursive: true });
-    if (includeContract)
-      cpSync(
-        resolve('prisma/controlled-migrations', CONTRACT_MIGRATION),
-        join(migrations, CONTRACT_MIGRATION),
-        { recursive: true },
-      );
+    stageMigrationHistory(
+      migrations,
+      '20261206020000_personnel_companions',
+      applied,
+      includeContract ? [] : [CONTRACT_MIGRATION],
+    );
     const configPath = join(stage, 'prisma.config.ts');
     writeFileSync(
       configPath,
@@ -325,8 +317,16 @@ export async function deployIdentity(
     throw new Error('Cutover timestamp is immutable; existing evidence differs');
   const initial = await readOnly(connectionString, async (client) => {
     await preflightIdentities(client);
-    return { phase: await identityPhase(client), snapshot: await snapshotIdentity(client) };
+    return {
+      phase: await identityPhase(client),
+      snapshot: await snapshotIdentity(client),
+      applied: await verifiedMigrationHistory(client),
+    };
   });
+  if (initial.phase === 'contracted' && !initial.applied.includes(CONTRACT_MIGRATION))
+    throw new Error(
+      'Contracted schema lacks the registered identity contract; inspect history privately',
+    );
   const identity = await readOnly(
     connectionString,
     async (client) =>
@@ -357,7 +357,7 @@ export async function deployIdentity(
   };
   save();
   if (initial.phase !== 'contracted') {
-    deployPrisma(connectionString, false);
+    deployPrisma(connectionString, false, initial.applied);
     evidence.after = await readOnly(connectionString, async (client) => {
       await preflightIdentities(client);
       await verifyBackfill(client);
@@ -368,8 +368,8 @@ export async function deployIdentity(
     evidence.verifiedAt = new Date().toISOString();
     save();
   }
-  // No contract SQL exists in the staging directory until the external gate above passes.
-  deployPrisma(connectionString, true);
+  // Pending contract SQL is staged only after the external gate above passes.
+  if (initial.phase !== 'contracted') deployPrisma(connectionString, true, initial.applied);
   evidence.after = await readOnly(connectionString, async (client) => {
     if ((await identityPhase(client)) !== 'contracted')
       throw new Error('Contract did not complete');

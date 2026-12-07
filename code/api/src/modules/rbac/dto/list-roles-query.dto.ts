@@ -1,12 +1,19 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Length } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
+import { explicitBoolean } from '@modules/reference-data/reference.utils';
 
 import { PaginationQueryDto } from '@common/dto/pagination-query.dto';
 
 const ROLE_SORT_FIELDS = ['name', 'slug', 'createdAt', 'updatedAt'] as const;
 
 export class ListRolesQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ type: Boolean, description: 'فیلتر وضعیت نقش؛ فقط true یا false' })
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @Transform(({ value }: { value: unknown }) => explicitBoolean(value))
+  @IsBoolean()
+  status?: boolean;
+
   @ApiPropertyOptional({ description: 'جستجو در نام و نامک نقش' })
   @IsOptional()
   @IsString()

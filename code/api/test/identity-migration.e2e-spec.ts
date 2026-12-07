@@ -65,7 +65,7 @@ describe('controlled identity migrations on disposable databases', () => {
       ).rejects.toThrow('ROW_PRESERVATION_MISMATCH');
       expect(await identityPhase(fixture.client)).toBe('expanded');
       await verifyBackfill(fixture.client);
-      await expect(fixture.client.query(migrationSql(CONTRACT_MIGRATION, true))).rejects.toThrow(
+      await expect(fixture.client.query(migrationSql(CONTRACT_MIGRATION))).rejects.toThrow(
         'controlled preservation gate',
       );
       await fixture.client.query('ROLLBACK');

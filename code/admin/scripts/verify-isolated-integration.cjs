@@ -79,7 +79,7 @@ async function main() {
   await page.goto((process.env.BASE_URL || 'http://localhost:4410') + '/auth/login');
   await page.getByLabel('کد ملی', { exact: true }).fill(nationalCode); await page.getByRole('button', { name: 'ادامه', exact: true }).click();
   await page.getByLabel('رمز عبور', { exact: true }).fill(password); await page.getByRole('button', { name: 'ورود با رمز عبور', exact: true }).click();
-  await page.getByRole('radio', { name: prefix, exact: true }).check(); await page.getByRole('button', { name: 'تأیید نقش و ورود' }).click();
+  await page.getByLabel('نقش فعال', { exact: true }).click(); await page.getByText(prefix, { exact: true }).last().click(); await page.getByRole('button', { name: 'تأیید نقش و ورود' }).click();
   await page.getByRole('heading', { name: 'داشبورد', exact: true }).waitFor();
   await page.evaluate(() => { history.pushState(null, '', '/user'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await page.getByRole('tab', { name: 'کاربران پنل مدیریت', exact: true }).waitFor();

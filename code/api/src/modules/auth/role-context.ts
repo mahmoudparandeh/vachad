@@ -17,7 +17,7 @@ export function noUsableRoles() {
 }
 export async function assignedRoles(tx: AuthTransaction, userId: string) {
   const rows = await tx.userRole.findMany({
-    where: { userId, deletedAt: null, role: { deletedAt: null } },
+    where: { userId, deletedAt: null, role: { deletedAt: null, status: true } },
     select: { role: { select: { id: true, name: true, slug: true } } },
     orderBy: { roleId: 'asc' },
   });
@@ -25,7 +25,7 @@ export async function assignedRoles(tx: AuthTransaction, userId: string) {
 }
 export async function assignedRole(tx: AuthTransaction, userId: string, roleId: string) {
   return tx.userRole.findFirst({
-    where: { userId, roleId, deletedAt: null, role: { deletedAt: null } },
+    where: { userId, roleId, deletedAt: null, role: { deletedAt: null, status: true } },
     select: { role: { select: { id: true, name: true, slug: true } } },
   });
 }

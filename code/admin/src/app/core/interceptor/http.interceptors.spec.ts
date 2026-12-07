@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
-import { buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
+import { buildAuthenticated, buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
 import { AuthService } from '../auth/auth.service';
 import { SessionService } from '../service/session.service';
 import { globalInterceptor } from './http.interceptors';
@@ -30,7 +30,7 @@ describe('admin HTTP boundaries', () => {
     const pending = session.selectRole(buildRole().id);
     const selection = backend.expectOne(`${base}/auth/select-role`);
     expect(selection.request.headers.has('Authorization')).toBe(false);
-    selection.flush({ success: true, message: '', data: { ...buildTokens(), authenticated: true, activeRole: buildRole(), user: {} } });
+    selection.flush({ success: true, message: '', data: buildAuthenticated() });
     await Promise.resolve();
     const me = backend.expectOne(`${base}/auth/me`);
     expect(me.request.headers.get('Authorization')).toBe('Bearer test-access');
@@ -90,5 +90,16 @@ describe('admin HTTP boundaries', () => {
     const logout = backend.expectOne(`${base}/auth/logout`);
     expect(logout.request.headers.get('Authorization')).toBe('Bearer test-access');
     logout.flush({ success: true, message: '', data: null });
+  });
+
+  it('clears disabled-role authority on a flat denial without attempting refresh', async () => {
+    await authenticate();
+    const error = vi.fn();
+    client.get(`${base}/auth/available-roles`).subscribe({ error });
+    backend.expectOne(`${base}/auth/available-roles`).flush({ success: false, code: 'ROLE_SELECTION_REQUIRED', message: 'raw internal detail', errors: [] }, { status: 401, statusText: 'Unauthorized' });
+    backend.expectNone(`${base}/auth/refresh`);
+    expect(session.getToken()).toBeNull();
+    expect(session.hasPermission('personnel.read')).toBe(false);
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ code: 'ROLE_SELECTION_REQUIRED' }));
   });
 });

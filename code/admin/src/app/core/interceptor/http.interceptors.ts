@@ -21,6 +21,11 @@ export const globalInterceptor: HttpInterceptorFn = (request, next) => {
     setHeaders: { version: environment.appVersion, ...(protectedRequest && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
   });
   const response = next(authenticated(token)).pipe(catchError((error: unknown) => {
+    const safe = mapApiError(error);
+    if (protectedRequest && (safe.code === 'ROLE_SELECTION_REQUIRED' || safe.code === 'NO_USABLE_ROLES')) {
+      session.expire();
+      return throwError(() => safe);
+    }
     const recoverable = !authEndpoint || /\/(?:available-roles|switch-role)$/.test(path);
     if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !protectedRequest || !recoverable || !token) {
       return throwError(() => error);

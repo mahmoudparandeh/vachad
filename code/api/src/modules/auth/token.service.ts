@@ -17,6 +17,7 @@ import {
   type AccountType,
 } from './account-context';
 import { legacyTokenAllowed, legacyCutoff } from './legacy-compatibility';
+import { resolveRolePermissions } from '@modules/rbac/permission-resolver.service';
 
 export interface TokenPair {
   accessToken: string;
@@ -261,6 +262,7 @@ export class TokenService {
         ...this.toResponse(next),
         authenticated: true,
         activeRole,
+        permissions: await resolveRolePermissions(tx, roleId),
         user: {
           id: account.id,
           personId: account.personId,

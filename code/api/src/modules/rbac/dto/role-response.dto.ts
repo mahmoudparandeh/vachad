@@ -14,6 +14,9 @@ export class RoleResponseDto {
   @ApiProperty({ example: 'admin' })
   slug!: string;
 
+  @ApiProperty({ example: true, description: 'فعال یا غیرفعال بودن نقش برای ورود و دسترسی' })
+  status!: boolean;
+
   @ApiPropertyOptional({ example: 'مدیریت کاربران و فایل‌ها', nullable: true })
   description!: string | null;
 

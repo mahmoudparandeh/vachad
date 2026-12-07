@@ -9,6 +9,7 @@ import { loadTestEnvironment } from './test-environment';
 
 jest.mock('../src/scripts/identity-deployment', () => ({ deployIdentity: jest.fn() }));
 jest.mock('../src/scripts/multi-role-deployment', () => ({ deployRoles: jest.fn() }));
+jest.mock('../src/scripts/role-status-deployment', () => ({ deployRoleStatus: jest.fn() }));
 jest.mock('node:fs', () => ({
   ...jest.requireActual<typeof FileSystem>('node:fs'),
   existsSync: jest.fn().mockReturnValue(false),

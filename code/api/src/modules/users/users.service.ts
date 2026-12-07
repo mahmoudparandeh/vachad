@@ -489,7 +489,7 @@ export class UsersService {
       where: {
         userId,
         deletedAt: null,
-        role: { slug: SUPER_ADMIN_ROLE_SLUG, deletedAt: null },
+        role: { slug: SUPER_ADMIN_ROLE_SLUG, deletedAt: null, status: true },
         user: { deletedAt: null, status: UserStatus.ACTIVE, person: { deletedAt: null } },
       },
       select: { roleId: true },
@@ -505,7 +505,7 @@ export class UsersService {
         roleId: current.roleId,
         userId: { not: userId },
         deletedAt: null,
-        role: { deletedAt: null },
+        role: { deletedAt: null, status: true },
         user: { status: UserStatus.ACTIVE, deletedAt: null, person: { deletedAt: null } },
       },
     });

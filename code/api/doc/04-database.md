@@ -17,7 +17,7 @@
 npx prisma validate
 npm run prisma:generate
 npx prisma migrate status
-npm run prisma:migrate:deploy
+npm run prisma:migrate:deploy -- --target development --env .env --execute --issuer-stopped --local-postgres --code-and-tests-verified --evidence storage/schema-deploy
 npm run prisma:seed
 ```
 
@@ -25,7 +25,7 @@ npm run prisma:seed
 
 ## انتقال هویت Person
 
-schema اکنون۱۹ مدل دارد. شش migration تاریخی و checksum آن‌ها حفظ شده‌اند. دو مرحلهٔ expand/backfill در مسیر معمول و contract در controlled-migrations خارج از آن است. runner از همهٔ داده‌های قبلی snapshot دقیق می‌گیرد و فقط پس از gate اجازهٔ حذف چهار ستون User را می‌دهد. اجرای عادی deploy به‌تنهایی این انتقال را کامل نمی‌کند. [روش انتقال، cutoff ثابت و rollback](20-identity-migration.md).
+تمام migrationهای هویت و چندنقشی اکنون با همان نام و بایت و checksum در `prisma/migrations` قرار دارند. انتقال فایل‌ها تاریخچهٔ دیتابیس را بازنویسی نمی‌کند. runner همچنان از داده‌های قبلی snapshot می‌گیرد و فقط پس از gate اجازهٔ contract می‌دهد. فرمان `npm run prisma:migrate:deploy` ورودی امن همهٔ مراحل است و پارامترهای صریح می‌خواهد؛ اجرای مستقیم CLI روی دیتابیس جدید جایگزین gate نیست. migration افزایشی `20261207003000_role_status` ستون Boolean با پیش‌فرض true می‌افزاید. [روش انتقال، cutoff ثابت و rollback](20-identity-migration.md).
 
 ## seed
 

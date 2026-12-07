@@ -33,3 +33,5 @@ Personnel Companions: [22-personnel-companions.md](22-personnel-companions.md).
 Unified Person APIs: [23-unified-person-apis.md](23-unified-person-apis.md).
 
 نقش‌های متعدد و انتخاب اجباری نقش مدیر: [راهنمای قرارداد و مهاجرت](24-multi-role-authentication.md).
+
+وضعیت Boolean نقش، قرارداد permissions انتخاب نقش و انتقال امن migrationها به تاریخچهٔ اصلی: [راهنمای وضعیت نقش](25-role-status-migrations.md).

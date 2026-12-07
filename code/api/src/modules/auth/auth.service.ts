@@ -8,7 +8,10 @@ import { ChallengeService, roleSelectionHash } from './challenge.service';
 import { TokenService } from './token.service';
 import { PasswordService } from './password.service';
 import { FilesService } from '@modules/files/files.service';
-import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
+import {
+  PermissionResolver,
+  resolveRolePermissions,
+} from '@modules/rbac/permission-resolver.service';
 import type { AccountPrincipal } from '@common/interfaces/authenticated-user.interface';
 import { assignedRoles, lockAssignedRole } from './role-context';
 import { maskNationalCode, maskPhone } from '@common/utils/mask';
@@ -272,6 +275,7 @@ export class AuthService {
         ...this.tokens.toResponse(issued),
         authenticated: true,
         activeRole,
+        permissions: await resolveRolePermissions(tx, roleId),
         user: {
           id: account.id,
           personId: account.personId,

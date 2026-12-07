@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
+import { buildAuthenticated, buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
 import { environment } from '../../../environments/environment';
 import { SessionService } from './session.service';
 
@@ -34,7 +34,7 @@ describe('admin session role boundary', () => {
   async function authenticate() {
     session.setData(buildSelection());
     const pending = session.selectRole(buildRole().id);
-    http.expectOne(`${environment.apiUrl}/auth/select-role`).flush({ success: true, message: '', data: { ...buildTokens(), authenticated: true, user: {}, activeRole: buildRole() } });
+    http.expectOne(`${environment.apiUrl}/auth/select-role`).flush({ success: true, message: '', data: buildAuthenticated() });
     await Promise.resolve();
     http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe({ roles: [buildRole(), buildRole({ id: '01900000-0000-4000-8000-000000000005', slug: 'other-role', name: 'نقش دوم' })] }) });
     await pending;
@@ -56,7 +56,7 @@ describe('admin session role boundary', () => {
     await session.selectRole(buildRole().id);
     const requests = http.match(`${environment.apiUrl}/auth/select-role`);
     expect(requests).toHaveLength(1);
-    requests[0].flush({ success: true, message: '', data: { ...buildTokens(), authenticated: true, user: {}, activeRole: buildRole() } });
+    requests[0].flush({ success: true, message: '', data: buildAuthenticated() });
     await Promise.resolve();
     http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe() });
     await pending;
@@ -73,19 +73,44 @@ describe('admin session role boundary', () => {
     expect(session.hasPermission('personnel.read')).toBe(true);
   });
 
-  it('rotates both tokens and replaces old permissions from authoritative me after switching', async () => {
+  it('replaces old permissions with only the switch response grants after me hydration', async () => {
     await authenticate();
     const role = buildRole({ id: '01900000-0000-4000-8000-000000000005', slug: 'other-role', name: 'نقش دوم' });
     const pending = session.switchRole(role.id);
-    http.expectOne(`${environment.apiUrl}/auth/switch-role`).flush({ success: true, message: '', data: { ...buildTokens({ accessToken: 'second-access', refreshToken: 'second-refresh'.repeat(3) }), authenticated: true, user: {}, activeRole: role } });
+    http.expectOne(`${environment.apiUrl}/auth/switch-role`).flush({ success: true, message: '', data: buildAuthenticated({ accessToken: 'second-access', refreshToken: 'second-refresh'.repeat(3), activeRole: role, permissions: ['cities.read'] }) });
     await Promise.resolve();
     expect(session.hasPermission('personnel.read')).toBe(false);
-    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe({ activeRole: role, permissions: ['cities.read'] }) });
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe({ activeRole: role, permissions: ['users.delete'] }) });
     await pending;
     expect(session.getToken()).toBe('second-access');
     expect(session.hasRole('test-role')).toBe(false);
     expect(session.hasPermission('personnel.read')).toBe(false);
     expect(session.hasPermission('cities.read')).toBe(true);
+    expect(session.hasPermission('users.delete')).toBe(false);
+  });
+
+  it('installs the select-role response permissions without unioning me grants', async () => {
+    session.setData(buildSelection());
+    const pending = session.selectRole(buildRole().id);
+    http.expectOne(`${environment.apiUrl}/auth/select-role`).flush({ success: true, message: '', data: buildAuthenticated({ permissions: [] }) });
+    await Promise.resolve();
+    expect(session.isLoggedIn()).toBe(false);
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe() });
+    await pending;
+    expect(session.isLoggedIn()).toBe(true);
+    expect(session.permissionsSignal()).toEqual([]);
+    expect(session.hasPermission('personnel.read')).toBe(false);
+  });
+
+  it.each([[401, 'ROLE_SELECTION_REQUIRED'], [403, 'NO_USABLE_ROLES']] as const)('clears stale authority on switch denial %s %s', async (status, code) => {
+    await authenticate();
+    const pending = session.switchRole('01900000-0000-4000-8000-000000000005');
+    const failure = expect(pending).rejects.toMatchObject({ code });
+    http.expectOne(`${environment.apiUrl}/auth/switch-role`).flush({ success: false, code, message: 'raw internal detail', errors: [] }, { status, statusText: 'Denied' });
+    await failure;
+    expect(session.isLoggedIn()).toBe(false);
+    expect(session.getToken()).toBeNull();
+    expect(session.permissionsSignal()).toEqual([]);
   });
 
   it('returns to restricted selection on refresh recovery and purges the old role', async () => {

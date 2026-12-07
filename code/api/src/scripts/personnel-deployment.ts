@@ -1,9 +1,10 @@
 /** Deploy only the ordinary additive personnel migration after the completed identity cutover. */
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Client } from 'pg';
+import { stageMigrationHistory } from './migration-history';
 
 export const PERSONNEL_MIGRATION = '20261206010000_personnel_management';
 export const COMPANION_MIGRATION = '20261206020000_personnel_companions';
@@ -25,13 +26,13 @@ export async function deployPersonnel(
   const client = new Client({ connectionString });
   await client.connect();
   let pending: boolean;
+  const applied = new Set<string>();
   const root = resolve('.');
   const history = new Map(
     readdirSync('prisma/migrations', { withFileTypes: true })
       .filter((item) => item.isDirectory())
       .map((item) => [item.name, resolve('prisma/migrations', item.name, 'migration.sql')]),
   );
-  history.set(CONTRACT, resolve('prisma/controlled-migrations', CONTRACT, 'migration.sql'));
   try {
     const identity = await client.query<{ database: string; schema: string }>(
       'SELECT current_database() AS database, current_schema() AS schema',
@@ -47,7 +48,6 @@ export async function deployPersonnel(
       finished_at: Date | null;
       rolled_back_at: Date | null;
     }>('SELECT migration_name,checksum,finished_at,rolled_back_at FROM _prisma_migrations');
-    const applied = new Set<string>();
     for (const row of journal.rows) {
       const file = history.get(row.migration_name);
       if (
@@ -63,7 +63,7 @@ export async function deployPersonnel(
       throw new Error(
         'Identity contract must already be registered; personnel deployment never reruns the cutover',
       );
-    const unapplied = [...history.keys()].filter((name) => !applied.has(name));
+    const unapplied = [...history.keys()].filter((name) => name <= migration && !applied.has(name));
     if (unapplied.length && (unapplied.length !== 1 || unapplied[0] !== migration))
       throw new Error('Unexpected pending migration; no changes applied');
     pending = unapplied.length === 1;
@@ -73,11 +73,7 @@ export async function deployPersonnel(
   if (!pending) return { applied: false };
   const stage = mkdtempSync(join(process.env.LOCALAPPDATA!, 'Temp/opencode/personnel-stage-'));
   try {
-    cpSync(resolve('prisma/migrations'), join(stage, 'migrations'), { recursive: true });
-    // Include the byte-identical registered contract for history parity, without its gate.
-    cpSync(resolve('prisma/controlled-migrations', CONTRACT), join(stage, 'migrations', CONTRACT), {
-      recursive: true,
-    });
+    stageMigrationHistory(join(stage, 'migrations'), migration, [...applied]);
     const config = join(stage, 'prisma.config.ts');
     writeFileSync(
       config,

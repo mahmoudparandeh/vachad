@@ -13,12 +13,12 @@ cp .env.example .env
 npx prisma validate
 npm run prisma:generate
 npx prisma migrate status
-npm run prisma:migrate:deploy
+npm run prisma:migrate:deploy -- --target development --env .env --execute --issuer-stopped --local-postgres --code-and-tests-verified --evidence storage/schema-first-deploy
 npm run prisma:seed
 npm run start:dev
 ```
 
-برای دیتابیس موجود ابتدا وضعیت migration و پشتیبان را بررسی کنید. `migrate deploy` فقط migrationهای معوق را اجرا می‌کند؛ از reset و `db push` برای این پروژه استفاده نکنید. تاریخچهٔ قدیمی در [پایگاه داده](04-database.md) توضیح داده شده است.
+فرمان بالا برای PostgreSQL محلی تأییدشده روی ۵۴۳۲ است و فرض می‌کند backup گرفته شده و issuer واقعاً متوقف است. پیش از اجرا [روش gate و انتقال](25-role-status-migrations.md) را بخوانید. برای دیتابیس موجود ابتدا وضعیت و checksum تاریخچه و پشتیبان را بررسی کنید؛ contract ثبت‌شده دوباره اجرا نمی‌شود. از reset و `db push` استفاده نکنید.
 
 ساخت مدیر اولیه اختیاری است: `ADMIN_NATIONAL_CODE` دارای checksum معتبر، `ADMIN_PHONE` معتبر و `ADMIN_PASSWORD` خصوصی تنظیم شوند. نام و نام خانوادگی با `ADMIN_FIRST_NAME` و `ADMIN_LAST_NAME` قابل تنظیم‌اند. seed رمز حساب موجود را جایگزین نمی‌کند و کاربر موجود را ارتقا یا بازیابی نمی‌کند.
 

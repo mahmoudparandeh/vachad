@@ -13,7 +13,7 @@ docker compose ps
 
 این فرمان‌ها نیازمند `.env` تولیدی معتبرند: دو کلید قوی متفاوت، `OTP_PROVIDER=sms`، کد ثابت خالی، CORS محدود و hash rounds حداقل ۱۲. `.env.example` توسعه مستقیماً تنظیمات تولید نیست.
 
-entrypoint ابتدا `prisma migrate deploy` و سپس `exec` برنامه را اجرا می‌کند. برای seed اختیاری پس از سلامت:
+entrypoint ابتدا تاریخچه و checksum و ثبت contractهای کنترل‌شده را بررسی و سپس migration افزایشی بازبینی‌شده و `exec` برنامه را اجرا می‌کند. دیتابیس تازه یا cutover ناقص باید ابتدا با [runner امن](25-role-status-migrations.md) آماده شود؛ entrypoint در این حالت پیش از نوشتن journal متوقف می‌شود. برای seed اختیاری پس از سلامت:
 
 ```sh
 docker compose exec -T backend npm run prisma:seed:prod

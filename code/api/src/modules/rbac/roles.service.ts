@@ -1,13 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 
 import { ERROR_CODES } from '@common/constants/error-codes';
 import { MESSAGES } from '@common/constants/messages.fa';
-import { SYSTEM_ROLE_SLUGS } from '@common/constants/rbac.constants';
+import { SUPER_ADMIN_ROLE_SLUG, SYSTEM_ROLE_SLUGS } from '@common/constants/rbac.constants';
 import { buildPaginationMeta, normalizePagination } from '@common/utils/pagination';
 import type {
   PermissionWhereInput,
@@ -52,6 +53,7 @@ export class RolesService {
       data: {
         name: dto.name,
         slug: dto.slug,
+        status: dto.status ?? true,
         ...(dto.description !== undefined ? { description: dto.description } : {}),
       },
     });
@@ -62,6 +64,7 @@ export class RolesService {
   async findAll(query: ListRolesQueryDto): Promise<RoleListResponseDto> {
     const pagination = normalizePagination(query);
     const where: RoleWhereInput = {};
+    if (query.status !== undefined) where.status = query.status;
     if (query.search) {
       where.OR = [
         { name: { contains: query.search, mode: 'insensitive' } },
@@ -94,6 +97,7 @@ export class RolesService {
         id: true,
         name: true,
         slug: true,
+        status: true,
         description: true,
         createdAt: true,
         updatedAt: true,
@@ -156,14 +160,40 @@ export class RolesService {
       }
     }
 
-    await this.prisma.client.role.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
-        ...(dto.description !== undefined ? { description: dto.description } : {}),
-      },
-    });
+    const data = {
+      ...(dto.name !== undefined ? { name: dto.name } : {}),
+      ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
+      ...(dto.description !== undefined ? { description: dto.description } : {}),
+      ...(dto.status !== undefined ? { status: dto.status } : {}),
+    };
+    if (dto.status !== undefined) {
+      await this.prisma.base.$transaction(async (tx) => {
+        // Same role lock as selection/assignment; no account/session data is rewritten.
+        await tx.$queryRaw`SELECT id FROM roles WHERE id=${id}::uuid FOR UPDATE`;
+        const current = await tx.role.findUnique({
+          where: { id, deletedAt: null },
+          select: { slug: true, status: true },
+        });
+        if (!current) throw this.roleNotFound();
+        if (dto.status === false && current.status && current.slug === SUPER_ADMIN_ROLE_SLUG) {
+          await tx.$queryRaw`SELECT pg_advisory_xact_lock(724631207)::text`;
+          const activeAdmins = await tx.userRole.count({
+            where: {
+              roleId: id,
+              deletedAt: null,
+              user: { status: 'ACTIVE', deletedAt: null, person: { deletedAt: null } },
+            },
+          });
+          // Disabling this unique system role would disable every active superadmin.
+          if (activeAdmins)
+            throw new ForbiddenException({
+              code: 'LAST_ACTIVE_SUPER_ADMIN',
+              message: 'غیرفعال‌کردن نقش آخرین مدیر کل فعال مجاز نیست.',
+            });
+        }
+        await tx.role.update({ where: { id, deletedAt: null }, data });
+      });
+    } else await this.prisma.client.role.update({ where: { id }, data });
 
     return this.findOne(id);
   }

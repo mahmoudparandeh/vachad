@@ -10,24 +10,24 @@
 
 ## migration و seed
 
-برای نسخهٔ Person، ابتدا [runbook انتقال کنترل‌شده](20-identity-migration.md) اجرا شود. ordinary deploy فقط expand/backfill دارد و contract را stage نمی‌کند. شروع binary نهایی پیش از contract-verified ممنوع است. issuer قدیمی باید متوقف و cutoff UTC ثابت در evidence ثبت شود. این فاز توسعه یا پردازهٔ۵۵۵۵ را تغییر نداده است.
+برای نسخهٔ Person و چندنقشی، ابتدا [runbook انتقال کنترل‌شده](20-identity-migration.md) و [وضعیت نقش و تاریخچهٔ اصلی](25-role-status-migrations.md) اجرا شود. همهٔ SQLها اکنون در مسیر اصلی‌اند ولی contract pending فقط پس از gate وارد staging اجرایی می‌شود. شروع binary نهایی پیش از contract-verified ممنوع است. issuer قدیمی باید متوقف و cutoff UTC ثابت در evidence ثبت شود.
 
 ```sh
 npx prisma migrate status
-npm run prisma:migrate:deploy
+npm run prisma:migrate:deploy -- --target development --env .env --execute --issuer-stopped --local-postgres --code-and-tests-verified --evidence storage/schema-deploy
 npm run prisma:generate
 npm run build
 npm run prisma:seed:prod
 npm run start:prod
 ```
 
-در image، entrypoint migration را پیش از شروع اعمال می‌کند؛ در چند replica آن را به job منفرد انتشار تبدیل کنید. seed خودکار با شروع برنامه اجرا نمی‌شود. برای مدیر اولیه `ADMIN_*` صریح و خصوصی تزریق کنید. پس از ساخت می‌توان متغیر رمز اولیه را از محیط اجرای عادی برداشت.
+فرمان بالا فقط برای هدف محلی تأییدشدهٔ ۵۴۳۲ و پس از backup و توقف واقعی issuer است؛ هدف ایزوله از `.env.test` و target=isolated استفاده می‌کند. در image، entrypoint ابتدا checksum تاریخچه و ثبت هر دو contract را بررسی می‌کند و فقط migration افزایشی بازبینی‌شدهٔ status را خودکار اعمال می‌کند؛ دیتابیس تازه یا cutover ناقص پیش از اجرای Prisma رد می‌شود و نیازمند runner کنترل‌شده است. در چند replica آن را به job منفرد انتشار تبدیل کنید. seed خودکار اجرا نمی‌شود و برای این تغییر لازم نیست.
 
 اجرای مستقیم `node dist/main.js` یا `npm run start:prod` خروجی build را watch نمی‌کند. پس از تغییر کد، تولید Prisma Client یا migration، پردازهٔ قبلی همچنان کد بارگذاری‌شدهٔ قدیمی را اجرا می‌کند؛ موفقیت تست یا build به معنی به‌روز شدن سرور باز روی پورت نیست. پیش از migration ناسازگار، نمونهٔ قبلی را با همان supervisor یا PID تأییدشده متوقف کنید؛ client و build متناظر را آماده و سپس پردازهٔ تازه را شروع کنید. کل پردازه‌های Node یا پایگاه داده را متوقف نکنید. پس از شروع، علاوه بر health، با نشست معتبر `GET /api/v1/fields`، `GET /api/v1/fields/all` و قرارداد زندهٔ `/swagger-json` را بررسی کنید. مجوزها اکنون فقط فیلتر `search` و آرایهٔ بدون صفحه‌بندی دارند؛ مشاهدهٔ `page/limit` در این عملیات نشانهٔ سرور قدیمی است. برای تغییر نام جدول‌ها migrationهای تاریخی را بازنویسی یا داده را reset نکنید.
 
 seed نقش/مجوزهای سیستمی را به تعریف کد همگام می‌کند؛ تغییرات دستی آن‌ها ممکن است برگردند. seed رمز مدیر موجود را تغییر نمی‌دهد، حساب دیگری را مدیر نمی‌کند و کاربر حذف‌شده را restore نمی‌کند. پیش از اجرا اثر سیاست دسترسی را مرور کنید. از seed برای تغییر رمز استفاده نکنید؛ جریان reset برای آن است.
 
-migrationهای شش‌گانهٔ اعمال‌شده تغییر نمی‌کنند. دو migration جدید expand/backfill افزوده شده و contract خارج از مسیر معمول فقط پس از gate مستقل stage می‌شود. بازگشت پیش و پس از contract محدودیت متفاوت دارد؛ runbook را پیش از اجرا بخوانید.
+migrationهای اعمال‌شده تغییر نمی‌کنند؛ انتقال چهار پوشه به مسیر اصلی نام یا checksum یا تاریخچه را تغییر نمی‌دهد. contractهای هویت و چندنقشی همچنان gate مستقل دارند. rollback وضعیت نقش فقط با برنامهٔ سازگار و issuer متوقف انجام می‌شود؛ راه ترجیحی forward fix است.
 
 ## کنترل پس از شروع
 
