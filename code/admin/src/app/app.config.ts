@@ -1,7 +1,7 @@
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors, withInterceptorsFromDi } from '@angular/common/http';
 import fa from '@angular/common/locales/fa';
-import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { IconDefinition } from '@ant-design/icons-angular';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
@@ -21,6 +21,7 @@ import { NzDrawerService } from 'ng-zorro-antd/drawer';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { routes } from './app.routes';
 import { globalInterceptor } from './core/interceptor/http.interceptors';
+import { SessionService } from './core/service/session.service';
 
 registerLocaleData(fa);
 
@@ -36,6 +37,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptorsFromDi(), withInterceptors([globalInterceptor])),
+    provideAppInitializer(() => inject(SessionService).initialize()),
     provideNzIcons(icons),
     provideNzI18n(fa_IR),
     provideNzDateFnsAdapter({ locale: faIR, firstDayOfWeek: 6 }),

@@ -4,9 +4,11 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { firstValueFrom } from 'rxjs';
 import { buildAuthenticated, buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
 import { environment } from '../../../environments/environment';
 import { SessionService } from './session.service';
+import { parseStoredSession, SESSION_STORAGE_KEY } from './session-storage';
 
 describe('admin session role boundary', () => {
   let session: SessionService;
@@ -47,7 +49,9 @@ describe('admin session role boundary', () => {
     expect(session.hasRole('other-role')).toBe(false);
     expect(session.hasPermission('personnel.read')).toBe(true);
     expect(session.hasPermission('users.delete')).toBe(false);
-    expect(localStorage.length).toBe(0);
+    expect(JSON.parse(localStorage.getItem('vachad.admin.session.v1') ?? 'null')).toMatchObject({
+      version: 1, credentials: buildTokens(), user: { id: buildMe().id, permissions: ['personnel.read'] },
+    });
   });
 
   it('prevents duplicate role submission while the first request is running', async () => {
@@ -77,16 +81,17 @@ describe('admin session role boundary', () => {
     await authenticate();
     const role = buildRole({ id: '01900000-0000-4000-8000-000000000005', slug: 'other-role', name: 'نقش دوم' });
     const pending = session.switchRole(role.id);
-    http.expectOne(`${environment.apiUrl}/auth/switch-role`).flush({ success: true, message: '', data: buildAuthenticated({ accessToken: 'second-access', refreshToken: 'second-refresh'.repeat(3), activeRole: role, permissions: ['cities.read'] }) });
+    http.expectOne(`${environment.apiUrl}/auth/switch-role`).flush({ success: true, message: '', data: buildAuthenticated({ activeRole: role, permissions: ['cities.read'] }) });
     await Promise.resolve();
     expect(session.hasPermission('personnel.read')).toBe(false);
-    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe({ activeRole: role, permissions: ['users.delete'] }) });
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({ success: true, message: '', data: buildMe({ activeRole: role, roles: [role], permissions: ['users.delete'] }) });
     await pending;
-    expect(session.getToken()).toBe('second-access');
+    expect(session.getToken()).toBe(buildTokens({}, role).accessToken);
     expect(session.hasRole('test-role')).toBe(false);
     expect(session.hasPermission('personnel.read')).toBe(false);
     expect(session.hasPermission('cities.read')).toBe(true);
     expect(session.hasPermission('users.delete')).toBe(false);
+    expect(parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))?.user.permissions).toEqual(['cities.read']);
   });
 
   it('installs the select-role response permissions without unioning me grants', async () => {
@@ -100,6 +105,7 @@ describe('admin session role boundary', () => {
     expect(session.isLoggedIn()).toBe(true);
     expect(session.permissionsSignal()).toEqual([]);
     expect(session.hasPermission('personnel.read')).toBe(false);
+    expect(parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))?.user.permissions).toEqual([]);
   });
 
   it.each([[401, 'ROLE_SELECTION_REQUIRED'], [403, 'NO_USABLE_ROLES']] as const)('clears stale authority on switch denial %s %s', async (status, code) => {
@@ -121,7 +127,9 @@ describe('admin session role boundary', () => {
     const result: Array<string | null> = [];
     first.subscribe((value) => result.push(value));
     second.subscribe((value) => result.push(value));
+    const settled = firstValueFrom(first);
     http.expectOne(`${environment.apiUrl}/auth/refresh`).flush({ success: true, message: '', data: buildSelection() });
+    await settled;
     expect(result).toEqual([null, null]);
     expect(session.isLoggedIn()).toBe(false);
     expect(session.getToken()).toBeNull();
@@ -140,6 +148,7 @@ describe('admin session role boundary', () => {
     await pending;
     expect(session.hasPermission('cities.read')).toBe(true);
     expect(session.hasPermission('personnel.read')).toBe(false);
+    expect(parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))?.user.permissions).toEqual(['cities.read']);
   });
 
   it('expires the session when refreshed authority cannot be verified', async () => {

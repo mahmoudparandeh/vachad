@@ -2,9 +2,10 @@ import { CanActivateFn, Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { SessionService } from '../service/session.service';
 
-export const hasLoggedInGuard: CanActivateFn = (route, state) => {
+export const hasLoggedInGuard: CanActivateFn = async (route, state) => {
   const sessionService = inject(SessionService);
   const router = inject(Router);
+  await sessionService.initialize();
 
   const isAuthenticated = sessionService.isLoggedIn();
 

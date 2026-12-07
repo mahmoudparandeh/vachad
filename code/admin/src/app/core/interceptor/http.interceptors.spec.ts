@@ -4,10 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { buildAuthenticated, buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
+import { buildAuthenticated, buildJwt, buildMe, buildRole, buildSelection, buildTokens } from '../auth/testing/auth.factory';
 import { AuthService } from '../auth/auth.service';
 import { SessionService } from '../service/session.service';
+import { parseStoredSession, SESSION_STORAGE_KEY } from '../service/session-storage';
 import { globalInterceptor } from './http.interceptors';
 
 describe('admin HTTP boundaries', () => {
@@ -16,6 +18,7 @@ describe('admin HTTP boundaries', () => {
   let session: SessionService;
   const base = environment.apiUrl;
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(withInterceptors([globalInterceptor])), provideHttpClientTesting(),
       { provide: Router, useValue: { navigateByUrl: vi.fn().mockResolvedValue(true) } },
@@ -33,7 +36,7 @@ describe('admin HTTP boundaries', () => {
     selection.flush({ success: true, message: '', data: buildAuthenticated() });
     await Promise.resolve();
     const me = backend.expectOne(`${base}/auth/me`);
-    expect(me.request.headers.get('Authorization')).toBe('Bearer test-access');
+    expect(me.request.headers.get('Authorization')).toBe(`Bearer ${buildTokens().accessToken}`);
     me.flush({ success: true, message: '', data: buildMe() });
     await pending;
   }
@@ -54,18 +57,21 @@ describe('admin HTTP boundaries', () => {
     backend.expectOne(`${base}/cities`).flush({}, { status: 401, statusText: 'Unauthorized' });
     backend.expectOne(`${base}/units`).flush({}, { status: 401, statusText: 'Unauthorized' });
     const refresh = backend.expectOne(`${base}/auth/refresh`);
+    const settled = firstValueFrom(session.refreshAccess());
     expect(refresh.request.headers.has('Authorization')).toBe(false);
     expect(refresh.request.body).toEqual({ refreshToken: buildTokens().refreshToken });
-    refresh.flush({ success: true, message: '', data: buildTokens({ accessToken: 'rotated-access' }) });
+    const rotated = buildTokens({ accessToken: buildJwt({ nonce: 'rotated' }), refreshToken: buildJwt({ type: 'refresh', jti: '01900000-0000-4000-8000-000000000007', exp: Math.floor(Date.now() / 1000) + 86400 }) });
+    refresh.flush({ success: true, message: '', data: rotated });
     await Promise.resolve();
     backend.expectOne(`${base}/auth/me`).flush({ success: true, message: '', data: buildMe() });
-    await Promise.resolve(); await Promise.resolve();
+    await settled;
     const cities = backend.expectOne(`${base}/cities`);
     const units = backend.expectOne(`${base}/units`);
-    expect(cities.request.headers.get('Authorization')).toBe('Bearer rotated-access');
-    expect(units.request.headers.get('Authorization')).toBe('Bearer rotated-access');
+    expect(cities.request.headers.get('Authorization')).toBe(`Bearer ${rotated.accessToken}`);
+    expect(units.request.headers.get('Authorization')).toBe(`Bearer ${rotated.accessToken}`);
     cities.flush('cities-result'); units.flush('units-result');
     expect(received).toEqual(['cities-result', 'units-result']);
+    expect(parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))?.credentials).toEqual(rotated);
   });
 
   it('does not attach admin tokens to website authentication or unrelated origins', async () => {
@@ -88,7 +94,7 @@ describe('admin HTTP boundaries', () => {
     expect(session.isLoggedIn()).toBe(false);
     expect(session.hasPermission('personnel.read')).toBe(false);
     const logout = backend.expectOne(`${base}/auth/logout`);
-    expect(logout.request.headers.get('Authorization')).toBe('Bearer test-access');
+    expect(logout.request.headers.get('Authorization')).toBe(`Bearer ${buildTokens().accessToken}`);
     logout.flush({ success: true, message: '', data: null });
   });
 
