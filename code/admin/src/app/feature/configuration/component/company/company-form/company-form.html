@@ -1,0 +1,140 @@
+<form nz-form nzLayout="vertical" [id]="formId()" novalidate (submit)="onSubmit($event)">
+  <!-- Type -->
+  <nz-form-item class="mb-5">
+    <nz-form-label nzRequired>نوع سطح</nz-form-label>
+    <nz-form-control>
+      <nz-radio-group
+        class="!flex w-full items-center justify-between rounded-lg border border-neutral-100 !px-4 !py-3"
+        [formField]="form.type"
+      >
+        @for (option of levelOptions; track option.value) {
+          <label nz-radio class="!m-0" [nzValue]="option.value">{{ option.label }}</label>
+        }
+      </nz-radio-group>
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- Name -->
+  @let nameError = firstError(form.name);
+  <nz-form-item class="mb-5">
+    <nz-form-label nzRequired nzFor="company-name">نام شرکت</nz-form-label>
+    <nz-form-control [nzValidateStatus]="nameError ? 'error' : ''" [nzErrorTip]="nameError ?? ''">
+      <nz-input-wrapper>
+        <input
+          id="company-name"
+          nz-input
+          nzSize="large"
+          class="bg-natural pe-10"
+          placeholder="نام شرکت"
+          [formField]="form.name"
+        />
+        <app-icon nzInputSuffix iconName="edit" iconSize="x20" />
+      </nz-input-wrapper>
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- Phone -->
+  @let phoneError = firstError(form.phoneNumber);
+  <nz-form-item class="mb-5">
+    <nz-form-label nzFor="company-phone">شماره تماس</nz-form-label>
+    <nz-form-control [nzValidateStatus]="phoneError ? 'error' : ''" [nzErrorTip]="phoneError ?? ''">
+      <nz-input-wrapper>
+        <input
+          id="company-phone"
+          nz-input
+          nzSize="large"
+          class="bg-natural pe-10"
+          placeholder="شماره تماس"
+          [formField]="form.phoneNumber"
+        />
+        <app-icon nzInputSuffix iconName="call" iconSize="x20" />
+      </nz-input-wrapper>
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- Parent -->
+  @if (form.type().value() !== 1) {
+    @let parentError = firstError(form.parentId);
+    <nz-form-item class="mb-5">
+      <nz-form-label [nzRequired]="needsParent()">والد</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="parentError ? 'error' : ''"
+        [nzErrorTip]="parentError ?? ''"
+      >
+        <nz-select
+          class="w-full"
+          nzSize="large"
+          nzPlaceHolder="انتخاب والد"
+          [nzOptions]="companies()"
+          [formField]="form.parentId"
+        />
+      </nz-form-control>
+    </nz-form-item>
+  }
+
+  <!-- Status -->
+  <nz-form-item class="mb-5">
+    <nz-form-label>وضعیت</nz-form-label>
+    <nz-form-control>
+      <nz-select
+        class="w-full"
+        nzSize="large"
+        [nzOptions]="statusOptions"
+        [formField]="form.status"
+      />
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- Officials -->
+  <nz-form-item class="mb-0">
+    <div class="flex w-full items-center justify-between gap-4" dir="rtl">
+      <nz-form-label class="!w-auto !flex-none !pb-0" [nzFor]="formId() + '-representatives'"
+        >نمایندگان</nz-form-label
+      >
+
+      <button
+        nz-button
+        nzType="text"
+        type="button"
+        class="!min-h-11 shrink-0 !px-0"
+        aria-label="افزودن نماینده"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="representativeOpen()"
+        (click)="openRepresentative()"
+      >
+        <div class="flex items-center gap-1">
+          <app-icon iconName="plus" color="primary" iconSize="x20" />
+          افزودن
+        </div>
+      </button>
+    </div>
+    <nz-form-control>
+      <nz-select
+        [nzId]="formId() + '-representatives'"
+        [nzMaxTagCount]="2"
+        nzPlaceHolder="انتخاب نمایندگان"
+        [formField]="form.members"
+        nzShowSearch
+        nzDropdownClassName="company-representatives-dropdown"
+        [nzNotFoundContent]="representativeError() || 'نماینده‌ای در دسترس نیست؛ افزودن، پیش‌نویس محلی می‌سازد.'"
+        nzSize="large"
+        class="custom-select !w-full"
+        nzShowArrow
+        nzMode="multiple"
+      >
+        @for (user of users(); track user) {
+          <nz-option [nzValue]="user" [nzLabel]="user.name" nzCustomContent>
+            <div class="flex items-center gap-2 w-full">
+              <nz-avatar
+                [nzSrc]="user.avatar ?? 'assets/images/svg/avatar.svg'"
+                nzSize="small"
+                [nzAlt]="user.name!"
+              />
+              <span>{{ user.name }}</span>
+            </div>
+          </nz-option>
+        }
+      </nz-select>
+    </nz-form-control>
+  </nz-form-item>
+</form>

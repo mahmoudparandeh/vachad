@@ -1,0 +1,32 @@
+<section class="flex w-full flex-col gap-6" dir="rtl">
+  <app-admin-action-bar
+    [(newDrawerOpen)]="newDrawerOpen"
+    [selectedUsers]="selectedUsers()"
+    (clearAllSelected)="onClearAll()"
+    (onNewUser)="onNewUser()"
+    (filterChanged)="filter($event)"
+    (importExportRequested)="openImportExport($event)"
+    [importExportDisabled]="importExportOpen() || !!userListRef()?.loading()"
+  />
+  @if (detailLoading()) { <p role="status" class="field-help">در حال دریافت جزئیات…</p> }
+  @if (detailError()) { <p role="alert" class="field-help">{{ detailError() }}</p> }
+  <nz-divider class="!m-0" />
+  <app-admin-list
+    [filters]="request"
+    (selectionChange)="onSelection($event)"
+    (actionSelected)="onUserAction($event)"
+  />
+  <app-admin-form-drawer
+    [(open)]="newDrawerOpen"
+    [initialValue]="selectedUser()"
+    [mode]="userAction()?.action === 'edit' ? ModeType.Update : ModeType.Create"
+    (upsert)="onUpsert(userAction()?.action!)"
+  />
+  <app-admin-info-drawer [(open)]="infoDrawerOpen" [user]="userAction()?.user" />
+</section>
+
+<ng-template #adminFileTitle>
+  <div dir="rtl" lang="fa" class="flex flex-col gap-2 pe-8 text-start leading-normal">
+    <h2 class="m-0 text-lg font-semibold leading-tight">درون‌ریزی / برون‌ریزی کاربران مدیریت</h2>
+  </div>
+</ng-template>

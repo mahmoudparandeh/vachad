@@ -13,7 +13,13 @@ import {
 import { PrismaService } from '@/prisma/prisma.service';
 import { hashToken } from '@modules/auth/challenge.service';
 import { createTestApp } from './create-test-app';
-import { bearer, createCustomRole, createTestUser, ensureRbac } from './fixtures/auth.helper';
+import {
+  bearer,
+  createCustomRole,
+  createTestUser,
+  ensureRbac,
+  signAccessToken,
+} from './fixtures/auth.helper';
 
 describe('JWT signature, expiry and live database policy (e2e)', () => {
   let app: INestApplication;
@@ -32,7 +38,11 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
 
   async function tokenFactory(type = 'access', options: JwtSignOptions = { expiresIn: 60 }) {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
-    const session = await prisma.base.session.create({ data: { userId: user.id } });
+    const primary = await signAccessToken(app, user.id);
+    const current = app
+      .get(JwtService)
+      .decode<{ sid: string; activeRoleId: string; roleContext: number }>(primary);
+    const session = await prisma.base.session.findUniqueOrThrow({ where: { id: current.sid } });
     const jti = randomUUID();
     const identity = await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } });
     const payload = {
@@ -42,6 +52,8 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
       sid: session.id,
       jti,
       type,
+      activeRoleId: current.activeRoleId,
+      roleContext: current.roleContext,
     };
     const secret = app
       .get(ConfigService)
@@ -113,29 +125,25 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
     await http().get('/api/v1/auth/me').set(bearer(token)).expect(401);
   });
 
-  it('uses the current database role rather than a token claim', async () => {
+  it('does not use a newly assigned role until explicit switch and denies a deleted selected role', async () => {
     const { token, user } = await tokenFactory();
     const role = await createCustomRole(prisma, [PERMISSIONS.USERS_READ]);
-    await prisma.base.user.update({ where: { id: user.id }, data: { roleId: role.id } });
-    await http().get('/api/v1/users').set(bearer(token)).expect(200);
+    await prisma.base.userRole.create({ data: { userId: user.id, roleId: role.id } });
+    await http().get('/api/v1/users').set(bearer(token)).expect(403);
+    const switched = await http()
+      .post('/api/v1/auth/switch-role')
+      .set(bearer(token))
+      .send({ roleId: role.id })
+      .expect(200);
+    const next = (switched.body as { data: { accessToken: string } }).data.accessToken;
+    await http().get('/api/v1/users').set(bearer(next)).expect(200);
     await prisma.base.role.update({ where: { id: role.id }, data: { deletedAt: new Date() } });
-    await http().get('/api/v1/users').set(bearer(token)).expect(401);
+    await http().get('/api/v1/users').set(bearer(next)).expect(401);
   });
 
   it('requires active database grants for SUPER_ADMIN too', async () => {
     const user = await createTestUser(prisma, { roleSlug: SUPER_ADMIN_ROLE_SLUG });
-    const session = await prisma.base.session.create({ data: { userId: user.id } });
-    const identity = await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } });
-    const token = await app.get(JwtService).signAsync(
-      {
-        sub: user.id,
-        personId: identity.personId,
-        accountType: 'ADMIN',
-        sid: session.id,
-        type: 'access',
-      },
-      { expiresIn: 60 },
-    );
+    const token = await signAccessToken(app, user.id);
     const permission = await prisma.base.permission.findUniqueOrThrow({
       where: { slug: PERMISSIONS.USERS_READ },
     });

@@ -1,0 +1,37 @@
+<section class="tab-card-container">
+  <nz-tabs
+    class="padded-tabs"
+    nzType="card"
+    [nzAnimated]="false"
+    [(nzSelectedIndex)]="selectedIndex"
+  >
+    @for (tab of tabs(); track tab.key) {
+      <nz-tab [nzTitle]="tab.label">
+        <ng-template nz-tab>
+          @switch (tab.key) {
+            @case ('company') {
+              <app-company-container
+                class="flex h-[calc(100dvh-100px)] md:h-[calc(100dvh-200px)]"
+              />
+            }
+            @case ('unit') {
+              <app-unit-container class="flex h-[calc(100dvh-100px)] md:h-[calc(100dvh-200px)]" />
+            }
+            @case ('position') {
+              <app-post-container class="flex h-[calc(100dvh-100px)] md:h-[calc(100dvh-200px)]" />
+            }
+            @case ('city') {
+              <app-city-container class="flex h-[calc(100dvh-100px)] md:h-[calc(100dvh-200px)]" />
+            }
+            @case ('field') {
+              <app-field-container class="flex h-[calc(100dvh-100px)] md:h-[calc(100dvh-200px)]" />
+            }
+            @case ('role') {
+              <app-role-container class="flex h-[calc(100dvh-100px)] md:h-[calc(100dvh-200px)]" />
+            }
+          }
+        </ng-template>
+      </nz-tab>
+    }
+  </nz-tabs>
+</section>

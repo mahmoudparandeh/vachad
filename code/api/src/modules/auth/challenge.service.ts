@@ -1,21 +1,43 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { AuthChallengePurpose } from '@/generated/prisma/enums';
+import { AuthChallengePurpose } from '@/generated/prisma/enums';
 import { type AuthTransaction, unauthorized } from './auth-transaction';
 import { ownerWhere, type Account } from './account-context';
 import type { AuthConfig } from '@config/configuration';
 import { legacyProofAllowed } from './legacy-compatibility';
+import { assignedRoles, noUsableRoles } from './role-context';
 
 export function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 function challengeHash(account: Account, purpose: AuthChallengePurpose, token: string) {
+  if (purpose === AuthChallengePurpose.ROLE_SELECTION) return roleSelectionHash(token);
   return hashToken(JSON.stringify(['challenge', account.accountType, account.id, purpose, token]));
+}
+export function roleSelectionHash(token: string) {
+  return hashToken(JSON.stringify(['challenge', 'ADMIN', 'ROLE_SELECTION', token]));
 }
 @Injectable()
 export class ChallengeService {
   constructor(private readonly config: ConfigService) {}
+  async roleSelection(tx: AuthTransaction, account: Account, sessionId?: string) {
+    if (account.accountType !== 'ADMIN') throw unauthorized();
+    const roles = await assignedRoles(tx, account.id);
+    if (!roles.length) throw noUsableRoles();
+    const selectionToken = randomBytes(32).toString('base64url');
+    const expiresIn = Math.min(300, this.config.getOrThrow<number>('auth.challengeTtl'));
+    await tx.authChallenge.create({
+      data: {
+        ...ownerWhere('ADMIN', account.id),
+        purpose: AuthChallengePurpose.ROLE_SELECTION,
+        tokenHash: roleSelectionHash(selectionToken),
+        sessionId: sessionId ?? null,
+        expiresAt: new Date(Date.now() + expiresIn * 1000),
+      },
+    });
+    return { requiresRoleSelection: true as const, selectionToken, roles, expiresIn };
+  }
   async issue(tx: AuthTransaction, account: Account, purpose: AuthChallengePurpose) {
     const challenge = randomBytes(32).toString('base64url');
     const expiresIn = this.config.getOrThrow<number>('auth.challengeTtl');
@@ -51,7 +73,9 @@ export class ChallengeService {
         tokenHash: {
           in: [
             challengeHash(account, purpose, token),
-            ...(account.accountType === 'ADMIN' ? [hashToken(token)] : []),
+            ...(account.accountType === 'ADMIN' && purpose !== AuthChallengePurpose.ROLE_SELECTION
+              ? [hashToken(token)]
+              : []),
           ],
         },
       },
@@ -60,6 +84,7 @@ export class ChallengeService {
       (candidate) =>
         candidate.tokenHash === challengeHash(account, purpose, token) ||
         (account.accountType === 'ADMIN' &&
+          purpose !== AuthChallengePurpose.ROLE_SELECTION &&
           legacyProofAllowed(
             candidate.createdAt,
             candidate.expiresAt,

@@ -1,0 +1,47 @@
+<nz-drawer
+  [nzVisible]="open()"
+  [nzClosable]="false"
+  nzWrapClassName="md:!max-w-[540px] !w-full"
+  [nzTitle]="titleTpl"
+  [nzFooter]="footerTpl"
+  (nzOnClose)="open.set(false)"
+>
+  <ng-container *nzDrawerContent>
+    @if (submissionError()) { <p role="alert" class="field-help">{{ submissionError() }}</p> }
+    <app-personnel-form
+      [formId]="formId"
+      [initialValue]="initialValue()"
+      [loading]="loading()"
+      (submitted)="onUpsert($event)"
+    />
+  </ng-container>
+</nz-drawer>
+<ng-template #titleTpl>
+  <div class="flex items-center justify-between gap-2" dir="rtl">
+    <span class="desktop-body1-medium">{{
+      initialValue()?.id ? 'ویرایش پرسنل' : 'ایجاد پرسنل جدید'
+    }}</span>
+    <button
+      type="button"
+      class="min-h-11 min-w-11 inline-flex items-center justify-center"
+      aria-label="بستن"
+      (click)="open.set(false)"
+    >
+      <app-icon iconName="close" iconSize="x20" />
+    </button>
+  </div>
+</ng-template>
+<ng-template #footerTpl>
+  <button
+    nz-button
+    nzType="primary"
+    nzSize="large"
+    nzBlock
+    type="submit"
+    [attr.form]="formId"
+    [disabled]="loading() || formRef()?.uploading()"
+    [nzLoading]="loading()"
+  >
+    {{ initialValue()?.id ? 'ویرایش پرسنل' : 'ایجاد پرسنل' }}
+  </button>
+</ng-template>

@@ -32,7 +32,8 @@ import type { UpdateUserDto } from './dto/update-user.dto';
 import type { UserListResponseDto, UserResponseDto } from './dto/user-response.dto';
 import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
 import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
-import { PERMISSIONS } from '@common/constants/rbac.constants';
+import { PERMISSIONS, SUPER_ADMIN_ROLE_SLUG } from '@common/constants/rbac.constants';
+import { requestedRoleIds } from './dto/role-assignments.dto';
 import type {
   CreateUnifiedUserDto,
   UpdateUnifiedUserDto,
@@ -41,7 +42,15 @@ import type {
 import type { PersonInput } from '@modules/persons/person.service';
 import { personResponse } from '@modules/persons/dto/person-response.dto';
 
-const USER_INCLUDE = { role: true, avatarFile: true, person: true } as const;
+const USER_INCLUDE = {
+  roles: {
+    where: { deletedAt: null, role: { deletedAt: null } },
+    include: { role: true },
+    orderBy: { roleId: 'asc' as const },
+  },
+  avatarFile: true,
+  person: true,
+} as const;
 type UserWithRelations = UserGetPayload<{ include: typeof USER_INCLUDE }>;
 
 @Injectable()
@@ -53,16 +62,34 @@ export class UsersService {
     private readonly persons: PersonService,
   ) {}
 
-  async assertMayManage(actor: AuthenticatedUser, userId?: string, assignedRoleId?: string) {
+  async assertMayManage(
+    actor: AuthenticatedUser,
+    userId?: string,
+    assignedRoleIds?: string | string[],
+  ) {
     const grants = await this.permissions.getPermissionSlugs(actor.roleId);
     if (grants.has(PERMISSIONS.PERMISSIONS_ASSIGN)) return;
     // Raw lookup is necessary for restore; it never exposes the deleted user.
     const target = userId
-      ? await this.prisma.base.user.findUnique({ where: { id: userId }, select: { roleId: true } })
+      ? await this.prisma.base.user.findUnique({
+          where: { id: userId },
+          select: {
+            roles: {
+              where: { deletedAt: null, role: { deletedAt: null } },
+              select: { roleId: true },
+            },
+          },
+        })
       : null;
-    const roleIds = [target?.roleId, assignedRoleId].filter(
-      (id): id is string => typeof id === 'string',
-    );
+    if (actor.id === userId && assignedRoleIds !== undefined)
+      throw new ForbiddenException({
+        code: 'SELF_ROLE_ASSIGNMENT_FORBIDDEN',
+        message: 'تغییر نقش حساب خودتان با این مجوز مجاز نیست.',
+      });
+    const roleIds = [
+      ...(target?.roles.map((link) => link.roleId) ?? []),
+      ...(typeof assignedRoleIds === 'string' ? [assignedRoleIds] : (assignedRoleIds ?? [])),
+    ];
     for (const roleId of roleIds) {
       const required = await this.permissions.getPermissionSlugs(roleId);
       if ([...required].some((permission) => !grants.has(permission)))
@@ -79,6 +106,7 @@ export class UsersService {
     actor?: AuthenticatedUser,
   ): Promise<UserResponseDto> {
     const dto = 'user' in input ? input.user : input;
+    const roleIds = requestedRoleIds(dto, true)!;
     const identity =
       'user' in input
         ? input.person
@@ -96,7 +124,7 @@ export class UsersService {
       : null;
     try {
       const user = await this.prisma.base.$transaction(async (tx) => {
-        await this.ensureRoleExists(tx, dto.roleId);
+        for (const roleId of [...roleIds].sort()) await this.ensureRoleExists(tx, roleId);
         const person =
           actor || 'user' in input
             ? await this.persons.resolveIn(
@@ -115,7 +143,7 @@ export class UsersService {
             personId: person.id,
             password: null,
             status: dto.status ?? UserStatus.ACTIVE,
-            roleId: dto.roleId,
+            roles: { create: roleIds.map((roleId) => ({ roleId })) },
             avatarFileId: avatarFile?.id ?? selectedAvatarId ?? null,
           },
           include: USER_INCLUDE,
@@ -145,7 +173,7 @@ export class UsersService {
         if (await tx.user.findUnique({ where: { personId }, select: { id: true } }))
           throw identityConflict('Admin account already exists or is reserved');
         return tx.user.create({
-          data: { personId, roleId, status, password: null },
+          data: { personId, roles: { create: { roleId } }, status, password: null },
           include: USER_INCLUDE,
         });
       });
@@ -200,6 +228,7 @@ export class UsersService {
       ? (input.user ?? {})
       : (input as UpdateUserDto);
     const legacy = input as UpdateUserDto;
+    const roleIds = requestedRoleIds(dto);
     const identity: Partial<PersonInput> | undefined = nested
       ? input.person
       : Object.fromEntries(
@@ -231,7 +260,12 @@ export class UsersService {
         if (!existing) throw this.userNotFound();
         if (dto.status !== undefined && dto.status === existing.status)
           throw this.badRequest(MESSAGES.USER_STATUS_UNCHANGED);
-        if (dto.roleId !== undefined) await this.ensureRoleExists(tx, dto.roleId);
+        if (roleIds !== undefined) {
+          for (const roleId of [...roleIds].sort()) await this.ensureRoleExists(tx, roleId);
+          await this.assertLastSuperAdmin(tx, id, roleIds, dto.status);
+          await this.reconcileRoles(tx, id, roleIds);
+        } else if (dto.status === UserStatus.INACTIVE)
+          await this.assertLastSuperAdmin(tx, id, undefined, dto.status);
         if (!existing.personId || !existing.person || existing.person.deletedAt)
           throw this.userNotFound();
         if (identity !== undefined && Object.keys(identity).length)
@@ -249,7 +283,6 @@ export class UsersService {
             data: { deletedAt: new Date() },
           });
         const data = {
-          ...(dto.roleId !== undefined ? { roleId: dto.roleId } : {}),
           ...(dto.status !== undefined ? { status: dto.status } : {}),
           ...(avatarFile
             ? { avatarFileId: avatarFile.id }
@@ -288,6 +321,8 @@ export class UsersService {
       });
       if (!existing) throw this.userNotFound();
       if (existing.status === dto.status) throw this.badRequest(MESSAGES.USER_STATUS_UNCHANGED);
+      if (dto.status === UserStatus.INACTIVE)
+        await this.assertLastSuperAdmin(tx, id, undefined, dto.status);
       if (dto.status === UserStatus.ACTIVE && (!existing.person || existing.person.deletedAt))
         throw this.badRequest('An active linked Person is required');
       const updated = await tx.user.update({
@@ -304,6 +339,7 @@ export class UsersService {
   async remove(id: string): Promise<void> {
     await this.prisma.base.$transaction(async (tx) => {
       await lockUser(tx, id);
+      await this.assertLastSuperAdmin(tx, id, [], UserStatus.INACTIVE);
       const updated = await tx.user.updateMany({
         where: { id, deletedAt: null },
         data: { deletedAt: new Date() },
@@ -320,7 +356,7 @@ export class UsersService {
       const user = await tx.user.findUnique({ where: { id }, include: USER_INCLUDE });
       if (!user) throw this.userNotFound();
       if (!user.deletedAt) throw this.badRequest(MESSAGES.USER_NOT_DELETED);
-      await this.ensureRoleExists(tx, user.roleId);
+      for (const link of user.roles) await this.ensureRoleExists(tx, link.roleId);
       if (!user.personId || !user.person) throw this.badRequest('A linked Person is required');
       // Restoring one account cannot implicitly revive a shared identity or another account.
       if (user.person.deletedAt)
@@ -334,7 +370,8 @@ export class UsersService {
   private buildWhere(query: ListUsersQueryDto): UserWhereInput {
     const where: UserWhereInput = {};
     if (query.status) where.status = query.status;
-    if (query.roleId) where.roleId = query.roleId;
+    if (query.roleId)
+      where.roles = { some: { roleId: query.roleId, deletedAt: null, role: { deletedAt: null } } };
     if (query.deleted === 'only') where.deletedAt = { not: null };
     if (!query.deleted || query.deleted === 'exclude') where.person = { deletedAt: null };
     if (query.search) {
@@ -408,10 +445,9 @@ export class UsersService {
       phone: person.phone ? maskPhone(person.phone) : null,
       status: user.status,
       hasPassword: user.password !== null,
-      role:
-        user.role && !user.role.deletedAt
-          ? { id: user.role.id, name: user.role.name, slug: user.role.slug }
-          : null,
+      roles: user.roles
+        .filter((link) => !link.deletedAt && !link.role.deletedAt)
+        .map(({ role }) => ({ id: role.id, name: role.name, slug: role.slug })),
       avatar:
         avatar && !avatar.deletedAt
           ? {
@@ -428,6 +464,56 @@ export class UsersService {
   }
   private userNotFound() {
     return new NotFoundException({ code: ERROR_CODES.NOT_FOUND, message: MESSAGES.USER_NOT_FOUND });
+  }
+  private async reconcileRoles(tx: AuthTransaction, userId: string, roleIds: string[]) {
+    const links = await tx.userRole.findMany({ where: { userId } });
+    await tx.userRole.updateMany({
+      where: { userId, roleId: { notIn: roleIds }, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    for (const roleId of roleIds) {
+      const existing = links.find((link) => link.roleId === roleId);
+      if (!existing) await tx.userRole.create({ data: { userId, roleId } });
+      else if (existing.deletedAt)
+        await tx.userRole.update({ where: { id: existing.id }, data: { deletedAt: null } });
+    }
+  }
+  private async assertLastSuperAdmin(
+    tx: AuthTransaction,
+    userId: string,
+    nextRoles?: string[],
+    nextStatus?: UserStatus,
+  ) {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(724631207)::text`;
+    const current = await tx.userRole.findFirst({
+      where: {
+        userId,
+        deletedAt: null,
+        role: { slug: SUPER_ADMIN_ROLE_SLUG, deletedAt: null },
+        user: { deletedAt: null, status: UserStatus.ACTIVE, person: { deletedAt: null } },
+      },
+      select: { roleId: true },
+    });
+    if (
+      !current ||
+      (nextStatus !== UserStatus.INACTIVE &&
+        (nextRoles === undefined || nextRoles.includes(current.roleId)))
+    )
+      return;
+    const others = await tx.userRole.count({
+      where: {
+        roleId: current.roleId,
+        userId: { not: userId },
+        deletedAt: null,
+        role: { deletedAt: null },
+        user: { status: UserStatus.ACTIVE, deletedAt: null, person: { deletedAt: null } },
+      },
+    });
+    if (!others)
+      throw new ForbiddenException({
+        code: 'LAST_ACTIVE_SUPER_ADMIN',
+        message: 'حذف یا غیرفعال‌کردن آخرین مدیر کل فعال مجاز نیست.',
+      });
   }
   private badRequest(message: string) {
     return new BadRequestException({ code: ERROR_CODES.BAD_REQUEST, message });

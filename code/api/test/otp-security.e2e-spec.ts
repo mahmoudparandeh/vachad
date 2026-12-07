@@ -189,7 +189,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
       http().post('/api/v1/auth/first-login/set-password').send(payload),
     ]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
-    expect(await prisma.base.session.count({ where: { userId: user.id } })).toBe(1);
+    expect(await prisma.base.session.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it('invalidates older OTPs and challenges when a new OTP is requested', async () => {

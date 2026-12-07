@@ -20,7 +20,7 @@ export async function verifyCompanions(
   const role = await prisma.base.role.findUniqueOrThrow({ where: { slug: 'user' } });
   const password = await passwords.hash(WEBSITE_PASSWORD);
   const account = await prisma.base.user.create({
-    data: { personId: graph.person.id, roleId: role.id, password },
+    data: { personId: graph.person.id, roles: { create: { roleId: role.id } }, password },
   });
   const website = await prisma.base.websiteUser.create({
     data: { personId: graph.person.id, password },

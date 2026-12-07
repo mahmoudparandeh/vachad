@@ -1,0 +1,25 @@
+<section class="tab-card-container">
+  <nz-tabs
+    class="padded-tabs"
+    nzType="card"
+    [nzAnimated]="false"
+    [(nzSelectedIndex)]="selectedIndex"
+  >
+    @for (tab of tabs(); track tab.key) {
+      <nz-tab [nzTitle]="tab.label" [nzDisabled]="tab.key === 'user'">
+        @switch (tab.key) {
+          @case ('admin') {
+            <ng-template nz-tab>
+              <app-admin-container />
+            </ng-template>
+          }
+          @case ('personnel') {
+            <ng-template nz-tab>
+              <app-personnel-container />
+            </ng-template>
+          }
+        }
+      </nz-tab>
+    }
+  </nz-tabs>
+</section>

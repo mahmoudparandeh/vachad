@@ -1,0 +1,19 @@
+// Global NG-Zorro border radius overrides
+// Change @base-border to adjust all NG-Zorro component border radii globally
+@import '../../../node_modules/ng-zorro-antd/ng-zorro-antd.less';
+@import './color';
+@import './font';
+@import './tab';
+@import './input';
+@import './select';
+
+@base-border: 8px;
+
+// Override NG-Zorro default border radius variables
+@border-radius-base: @base-border;
+@border-radius-sm: @base-border - 2px;
+@border-radius-lg: @base-border + 2px;
+@border-radius-xl: @base-border + 4px;
+@border-radius-xxl: @base-border + 8px;
+
+@primary-color: #1361fd;

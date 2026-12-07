@@ -1,0 +1,12 @@
+<nz-drawer
+  [nzVisible]="open()"
+  nzPlacement="right"
+  [nzWidth]="160"
+  [nzClosable]="false"
+  nzWrapClassName="!w-full"
+  (nzOnClose)="open.set(false)"
+>
+  <ng-container *nzDrawerContent>
+    <app-sidebar-menu (navigated)="open.set(false)" />
+  </ng-container>
+</nz-drawer>

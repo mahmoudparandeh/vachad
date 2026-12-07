@@ -1,0 +1,286 @@
+@if (listError()) { <p role="alert" class="field-help">{{ listError() }} <button type="button" class="underline" (click)="getData()">تلاش دوباره</button></p> }
+<nz-table
+  #table
+  class="mobile-cards"
+  [nzData]="data()!"
+  [nzTotal]="meta()?.total ?? 0"
+  [nzLoading]="loading() || deleteLoading()"
+  [nzFrontPagination]="false"
+  [nzShowPagination]="true"
+  [nzPageIndex]="pageIndex"
+  [nzPageSize]="pageSize"
+  nzTableLayout="auto"
+  [nzScroll]="{ y: configStore.isMobile() ? 'calc(100svh - 380px)' : 'calc(100svh - 400px)' }"
+  (nzQueryParams)="queryParamsChanged($event)"
+>
+  <thead>
+    <tr>
+      <th
+        nzWidth="48px"
+        aria-label="انتخاب همه پرسنل"
+        [nzChecked]="allChecked()"
+        [nzIndeterminate]="indeterminate()"
+        (nzCheckedChange)="onAllChecked($event)"
+      ></th>
+      <th nzWidth="48px"></th>
+      <th nzWidth="100px">سطر</th>
+      <th>عکس و نام</th>
+      <th nzWidth="160px">شماره موبایل</th>
+      <th nzWidth="160px">کد ملی</th>
+      <th>کد پرسنلی</th>
+      <th nzWidth="150px">وضعیت سازمانی</th>
+      <th nzWidth="150px">وضعیت</th>
+      <th nzWidth="150px">عملیات</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (person of table.data; track person.id) {
+      <tr [class.ant-table-row-selected]="isSelected(person.id)">
+        <td
+          [attr.aria-label]="'انتخاب ' + person.name"
+          [nzChecked]="isSelected(person.id)"
+          (nzCheckedChange)="onItemChecked(person.id, $event)"
+        ></td>
+        @if (can('personnel-companions.read')) {
+          <td
+            [nzExpand]="expandSet.has(person.id)"
+            (nzExpandChange)="$event ? onExpand(person.id) : onCollapse(person.id)"
+          ></td>
+        } @else {
+          <td></td>
+        }
+
+        <td data-label="سطر">{{ (request.page - 1) * request.limit + ($index + 1) }}</td>
+        <td data-label="عکس و نام">
+          @let avatarImage = person.avatar ? (avatarUrl(person.avatar) | bearer | async) : null;
+          <div class="flex min-w-0 items-center gap-2">
+            @if (person.avatar && avatarImage && !isAvatarUnavailable(person.avatar)) {
+              <button
+                type="button"
+                class="h-8 w-8 shrink-0 cursor-zoom-in overflow-hidden rounded-full border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                [attr.aria-label]="'پیش‌نمایش تصویر ' + person.name"
+                (click)="previewAvatar(avatarImage, person.name)"
+              >
+                <img
+                  class="h-full w-full rounded-full object-cover"
+                  [src]="avatarImage"
+                  [alt]="'تصویر پروفایل ' + person.name"
+                  width="32"
+                  height="32"
+                  (error)="markAvatarUnavailable(person.avatar)"
+                />
+              </button>
+            } @else {
+              <nz-avatar
+                class="shrink-0"
+                [nzSize]="32"
+                [nzText]="person.name.trim().charAt(0) || '?'"
+                aria-hidden="true"
+              />
+            }
+            <span class="min-w-0 truncate">{{ person.name + ' ' + person.lastName }}</span>
+          </div>
+        </td>
+        <td data-label="شماره موبایل">{{ person.mobileNumber }}</td>
+        <td data-label="کد ملی">{{ person.nationalId }}</td>
+        <td data-label="کد پرسنلی">{{ person.personnelCode || '—' }}</td>
+        <td data-label="وضعیت سازمانی" [class]="person.orgStatus! | orgStatusColor">
+          {{ person.orgStatus! | orgStatus }}
+        </td>
+        <td data-label="وضعیت" [class]="person.status! | personnelStatusColor">
+          {{ person.status! | personnelStatus }}
+        </td>
+        <td data-label="عملیات">
+          <div class="flex items-center gap-2">
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              aria-label="حذف پرسنل"
+              nz-tooltip
+              nzTooltipTitle="حذف پرسنل"
+              [disabled]="!can('personnel.delete')"
+              aria-label="حذف پرسنل"
+              (click)="actionSelected.emit({ action: 'delete', personnel: person })"
+            >
+              <app-icon color="danger" iconName="delete" iconSize="x20" />
+            </button>
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              aria-label="ویرایش پرسنل"
+              nz-tooltip
+              nzTooltipTitle="ویرایش پرسنل"
+              [disabled]="!can('personnel.update')"
+              aria-label="ویرایش پرسنل"
+              (click)="actionSelected.emit({ action: 'edit', personnel: person })"
+            >
+              <app-icon color="warning" iconName="edit" iconSize="x20" />
+            </button>
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              aria-label="مشاهده پرسنل"
+              nz-tooltip
+              nzTooltipTitle="مشاهده پرسنل"
+              [disabled]="!can('personnel.read')"
+              aria-label="مشاهده پرسنل"
+              (click)="actionSelected.emit({ action: 'view', personnel: person })"
+            >
+              <app-icon color="primary" iconName="eye" iconSize="x20" />
+            </button>
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              aria-label="افزودن همراه"
+              nz-tooltip
+              nzTooltipTitle="افزودن همراه"
+              [disabled]="!can('personnel-companions.create')"
+              aria-label="افزودن همراه پرسنل"
+              (click)="actionSelected.emit({ action: 'relation', personnel: person })"
+            >
+              <app-icon iconName="add-user" iconSize="x20" />
+            </button>
+          </div>
+        </td>
+      </tr>
+      @if (can('personnel-companions.read')) {
+        <tr [nzExpand]="expandSet.has(person.id!)">
+          @if (relatedPersonnelStore.isListLoading(person.id!)()) {
+            <div class="py-2">
+              <nz-spin [nzSpinning]="true" nzSize="small"></nz-spin>
+            </div>
+          } @else {
+            <nz-table
+              #innerTable
+              nzTableLayout="auto"
+              [nzData]="relatedPersonnelStore.selectListData(person.id!)()!"
+              [nzShowPagination]="false"
+            >
+              <thead>
+                <tr>
+                  <th nzWidth="100px">سطر</th>
+                  <th>عکس و نام</th>
+                  <th nzWidth="160px">شماره موبایل</th>
+                  <th nzWidth="160px">کد ملی</th>
+                  <th>نسبت</th>
+                  <th nzWidth="150px">وضعیت سازمانی</th>
+                  <th nzWidth="150px">وضعیت</th>
+                  <th nzWidth="120px">عملیات</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (related of innerTable.data; track related.id) {
+                  <tr>
+                    <td data-label="سطر">
+                      {{ (request.page - 1) * request.limit + ($index + 1) }}
+                    </td>
+                    <td data-label="عکس و نام">
+                      @let avatarImage =
+                        related.avatar ? (avatarUrl(related.avatar) | bearer | async) : null;
+                      <div class="flex min-w-0 items-center gap-2">
+                        @if (
+                          related.avatar && avatarImage && !isAvatarUnavailable(related.avatar)
+                        ) {
+                          <button
+                            type="button"
+                            class="h-8 w-8 shrink-0 cursor-zoom-in overflow-hidden rounded-full border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                            [attr.aria-label]="'پیش‌نمایش تصویر ' + related.name"
+                            (click)="previewAvatar(avatarImage, related.name)"
+                          >
+                            <img
+                              class="h-full w-full rounded-full object-cover"
+                              [src]="avatarImage"
+                              [alt]="'تصویر پروفایل ' + related.name"
+                              width="32"
+                              height="32"
+                              (error)="markAvatarUnavailable(related.avatar)"
+                            />
+                          </button>
+                        } @else {
+                          <nz-avatar
+                            class="shrink-0"
+                            [nzSize]="32"
+                            [nzText]="related.name.trim().charAt(0) || '?'"
+                            aria-hidden="true"
+                          />
+                        }
+                        <span class="min-w-0 truncate">{{
+                          related.name + ' ' + related.lastName
+                        }}</span>
+                      </div>
+                    </td>
+                    <td data-label="شماره موبایل">{{ related.mobileNumber }}</td>
+                    <td data-label="کد ملی">{{ related.nationalId }}</td>
+                    <td data-label="نسبت">{{ related.relationWithParent | personnelRelation }}</td>
+                    <td data-label="وضعیت سازمانی" [class]="related.orgStatus! | orgStatusColor">
+                      {{ related.orgStatus! | orgStatus }}
+                    </td>
+                    <td data-label="وضعیت" [class]="related.status! | personnelStatusColor">
+                      {{ related.status! | personnelStatus }}
+                    </td>
+                    <td data-label="عملیات">
+                      <div class="flex items-center gap-2">
+                        <button
+                          nz-button
+                          nzType="text"
+                          class="!p-0"
+                          aria-label="حذف همراه پرسنل"
+                          nz-tooltip
+                          nzTooltipTitle="حذف همراه پرسنل"
+                          (click)="
+                            relatedPersonnelActionSelected.emit({
+                              action: 'delete',
+                              relatedPersonnel: related,
+                            })
+                          "
+                        >
+                          <app-icon color="danger" iconName="delete" iconSize="x20" />
+                        </button>
+                        <button
+                          nz-button
+                          nzType="text"
+                          class="!p-0"
+                          aria-label="ویرایش همراه پرسنل"
+                          nz-tooltip
+                          nzTooltipTitle="ویرایش همراه پرسنل"
+                          (click)="
+                            relatedPersonnelActionSelected.emit({
+                              action: 'edit',
+                              relatedPersonnel: related,
+                            })
+                          "
+                        >
+                          <app-icon color="warning" iconName="edit" iconSize="x20" />
+                        </button>
+                        <button
+                          nz-button
+                          nzType="text"
+                          class="!p-0"
+                          aria-label="مشاهده همراه پرسنل"
+                          nz-tooltip
+                          nzTooltipTitle="مشاهده همراه پرسنل"
+                          (click)="
+                            relatedPersonnelActionSelected.emit({
+                              action: 'view',
+                              relatedPersonnel: related,
+                            })
+                          "
+                        >
+                          <app-icon color="primary" iconName="eye" iconSize="x20" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+          }
+        </tr>
+      }
+    }
+  </tbody>
+</nz-table>

@@ -1,6 +1,7 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, ValidateIf, IsString, IsUUID, Length } from 'class-validator';
+import { IsBoolean, ValidateIf, IsString, Length } from 'class-validator';
+import { RoleAssignmentsDto } from './role-assignments.dto';
 
 import { IsIranianNationalCode } from '@common/validators/is-iranian-national-code.validator';
 import { IsIranianPhone } from '@common/validators/is-iranian-phone.validator';
@@ -13,7 +14,7 @@ const trim = ({ value }: { value: unknown }): unknown =>
  * absent: they have their own flows (stage 2 password setup and
  * PATCH /users/:id/status with session revocation).
  */
-export class UpdateUserDto {
+export class UpdateUserDto extends PartialType(RoleAssignmentsDto, { skipNullProperties: false }) {
   @ApiPropertyOptional({
     description: 'حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست.',
     type: Boolean,
@@ -48,9 +49,4 @@ export class UpdateUserDto {
   @ValidateIf((_o, value: unknown) => value !== undefined)
   @IsIranianPhone()
   phone?: string;
-
-  @ApiPropertyOptional({ format: 'uuid' })
-  @ValidateIf((_o, value: unknown) => value !== undefined)
-  @IsUUID('all')
-  roleId?: string;
 }

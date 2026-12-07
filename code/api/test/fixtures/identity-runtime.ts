@@ -4,6 +4,7 @@ import type { TestOtpProvider } from './otp.helper';
 import { createTestUser } from './auth.helper';
 import { personInput, ADMIN_PASSWORD, WEBSITE_PASSWORD } from './identity.factory';
 import type { RuntimeHttp } from './runtime-http';
+import { selectRuntimeRole } from './role-auth-runtime';
 interface Tokens {
   accessToken: string;
   refreshToken: string;
@@ -62,23 +63,27 @@ export async function verifyIdentityAuth(
       { body: { nationalCode, code: otp.codeFor(input.phone!) } },
     );
     const setup = { nationalCode, challenge: first.challenge, password };
-    const created = await http.json<Tokens>(
+    const createdPrimary = await http.json<Tokens>(
       'POST',
       `${path}/first-login/set-password`,
       200,
       'set independent account password',
       { body: setup },
     );
+    const created =
+      context === 'ADMIN' ? await selectRuntimeRole(http, createdPrimary, path) : createdPrimary;
     await http.check('POST', `${path}/first-login/set-password`, 401, 'single-use proof replay', {
       body: setup,
     });
-    const login = await http.json<Tokens>(
+    const loginPrimary = await http.json<Tokens>(
       'POST',
       `${path}/login/password`,
       200,
       'context password login',
       { body: { nationalCode, password } },
     );
+    const login =
+      context === 'ADMIN' ? await selectRuntimeRole(http, loginPrimary, path) : loginPrimary;
     const me = await http.json<{
       id: string;
       personId: string;
@@ -105,13 +110,15 @@ export async function verifyIdentityAuth(
     await http.check('POST', `${path}/login/otp/request`, 200, 'context login OTP', {
       body: { nationalCode },
     });
-    const otpTokens = await http.json<Tokens>(
+    const otpPrimary = await http.json<Tokens>(
       'POST',
       `${path}/login/otp/verify`,
       200,
       'context OTP token issuance',
       { body: { nationalCode, code: otp.codeFor(input.phone!) } },
     );
+    const otpTokens =
+      context === 'ADMIN' ? await selectRuntimeRole(http, otpPrimary, path) : otpPrimary;
     const rotated = await http.json<Tokens>(
       'POST',
       `${path}/refresh`,

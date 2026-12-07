@@ -1,0 +1,46 @@
+<div
+  class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 to-blue-200 px-4 py-8"
+>
+  <!-- Background decoration -->
+  <div
+    class="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-brand/10 blur-3xl"
+  ></div>
+
+  <div
+    class="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-brand/10 blur-3xl"
+  ></div>
+
+  <!-- Authentication Card -->
+  <div
+    class="relative z-10 w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-xl shadow-slate-900/5 backdrop-blur-sm sm:p-8"
+  >
+    @if (stepLabel(); as label) {
+      <div class="mb-6">
+        <div class="flex gap-2" aria-hidden="true">
+          @for (s of segments(); track s) {
+            <span
+              class="h-1.5 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none"
+              [class.bg-brand]="s <= step()!"
+              [class.bg-slate-200]="s > step()!"
+            ></span>
+          }
+        </div>
+        <p class="mt-2 text-sm text-slate-600">{{ label }}</p>
+      </div>
+    }
+
+    <h1 class="text-2xl font-bold text-slate-900">
+      {{ heading() }}
+    </h1>
+
+    @if (subheading()) {
+      <p class="mb-6 mt-2 leading-7 text-slate-600">
+        {{ subheading() }}
+      </p>
+    } @else {
+      <div class="mb-6"></div>
+    }
+
+    <ng-content />
+  </div>
+</div>

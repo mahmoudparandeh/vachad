@@ -1,0 +1,123 @@
+@if (listError()) { <p role="alert" class="field-help">{{ listError() }} <button type="button" class="underline" (click)="getData()">تلاش دوباره</button></p> }
+<nz-table
+  #table
+  class="mobile-cards"
+  [nzData]="data()!"
+  [nzTotal]="meta()?.total!"
+  [nzLoading]="loading() || deleteLoading()"
+  [nzFrontPagination]="false"
+  [nzShowPagination]="true"
+  [nzPageIndex]="pageIndex"
+  [nzPageSize]="pageSize"
+  nzTableLayout="auto"
+  [nzScroll]="{ y: configStore.isMobile() ? 'calc(100svh - 380px)' : 'calc(100svh - 400px)' }"
+  (nzQueryParams)="queryParamsChanged($event)"
+>
+  <thead>
+    <tr>
+      <th
+        nzWidth="48px"
+        [nzChecked]="allChecked()"
+        [nzIndeterminate]="indeterminate()"
+        (nzCheckedChange)="onAllChecked($event)"
+      ></th>
+      <th nzWidth="100px">سطر</th>
+      <th>عکس و نام</th>
+      <th nzWidth="160px">شماره موبایل</th>
+      <th nzWidth="160px">کد ملی</th>
+      <th>نقش</th>
+      <th nzWidth="120px">وضعیت</th>
+      <th nzWidth="120px">عملیات</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (data of table.data; track data.id) {
+      <tr [class.ant-table-row-selected]="isSelected(data.id)">
+        <td
+          [nzChecked]="isSelected(data.id)"
+          (nzCheckedChange)="onItemChecked(data.id, $event)"
+        ></td>
+        <td data-label="سطر">{{ (request.page - 1) * request.limit + ($index + 1) }}</td>
+        <td data-label="عکس و نام">
+          @let avatarImage = data.avatar ? (data.avatar | bearer | async) : null;
+          <div class="flex min-w-0 items-center gap-2">
+            @if (data.avatar && avatarImage && !isAvatarUnavailable(data.avatar)) {
+              <button
+                type="button"
+                class="h-8 w-8 shrink-0 cursor-zoom-in overflow-hidden rounded-full border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                [attr.aria-label]="'پیش‌نمایش تصویر ' + data.name + ' ' + data.lastName"
+                (click)="previewAvatar(avatarImage, data.name + ' ' + data.lastName)"
+              >
+                <img
+                  class="h-full w-full rounded-full object-cover"
+                  [src]="avatarImage"
+                  [alt]="'تصویر پروفایل ' + data.name + ' ' + data.lastName"
+                  width="32"
+                  height="32"
+                  (error)="markAvatarUnavailable(avatarImage)"
+                />
+              </button>
+            } @else {
+              <nz-avatar
+                class="shrink-0"
+                [nzSize]="32"
+                [nzText]="data.name.trim().charAt(0) || '?'"
+                aria-hidden="true"
+              />
+            }
+            <span class="min-w-0 truncate">{{ data.name + ' ' + data.lastName }}</span>
+          </div>
+        </td>
+        <td data-label="شماره موبایل">{{ data.mobileNumber }}</td>
+        <td data-label="کد ملی">{{ data.nationalId }}</td>
+        <td data-label="نقش">
+          @for (role of data.roles; track role.id; let last = $last) {
+            {{ role.name }}
+            @if (!last) {
+              ،
+            }
+          } @empty {
+            —
+          }
+        </td>
+        <td data-label="وضعیت" [class]="data.isAdmin! | userStatusColor">
+          {{ data.isAdmin! | userStatus }}
+        </td>
+        <td data-label="عملیات">
+          <div class="flex items-center gap-2">
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              [disabled]="!can('users.delete')"
+              aria-label="حذف کاربر"
+              (click)="actionSelected.emit({ action: 'delete', user: data })"
+            >
+              <app-icon color="danger" iconName="delete" iconSize="x20" />
+            </button>
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              [disabled]="!can('users.update')"
+              aria-label="ویرایش کاربر"
+              (click)="actionSelected.emit({ action: 'edit', user: data })"
+            >
+              <app-icon color="warning" iconName="edit" iconSize="x20" />
+            </button>
+            <button
+              nz-button
+              nzType="text"
+              class="!p-0"
+              [disabled]="!can('users.read')"
+              aria-label="مشاهده کاربر"
+              (click)="actionSelected.emit({ action: 'view', user: data })"
+            >
+              <app-icon color="primary" iconName="eye" iconSize="x20" />
+            </button>
+          </div>
+        </td>
+      </tr>
+    }
+  </tbody>
+</nz-table>

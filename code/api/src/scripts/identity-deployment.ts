@@ -67,13 +67,18 @@ export interface DeploymentEvidence {
 function sha(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
-export function validateTarget(connectionString: string, target: 'isolated' | 'development') {
+export function validateTarget(
+  connectionString: string,
+  target: 'isolated' | 'development',
+  localPostgres = false,
+) {
   const url = new URL(connectionString);
   if (
     !['postgresql:', 'postgres:'].includes(url.protocol) ||
     !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
     !url.username ||
-    url.port !== '55432' ||
+    (localPostgres && target !== 'development') ||
+    url.port !== (localPostgres ? '5432' : '55432') ||
     !(target === 'isolated'
       ? /^\/vachad_(?:test|identity_test_[a-f0-9]{16})$/.test(url.pathname)
       : url.pathname === '/vachad') ||
@@ -295,9 +300,10 @@ export async function deployIdentity(
     evidencePath: string;
     cutoff?: string;
     issuerStopped?: boolean;
+    localPostgres?: boolean;
   },
 ): Promise<DeploymentEvidence> {
-  const url = validateTarget(connectionString, options.target);
+  const url = validateTarget(connectionString, options.target, options.localPostgres);
   if (options.target === 'development' && !options.issuerStopped)
     throw new Error('Development issuer must be stopped before deployment');
   const previous = existsSync(options.evidencePath)
@@ -391,7 +397,8 @@ async function main() {
   const parsed = config({ path: envPath, processEnv: {}, quiet: true }).parsed;
   const connectionString = parsed?.TEST_DATABASE_URL ?? parsed?.DATABASE_URL;
   if (!connectionString) throw new Error('Explicit database configuration is required');
-  validateTarget(connectionString, target);
+  const localPostgres = args.includes('--local-postgres');
+  validateTarget(connectionString, target, localPostgres);
   if (!args.includes('--execute')) {
     await readOnly(connectionString, preflightIdentities);
     process.stdout.write('Read-only identity preflight PASS; no deployment performed\n');
@@ -405,6 +412,7 @@ async function main() {
     evidencePath,
     ...(cutoff ? { cutoff } : {}),
     issuerStopped: args.includes('--issuer-stopped'),
+    localPostgres,
   });
   process.stdout.write(
     JSON.stringify({

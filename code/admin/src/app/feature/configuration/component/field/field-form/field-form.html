@@ -1,0 +1,59 @@
+<form nz-form nzLayout="vertical" [id]="formId()" novalidate (submit)="onSubmit($event)">
+  <!-- Name -->
+  @let nameError = firstError(form.name);
+  <nz-form-item>
+    <nz-form-label nzRequired nzFor="field-name">نام رشته</nz-form-label>
+    <nz-form-control [nzValidateStatus]="nameError ? 'error' : ''" [nzErrorTip]="nameError ?? ''">
+      <nz-input-wrapper>
+        <input
+          id="field-name"
+          nz-input
+          nzSize="large"
+          class="bg-natural pe-10"
+          placeholder="نام رشته"
+          [formField]="form.name"
+        />
+        <app-icon nzInputSuffix iconName="edit" iconSize="x20" />
+      </nz-input-wrapper>
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- Parent -->
+  <nz-form-item class="mb-5">
+    <nz-form-label>والد</nz-form-label>
+    <nz-form-control>
+      <nz-select
+        class="w-full"
+        nzSize="large"
+        nzPlaceHolder="انتخاب والد"
+        [nzShowSearch]="true"
+        (nzOnSearch)="searchFields($event)"
+        [nzOptions]="parents()"
+        [formField]="form.parentId"
+        nzServerSearch
+        nzAllowClear
+      />
+    </nz-form-control>
+  </nz-form-item>
+
+  <!-- Status -->
+  @let statusError = firstError(form.status);
+  <nz-form-item>
+    <nz-form-label nzRequired nzFor="status">وضعیت</nz-form-label>
+    <nz-form-control
+      [nzValidateStatus]="statusError ? 'error' : ''"
+      [nzErrorTip]="statusError ?? ''"
+    >
+      <nz-select
+        nzSize="large"
+        nzId="status"
+        [formField]="form.status"
+        nzPlaceHolder="انتخاب وضعیت"
+      >
+        @for (option of statusOptions; track option.value) {
+          <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+        }
+      </nz-select>
+    </nz-form-control>
+  </nz-form-item>
+</form>

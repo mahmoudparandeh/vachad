@@ -28,7 +28,7 @@ interface UserResponse {
   nationalCode: string;
   phone: string;
   status: UserStatus;
-  role: { id: string; slug: string; name: string };
+  roles: Array<{ id: string; slug: string; name: string }>;
   avatar: { id: string; url: string } | null;
   deletedAt: string | null;
 }
@@ -93,7 +93,7 @@ describeWithDatabase('Users module (e2e)', () => {
     expect(createdUser.nationalCode).toBe(
       `${createdNationalCode.slice(0, 3)}***${createdNationalCode.slice(-4)}`,
     );
-    expect(createdUser.role.slug).toBe(USER_ROLE_SLUG);
+    expect(createdUser.roles.map((role) => role.slug)).toEqual([USER_ROLE_SLUG]);
     expect(createdUser.deletedAt).toBeNull();
   });
 
@@ -175,6 +175,7 @@ describeWithDatabase('Users module (e2e)', () => {
   });
 
   it('revokes sessions and refresh tokens when the user is deactivated', async () => {
+    const token = await signAccessToken(app, createdUser.id);
     const session = await prisma.base.session.create({
       data: { userId: createdUser.id, userAgent: 'e2e', ipAddress: '127.0.0.1' },
       select: { id: true },
@@ -206,7 +207,6 @@ describeWithDatabase('Users module (e2e)', () => {
     expect(storedSession.revokedAt).not.toBeNull();
     expect(storedToken.revokedAt).not.toBeNull();
 
-    const token = await signAccessToken(app, createdUser.id);
     await request(server()).get(`/api/v1/users/${createdUser.id}`).set(bearer(token)).expect(401);
 
     await request(server())
@@ -217,6 +217,7 @@ describeWithDatabase('Users module (e2e)', () => {
   });
 
   it('soft deletes a user, hides it from reads and rejects its token', async () => {
+    const token = await signAccessToken(app, createdUser.id);
     await request(server())
       .delete(`/api/v1/users/${createdUser.id}`)
       .set(bearer(adminToken))
@@ -227,7 +228,6 @@ describeWithDatabase('Users module (e2e)', () => {
       .set(bearer(adminToken))
       .expect(404);
 
-    const token = await signAccessToken(app, createdUser.id);
     await request(server()).get(`/api/v1/users/${createdUser.id}`).set(bearer(token)).expect(401);
   });
 

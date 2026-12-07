@@ -8,7 +8,7 @@ import { createTestApp } from './create-test-app';
 import { createTestUser, ensureRbac } from './fixtures/auth.helper';
 import { testOtp } from './fixtures/otp.helper';
 import { PasswordService } from '@modules/auth/password.service';
-import { bearer } from './fixtures/auth.helper';
+import { bearer, completeAdminRole } from './fixtures/auth.helper';
 
 describe('Authentication flows (e2e)', () => {
   let app: INestApplication;
@@ -34,7 +34,7 @@ describe('Authentication flows (e2e)', () => {
       .expect(200);
     return {
       user,
-      tokens: (response.body as { data: { accessToken: string; refreshToken: string } }).data,
+      tokens: await completeAdminRole(app, (response.body as { data: unknown }).data, user.roleId),
     };
   }
 
@@ -78,7 +78,11 @@ describe('Authentication flows (e2e)', () => {
       .post('/api/v1/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'Old-test-password-42' })
       .expect(200);
-    const other = (second.body as { data: { accessToken: string } }).data;
+    const other = await completeAdminRole(
+      app,
+      (second.body as { data: unknown }).data,
+      user.roleId,
+    );
     await http.post('/api/v1/auth/logout').set(bearer(tokens.accessToken)).expect(200);
     await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(401);
     await http.get('/api/v1/auth/me').set(bearer(other.accessToken)).expect(200);
@@ -95,7 +99,8 @@ describe('Authentication flows (e2e)', () => {
       .expect(200);
     const body = { nationalCode: user.nationalCode, code: testOtp.codeFor(user.phone) };
     const response = await http.post('/api/v1/auth/login/otp/verify').send(body).expect(200);
-    expect((response.body as { data: object }).data).toHaveProperty('accessToken');
+    expect((response.body as { data: object }).data).toHaveProperty('requiresRoleSelection', true);
+    await completeAdminRole(app, (response.body as { data: unknown }).data, user.roleId);
     await http.post('/api/v1/auth/login/otp/verify').send(body).expect(401);
   });
 
@@ -136,7 +141,12 @@ describe('Authentication flows (e2e)', () => {
         password: 'Strong-test-password-42',
       })
       .expect(200);
-    const tokens = (setup.body as { data: { accessToken: string; refreshToken: string } }).data;
+    expect((setup.body as { data: object }).data).not.toHaveProperty('accessToken');
+    const tokens = await completeAdminRole(
+      app,
+      (setup.body as { data: unknown }).data,
+      user.roleId,
+    );
     expect(tokens.accessToken).toEqual(expect.any(String));
     expect(tokens.refreshToken).toEqual(expect.any(String));
     const stored = await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } });
@@ -162,7 +172,11 @@ describe('Authentication flows (e2e)', () => {
       .post('/api/v1/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'Old-test-password-42' })
       .expect(200);
-    const tokens = (login.body as { data: { accessToken: string; refreshToken: string } }).data;
+    const tokens = await completeAdminRole(
+      app,
+      (login.body as { data: unknown }).data,
+      user.roleId,
+    );
     await http
       .post('/api/v1/auth/forgot-password/request-otp')
       .send({ nationalCode: user.nationalCode })

@@ -1,0 +1,48 @@
+<nz-drawer
+  [nzVisible]="open()"
+  [nzClosable]="false"
+  [nzWidth]="'min(100vw, 420px)'"
+  [nzTitle]="titleTpl"
+  (nzOnClose)="open.set(false)"
+>
+  <ng-container *nzDrawerContent>
+    @if (company(); as company) {
+      <div class="flex flex-col gap-2 w-full border border-b_natural rounded-md p-3">
+        <div class="flex items-center gap-1 justify-between">
+          <span>نام شرکت:</span>
+          <span>{{ company.name }}</span>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center gap-1 justify-between">
+          <span>وضعیت:</span>
+          <span [class]="company.status | companyStatusIconColor">{{
+            company.status | companyStatus
+          }}</span>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center gap-1 justify-between">
+          <span>کارفرما:</span>
+          <span>{{ company.parent?.name || '-' }}</span>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center gap-1 justify-between">
+          <span>تاریخ ایجاد:</span>
+          <span dir="ltr">{{ company.createdAt | persianDate: 'datetime' }}</span>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center gap-1 justify-between">
+          <span>تاریخ ویرایش:</span>
+          <span dir="ltr">{{ company.updatedAt | persianDate: 'datetime' }}</span>
+        </div>
+      </div>
+    }
+  </ng-container>
+</nz-drawer>
+<ng-template #titleTpl>
+  <div class="flex items-center justify-between">
+    <span class="desktop-body1-medium">{{ 'اطلاعات شرکت ' + company()?.name }}</span>
+    <button aria-label="Close" (click)="open.set(false)">
+      <app-icon iconName="close" iconSize="x20" />
+    </button>
+  </div>
+</ng-template>

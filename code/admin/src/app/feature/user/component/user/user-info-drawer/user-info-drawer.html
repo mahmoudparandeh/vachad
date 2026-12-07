@@ -1,0 +1,75 @@
+<nz-drawer
+  [nzVisible]="open()"
+  [nzClosable]="false"
+  nzWrapClassName="md:!max-w-[420px] !w-full"
+  [nzTitle]="titleTpl"
+  (nzOnClose)="open.set(false)"
+>
+  <ng-container *nzDrawerContent>
+    @if (user(); as user) {
+      <dl class="m-0 flex w-full flex-col rounded-md border border-gray-200 p-3">
+        <div class="flex items-center justify-between gap-4">
+          <dt>شناسه:</dt>
+          <dd class="m-0 text-end">{{ user.id }}</dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center justify-between gap-4">
+          <dt>نام:</dt>
+          <dd class="m-0 text-end">{{ user.name }}</dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center justify-between gap-4">
+          <dt>شماره موبایل:</dt>
+          <dd class="m-0" dir="ltr">{{ user.mobileNumber || '—' }}</dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center justify-between gap-4">
+          <dt>کد ملی:</dt>
+          <dd class="m-0" dir="ltr">{{ user.nationalId || '—' }}</dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center justify-between gap-4">
+          <dt>نقش:</dt>
+          <dd class="m-0 text-end">
+            @if (user.roles.length) {
+              @for (role of user.roles; track role.id; let last = $last) {
+                {{ role.name }}
+                @if (!last) {
+                  ،
+                }
+              }
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center justify-between gap-4">
+          <dt>وضعیت:</dt>
+          <dd class="m-0" [class]="user.isAdmin! | userStatusColor">
+            {{ user.isAdmin! | userStatus }}
+          </dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center gap-1 justify-between">
+          <dt>تاریخ ایجاد:</dt>
+          <dd dir="ltr">{{ user.createdAt | persianDate: 'datetime' }}</dd>
+        </div>
+        <nz-divider class="!my-2" />
+        <div class="flex items-center gap-1 justify-between">
+          <dt>تاریخ ویرایش:</dt>
+          <dd dir="ltr">{{ user.updatedAt | persianDate: 'datetime' }}</dd>
+        </div>
+      </dl>
+    }
+  </ng-container>
+</nz-drawer>
+
+<ng-template #titleTpl>
+  <div class="flex items-center justify-between gap-2">
+    <span class="desktop-body1-medium">{{ 'اطلاعات کاربر ' + (user()?.name ?? '') }}</span>
+    <button aria-label="Close" (click)="open.set(false)">
+      <app-icon iconName="close" iconSize="x20" />
+    </button>
+  </div>
+</ng-template>

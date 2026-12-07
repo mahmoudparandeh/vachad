@@ -1,0 +1,294 @@
+<form
+  [id]="fileId + '-form'"
+  class="flex min-w-0 flex-col gap-4 leading-normal"
+  (submit)="submit($event)"
+>
+  <p class="m-0 text-base">
+    برای ورود اطلاعات از فایل یا دریافت خروجی اکسل، عملیات موردنظر را انتخاب کنید.
+  </p>
+
+  <fieldset class="m-0 min-w-0 border-0 p-0" [disabled]="busy()">
+    <legend class="mb-2 text-sm font-medium">نوع عملیات</legend>
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <label
+        class="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2 hover:border-brand has-checked:border-brand has-checked:bg-neutral-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand has-disabled:cursor-not-allowed has-disabled:opacity-60"
+      >
+        <input
+          class="accent-brand"
+          type="radio"
+          name="operation"
+          value="import"
+          [checked]="action() === 'import'"
+          (change)="choose('import')"
+        />
+        <span>ورود اطلاعات</span>
+      </label>
+      <label
+        class="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2 hover:border-brand has-checked:border-brand has-checked:bg-neutral-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand has-disabled:cursor-not-allowed has-disabled:opacity-60"
+      >
+        <input
+          class="accent-brand"
+          type="radio"
+          name="operation"
+          value="export"
+          [checked]="action() === 'export'"
+          (change)="choose('export')"
+        />
+        <span>خروجی اکسل</span>
+      </label>
+    </div>
+  </fieldset>
+
+  @if (!data.columns.length) {
+    <p role="alert" class="m-0 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
+      ستون‌های فایل تعریف نشده‌اند. تنظیمات این پنجره را بررسی کنید.
+    </p>
+  }
+
+  @if (action() === 'import') {
+    <section class="flex min-w-0 flex-col gap-2 rounded-lg bg-neutral-50 p-4">
+      <p class="m-0">عنوان ستون‌های فایل باید با ستون‌های تعریف‌شده یکسان باشد.</p>
+      <p class="m-0 wrap-anywhere text-sm text-neutral-700">
+        ستون‌های موردنیاز:
+        @for (column of data.columns; track $index) {
+          <bdi>{{ column.header }}</bdi>
+          @if (!$last) {
+            ،
+          }
+        }
+      </p>
+      @for (instruction of data.importInstructions ?? []; track $index) {
+        <p class="m-0 max-w-prose text-sm text-neutral-700">{{ instruction }}</p>
+      }
+      <label class="font-medium" [for]="fileId">فایل اکسل یا CSV</label>
+      <nz-upload
+        [nzId]="fileId"
+        nzAccept=".xlsx,.xls,.csv"
+        [nzBeforeUpload]="beforeUpload"
+        [nzShowUploadList]="false"
+        [nzDisabled]="busy()"
+      >
+        <button
+          #filePicker
+          class="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          nz-button
+          nzSize="large"
+          type="button"
+          aria-label="انتخاب فایل اکسل یا CSV"
+          (keydown.enter)="$event.stopPropagation()"
+          [disabled]="busy()"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [attr.aria-describedby]="fileId + '-help' + (error() ? ' ' + fileId + '-error' : '')"
+        >
+          {{ file() ? 'تغییر فایل' : 'انتخاب فایل' }}
+        </button>
+      </nz-upload>
+      @if (file(); as selectedFile) {
+        <div
+          class="flex min-w-0 flex-col gap-2 rounded-lg border border-neutral-300 bg-white p-4 sm:flex-row sm:items-center"
+        >
+          <p class="m-0 min-w-0 flex-1 wrap-anywhere text-sm">
+            فایل انتخاب‌شده: <bdi>{{ selectedFile.name }}</bdi>
+          </p>
+          <button
+            class="min-h-11 self-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:self-auto"
+            nz-button
+            nzSize="large"
+            type="button"
+            [disabled]="busy()"
+            (click)="removeFile()"
+          >
+            حذف فایل انتخاب‌شده
+          </button>
+        </div>
+      }
+      @if (busy() && !pendingImport()) {
+        <div class="rounded-lg border border-neutral-300 bg-white p-4">
+          <p class="m-0 flex items-center gap-2 text-sm" role="status" aria-atomic="true">
+            @if (readPercent() === 100) {
+              <nz-spin nzSimple aria-hidden="true" />
+              <span>خواندن فایل کامل شد. در حال بررسی ساختار و ردیف‌های فایل…</span>
+            } @else {
+              @if (readPercent() === null) {
+                <nz-spin nzSimple aria-hidden="true" />
+              }
+              <span
+                >در حال خواندن فایل در مرورگر…
+                @if (readPercent() !== null) {
+                  {{ readPercent() }}٪
+                }
+              </span>
+            }
+          </p>
+          @if (readPercent() !== 100) {
+            <div
+              role="progressbar"
+              aria-label="خواندن فایل در مرورگر"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="readPercent()"
+            >
+              @if (readPercent() !== null) {
+                <nz-progress [nzPercent]="readPercent()!" [nzShowInfo]="false" aria-hidden="true" />
+              }
+            </div>
+          }
+        </div>
+      }
+      <p class="m-0 text-xs text-neutral-700" [id]="fileId + '-help'">
+        فرمت‌های مجاز: XLSX، XLS، CSV · حداکثر حجم: {{ maxFileSizeMb }} مگابایت
+      </p>
+      <p class="m-0 text-xs text-neutral-700">
+        فایل فقط در مرورگر خوانده می‌شود و به سرور ارسال نمی‌شود.
+      </p>
+      <p class="m-0 text-xs text-neutral-700">
+        حداکثر تعداد ردیف: {{ data.importOptions?.maxRows ?? 10000 }}. با «ورود اطلاعات» فایل بررسی
+        و پیش‌نمایش نمایش داده می‌شود. پس از بازبینی، با «درون ریزی» اطلاعات را تأیید کنید.
+      </p>
+    </section>
+    <p class="sr-only" aria-live="polite" aria-atomic="true">
+      @if (pendingImport(); as preview) {
+        تعداد ردیف‌های تأییدشده: {{ preview.data.length }}. صفحهٔ {{ previewPageIndex() }} از
+        {{ previewPageCount() }}.
+      }
+    </p>
+    @if (pendingImport(); as preview) {
+      <section
+        class="flex min-w-0 flex-col gap-2"
+        [attr.aria-labelledby]="fileId + '-preview-title'"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3
+            #previewHeading
+            class="import-export-preview-heading m-0 text-base font-medium"
+            [id]="fileId + '-preview-title'"
+            [attr.aria-describedby]="
+              data.importConfirmationNotice ? fileId + '-confirmation-notice' : null
+            "
+            tabindex="-1"
+          >
+            پیش‌نمایش اطلاعات
+          </h3>
+          <p class="m-0 text-sm">{{ preview.data.length }} ردیف برای بازبینی</p>
+        </div>
+        @if (data.importConfirmationNotice) {
+          <p class="m-0 text-sm text-neutral-700" [id]="fileId + '-confirmation-notice'">
+            {{ data.importConfirmationNotice }}
+          </p>
+        }
+        <nz-table
+          #previewTable
+          class="block min-w-0 max-w-full"
+          nzSize="small"
+          nzTableLayout="fixed"
+          [nzData]="preview.data"
+          [nzFrontPagination]="true"
+          [nzPageIndex]="previewPageIndex()"
+          (nzPageIndexChange)="previewPageIndex.set($event)"
+          [nzPageSize]="previewPageSize"
+          [nzShowSizeChanger]="false"
+          [nzSimple]="true"
+          [nzScroll]="{ x: previewWidth }"
+          (keydown.enter)="preventPreviewSubmit($event)"
+        >
+          <thead>
+            <tr>
+              @for (column of data.columns; track $index) {
+                <th scope="col" class="whitespace-normal">
+                  <bdi>{{ column.header }}</bdi>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of previewTable.data; track $index) {
+              <tr>
+                @for (column of data.columns; track $index) {
+                  <td class="whitespace-normal">
+                    <bdi>{{ previewValue(row, column) }}</bdi>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+        <p class="m-0 text-sm">
+          همهٔ صفحه‌ها را بازبینی کنید. برای تأیید و بازگرداندن تمام ردیف‌ها به بخش مربوطه، «درون
+          ریزی» را بزنید. برای بررسی فایل دیگری، «تغییر فایل» را انتخاب کنید.
+        </p>
+        <p class="m-0 text-sm text-neutral-700" [id]="fileId + '-preview-help'">
+          برای دیدن همهٔ ستون‌ها، جدول را به چپ یا راست بکشید؛ با صفحه‌کلید، جدول را انتخاب و از
+          کلیدهای جهت استفاده کنید.
+        </p>
+      </section>
+    }
+  } @else {
+    <section class="flex min-w-0 flex-col gap-2 rounded-lg bg-neutral-50 p-4">
+      @if (rowCount) {
+        <p class="m-0">تعداد {{ rowCount }} ردیف اطلاعات در قالب فایل اکسل دریافت می‌شود.</p>
+      } @else {
+        <p class="m-0" role="status">اطلاعاتی برای دریافت خروجی وجود ندارد.</p>
+      }
+      <p class="m-0 text-xs text-neutral-700">
+        خروجی فقط شامل اطلاعاتی است که این بخش در اختیار پنجره قرار داده است.
+      </p>
+    </section>
+  }
+
+  @if (error()) {
+    <div
+      class="wrap-anywhere rounded-lg border border-red-300 bg-red-50 p-4 text-red-800"
+      role="alert"
+      [id]="fileId + '-error'"
+    >
+      <p class="m-0">{{ error() }}</p>
+      @if (rowErrors().length) {
+        <ul
+          class="mb-0 mt-2 max-h-48 list-disc overflow-y-auto ps-6"
+          tabindex="0"
+          aria-label="خطاهای ردیف‌ها"
+        >
+          @for (item of visibleErrors(); track $index) {
+            <!-- prettier-ignore -->
+            <li>ردیف {{ item.row }}@if (item.column) {، ستون {{ item.column }}}: {{ errorMessage(item) }}</li>
+          }
+        </ul>
+        @if (rowErrors().length > 20) {
+          <p class="mb-0 mt-2">۲۰ خطای اول از {{ rowErrors().length }} خطا نمایش داده شده است.</p>
+        }
+      }
+    </div>
+  }
+
+  @if (busy() && action() === 'export') {
+    <p class="m-0 text-sm" role="status">در حال آماده‌سازی خروجی…</p>
+  }
+</form>
+
+<ng-template nzModalFooter>
+  <div dir="rtl" lang="fa" class="flex justify-end gap-2">
+    <button
+      class="min-h-11 flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-none"
+      nz-button
+      nzSize="large"
+      type="button"
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      انصراف
+    </button>
+    <button
+      class="min-h-11 flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-none"
+      nz-button
+      nzType="primary"
+      nzSize="large"
+      type="submit"
+      [attr.form]="fileId + '-form'"
+      [nzLoading]="busy()"
+      [disabled]="!canSubmit()"
+      [attr.aria-label]="primaryActionLabel()"
+    >
+      {{ primaryActionLabel() }}
+    </button>
+  </div>
+</ng-template>

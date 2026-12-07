@@ -1,0 +1,22 @@
+<footer
+  class="flex w-full bg-white items-center justify-between p-xl fixed bottom-0 border border-t"
+>
+  @for (item of navItems; track $index) {
+    <a
+      [routerLink]="item.route"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+      class="nav-item relative flex flex-col gap-2"
+    >
+      @if (
+        (router.url === '/' && item.route === '/') ||
+        (router.url.startsWith(item.route) && item.route !== '/')
+      ) {
+        <app-icon [iconName]="item.iconSelected" iconSize="x24" />
+      } @else {
+        <app-icon [iconName]="item.icon" iconSize="x24" />
+      }
+      <div class="mobile-footnote-regular">{{ item.label }}</div>
+    </a>
+  }
+</footer>

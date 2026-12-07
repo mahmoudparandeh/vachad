@@ -47,9 +47,67 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
     'UpdateUnifiedCompanionDto',
     'CreateUnifiedUserDto',
     'UpdateUnifiedUserDto',
+    'SelectRoleDto',
+    'SwitchRoleDto',
+    'RefreshDto',
   ]) {
     const schema = schemas[name];
     if (schema && !('$ref' in schema)) schema.additionalProperties = false;
+  }
+  for (const name of ['UserInputDto', 'CreateUserDto']) {
+    const schema = schemas[name];
+    if (schema && !('$ref' in schema))
+      schema.oneOf = [
+        { required: ['roleIds'], not: { required: ['roleId'] } },
+        { required: ['roleId'], not: { required: ['roleIds'] } },
+      ];
+  }
+  for (const name of ['UpdateUserInputDto', 'UpdateUserDto']) {
+    const schema = schemas[name];
+    if (schema && !('$ref' in schema)) schema.not = { required: ['roleId', 'roleIds'] };
+  }
+  for (const prefix of ['auth', 'admin/auth']) {
+    for (const route of ['login/password', 'first-login/set-password']) {
+      const operation = document.paths[`/${appConfig.apiPrefix}/${prefix}/${route}`]?.post;
+      if (operation) {
+        operation.responses['200'] = {
+          description: 'مدرک ورود تأیید شد؛ انتخاب نقش هنوز الزامی است و هیچ توکنی صادر نشده است.',
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/RoleSelectionEnvelopeDto' },
+            },
+          },
+        };
+        operation.responses['403'] = {
+          description: 'هیچ نقش قابل استفاده‌ای برای حساب موجود نیست؛ NO_USABLE_ROLES.',
+        };
+      }
+    }
+    for (const route of ['login/otp/verify', 'refresh']) {
+      const operation = document.paths[`/${appConfig.apiPrefix}/${prefix}/${route}`]?.post;
+      if (operation)
+        operation.responses['200'] = {
+          description:
+            route === 'refresh'
+              ? 'نوسازی در همان نقش نشست یا مجوز محدود انتخاب مجدد پس از مصرف مدرک معتبر نوسازی.'
+              : 'انتخاب نقش پس از ورود با کد؛ برای حساب بدون رمز، ابتدا چالش تنظیم رمز.',
+          content: {
+            'application/json': {
+              schema: {
+                oneOf: [
+                  { $ref: '#/components/schemas/RoleSelectionEnvelopeDto' },
+                  {
+                    $ref:
+                      route === 'refresh'
+                        ? '#/components/schemas/TokenEnvelopeDto'
+                        : '#/components/schemas/ChallengeEnvelopeDto',
+                  },
+                ],
+              },
+            },
+          },
+        };
+    }
   }
   for (const [name, key] of [
     ['UpdateUnifiedPersonnelDto', 'personnel'],

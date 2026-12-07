@@ -73,3 +73,5 @@ seed نقش‌ها و مجوزهای سیستمی را به همین ماتری�
 > Personnel adds `personnel.create/read/update/delete`; only the existing super-admin default gains them. See [Personnel Management](21-personnel.md).
 > `personnel-companions.create/read/update/delete` default only to super-admin: [Companions](22-personnel-companions.md).
 > مجوزهای `persons.read/create/update` فقط به super-admin پیش‌فرض اضافه می‌شوند. ایجاد قدیمی کاربر نیز اکنون به `persons.read` و برای شخص جدید `persons.create` نیاز دارد؛ ویرایش هویت مشترک در هر قرارداد به `persons.update` نیاز دارد. ویرایش صرفاً کسب‌وکار مستقل است: [قرارداد و جدول مجوزهای یکپارچه](23-unified-person-apis.md).
+
+> هر مدیر می‌تواند چند تخصیص `UserRole` داشته باشد ولی هر نشست فقط یک نقش فعال دارد. هیچ اجتماع مجوزی از نقش‌های دیگر انجام نمی‌شود؛ واگذاری نقش نیز از همین زمینه پیروی می‌کند: [انتخاب اجباری و تغییر نقش](24-multi-role-authentication.md).

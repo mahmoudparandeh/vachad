@@ -1,0 +1,42 @@
+<nz-drawer
+  [nzVisible]="open()"
+  [nzClosable]="false"
+  nzWrapClassName="md:!max-w-[540px] !w-full"
+  [nzTitle]="titleTpl"
+  [nzFooter]="footerTpl"
+  (nzOnClose)="open.set(false)"
+>
+  <!-- Lazy content: the form is destroyed on close, so it is fresh on every open -->
+  <ng-container *nzDrawerContent>
+    <app-unit-form
+      [formId]="formId"
+      [initialValue]="initialValue()"
+      (submitted)="onUpsert($event)"
+    />
+  </ng-container>
+</nz-drawer>
+
+<ng-template #titleTpl>
+  <div class="flex items-center justify-between">
+    <span class="desktop-body1-medium">{{
+      mode() === 'Create' ? 'ایجاد واحد جدید' : 'ویرایش واحد'
+    }}</span>
+    <button aria-label="Close" (click)="open.set(false)">
+      <app-icon iconName="close" iconSize="x20" />
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #footerTpl>
+  <button
+    nz-button
+    nzType="primary"
+    nzSize="large"
+    nzBlock
+    type="submit"
+    [attr.form]="formId"
+    [nzLoading]="loading() || save.saving()"
+  >
+    {{ mode() === 'Create' ? 'ایجاد' : 'ویرایش' }}
+  </button>
+</ng-template>

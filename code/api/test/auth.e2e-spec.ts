@@ -60,9 +60,10 @@ describeWithDatabase('Authentication boundaries (e2e)', () => {
   it('rejects tokens of a soft-deleted user', async () => {
     const user = await createTestUser(prisma, {
       roleSlug: USER_ROLE_SLUG,
-      deletedAt: new Date(),
     });
     const token = await signAccessToken(app, user.id);
+
+    await prisma.base.user.update({ where: { id: user.id }, data: { deletedAt: new Date() } });
 
     const response = await request(app.getHttpServer() as Server)
       .get('/api/v1/users')
@@ -75,10 +76,13 @@ describeWithDatabase('Authentication boundaries (e2e)', () => {
   it('rejects tokens of an INACTIVE user with the account-inactive message', async () => {
     const user = await createTestUser(prisma, {
       roleSlug: USER_ROLE_SLUG,
-      status: UserStatus.INACTIVE,
     });
     const token = await signAccessToken(app, user.id);
 
+    await prisma.base.user.update({
+      where: { id: user.id },
+      data: { status: UserStatus.INACTIVE },
+    });
     const response = await request(app.getHttpServer() as Server)
       .get('/api/v1/users')
       .set(bearer(token))

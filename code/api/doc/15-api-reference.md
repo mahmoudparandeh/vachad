@@ -121,3 +121,5 @@ include/only حذف‌شده‌ها علاوه بر read به restore نیاز �
 > Personnel Management: see [the six protected endpoints, request/response contract and filters](21-personnel.md).
 > Personnel Companions adds six ADMIN operations with mandatory parent filtering on `/all`: [contract](22-personnel-companions.md).
 > مرحله سوم: `POST /api/v1/persons/lookup` فقط خواندنی و محافظت‌شده، و POST/PATCH یکپارچه person با personnel/user/companion. تمام مسیرهای قبلی باقی‌اند؛ PATCH همراه دیگر personId را نمی‌پذیرد. موجودی واقعی اکنون ۱۰۷ عملیات است: [قراردادهای جدید و سازگاری](23-unified-person-apis.md).
+
+> تغییر چندنقشی مدیران: ورود اولیه فقط مجوز محدود انتخاب نقش می‌دهد؛ پاسخ کاربر دارای `roles` و پاسخ نشست دارای `activeRole` است. شش عملیات مستند شامل نام‌های مستعار مدیر افزوده شده و موجودی ۱۱۳ عملیات است: [قرارداد و مهاجرت](24-multi-role-authentication.md).

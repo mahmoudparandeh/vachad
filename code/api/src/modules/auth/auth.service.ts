@@ -4,12 +4,13 @@ import { OtpPurpose, AuthChallengePurpose } from '@/generated/prisma/enums';
 import { PrismaService } from '@/prisma/prisma.service';
 import { OtpService } from '@modules/otp/otp.service';
 import { revokeAccountAccess, unauthorized } from './auth-transaction';
-import { ChallengeService } from './challenge.service';
+import { ChallengeService, roleSelectionHash } from './challenge.service';
 import { TokenService } from './token.service';
 import { PasswordService } from './password.service';
 import { FilesService } from '@modules/files/files.service';
 import { PermissionResolver } from '@modules/rbac/permission-resolver.service';
 import type { AccountPrincipal } from '@common/interfaces/authenticated-user.interface';
+import { assignedRoles, lockAssignedRole } from './role-context';
 import { maskNationalCode, maskPhone } from '@common/utils/mask';
 import {
   loadAccount,
@@ -67,13 +68,17 @@ export class AuthService {
     if (identity.accountType === 'WEBSITE') return common;
     const user = await this.prisma.client.user.findUnique({
       where: { id: identity.id },
-      include: { role: true, avatarFile: true },
+      include: { avatarFile: true },
     });
     if (!user) throw unauthorized();
     return {
       ...common,
-      role: { id: user.role.id, name: user.role.name, slug: user.role.slug },
-      permissions: [...(await this.permissions.getPermissionSlugs(user.roleId))],
+      activeRole: (await assignedRoles(this.prisma.base, user.id)).find(
+        (role) => role.id === identity.roleId,
+      ),
+      roles: await assignedRoles(this.prisma.base, user.id),
+      sessionId: identity.sessionId,
+      permissions: [...(await this.permissions.getPermissionSlugs(identity.roleId))],
       avatar:
         user.avatarFile && !user.avatarFile.deletedAt
           ? {
@@ -128,7 +133,9 @@ export class AuthService {
         throw unauthorized();
       if (!(await this.otp.verify(tx, account, effective, code))) return null;
       if (effective === OtpPurpose.LOGIN)
-        return this.tokens.toResponse(await this.tokens.issue(tx, account));
+        return type === 'ADMIN'
+          ? this.challenges.roleSelection(tx, account)
+          : this.tokens.toResponse(await this.tokens.issue(tx, account));
       return this.challenges.issue(tx, account, effective);
     });
     if (!result) throw unauthorized();
@@ -162,7 +169,9 @@ export class AuthService {
         await revokeAccountAccess(tx, type, account.id);
         return undefined;
       }
-      return this.tokens.toResponse(await this.tokens.issue(tx, account));
+      return type === 'ADMIN'
+        ? this.challenges.roleSelection(tx, account)
+        : this.tokens.toResponse(await this.tokens.issue(tx, account));
     });
   }
   async loginPassword(nationalCode: string, password: string, type: AccountType = 'ADMIN') {
@@ -178,7 +187,9 @@ export class AuthService {
         normalizeNationalCode(nationalCode),
       );
       if (account.password !== current.password) throw unauthorized();
-      return this.tokens.toResponse(await this.tokens.issue(tx, account));
+      return type === 'ADMIN'
+        ? this.challenges.roleSelection(tx, account)
+        : this.tokens.toResponse(await this.tokens.issue(tx, account));
     });
   }
   async requestOtp(nationalCode: string, purpose: OtpPurpose, type: AccountType = 'ADMIN') {
@@ -209,5 +220,69 @@ export class AuthService {
   }
   identify(_nationalCode: string, _type: AccountType = 'ADMIN') {
     return { flow: 'CONTINUE', methods: ['PASSWORD', 'OTP'] };
+  }
+  availableRoles(identity: AccountPrincipal) {
+    if (identity.accountType !== 'ADMIN') throw unauthorized();
+    return assignedRoles(this.prisma.base, identity.id);
+  }
+  async selectRole(selectionToken: string, roleId: string) {
+    const pending = await this.prisma.base.authChallenge.findUnique({
+      where: { tokenHash: roleSelectionHash(selectionToken) },
+    });
+    if (
+      !pending?.userId ||
+      pending.websiteUserId ||
+      pending.purpose !== AuthChallengePurpose.ROLE_SELECTION
+    )
+      throw unauthorized();
+    return this.prisma.base.$transaction(async (tx) => {
+      await lockAccount(tx, 'ADMIN', pending.userId!);
+      const account = await requireAccount(tx, 'ADMIN', pending.userId!);
+      const activeRole = await lockAssignedRole(tx, account.id, roleId);
+      // All validation precedes consumption; rollback also covers session/token creation.
+      if (pending.sessionId) {
+        const session = await tx.session.findFirst({
+          where: {
+            id: pending.sessionId,
+            ...ownerWhere('ADMIN', account.id),
+            revokedAt: null,
+            deletedAt: null,
+          },
+        });
+        if (!session) throw unauthorized();
+        await tx.session.update({
+          where: { id: session.id },
+          data: {
+            activeRoleId: roleId,
+            updatedAt: new Date(Math.max(Date.now(), session.updatedAt.getTime() + 1)),
+          },
+        });
+      }
+      await this.challenges.consume(
+        tx,
+        account,
+        AuthChallengePurpose.ROLE_SELECTION,
+        selectionToken,
+      );
+      const issued = await this.tokens.issue(tx, account, {
+        ...(pending.sessionId ? { sessionId: pending.sessionId } : {}),
+        activeRoleId: roleId,
+      });
+      return {
+        ...this.tokens.toResponse(issued),
+        authenticated: true,
+        activeRole,
+        user: {
+          id: account.id,
+          personId: account.personId,
+          firstName: account.person.firstName,
+          lastName: account.person.lastName,
+        },
+      };
+    });
+  }
+  switchRole(identity: AccountPrincipal, roleId: string) {
+    if (identity.accountType !== 'ADMIN') throw unauthorized();
+    return this.tokens.switchRole(identity, roleId);
   }
 }

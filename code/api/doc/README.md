@@ -31,3 +31,5 @@
 Personnel Management: [21-personnel.md](21-personnel.md).
 Personnel Companions: [22-personnel-companions.md](22-personnel-companions.md).
 Unified Person APIs: [23-unified-person-apis.md](23-unified-person-apis.md).
+
+نقش‌های متعدد و انتخاب اجباری نقش مدیر: [راهنمای قرارداد و مهاجرت](24-multi-role-authentication.md).

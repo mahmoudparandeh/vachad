@@ -27,6 +27,21 @@ PowerShell برای کپی فایل: `Copy-Item .env.example .env`. پایگاه
 
 Person تنها منبع هویت است؛ User حساب ADMIN و WebsiteUser حساب مستقل وب است. چهارده عملیات در هر سه مسیر auth/admin-auth/website-auth با مسیر واقعی `/api/v1/auth`، `/api/v1/admin/auth` و `/api/v1/website/auth` موجود و inventory نهایی۹۴ عملیات است. دستور preflight بالا فقط خواندنی است؛ seed یا شروع نسخهٔ تازه پیش از contract مجاز نیست. [runbook انتقال، gate و rollback](doc/20-identity-migration.md) را اجرا کنید. این فاز دیتابیس توسعه و سرور۵۵۵۵ را تغییر نداده است.
 
+## اجرای روزمرهٔ توسعه
+
+پس از نصب وابستگی‌ها و آماده‌سازی جداگانهٔ دیتابیس و schema، از ریشهٔ مخزن اجرا کنید:
+
+```sh
+cd code/api
+npm run start:dev
+```
+
+سرور با watch اجرا می‌شود و تنظیمات محلی را از `.env` می‌خواند. `DATABASE_URL` باید میزبان، پورت، نام دیتابیس و اعتبارنامهٔ درست PostgreSQL محلی شما را داشته باشد؛ اگر سرور رمز می‌خواهد، رمز را در همین URL وارد کنید. مقدار `POSTGRES_PASSWORD` به‌تنهایی جای رمز داخل `DATABASE_URL` را نمی‌گیرد. فایل `.env` موجود را با فایل نمونه بازنویسی نکنید و پس از تغییر آن، سرور را متوقف و دوباره اجرا کنید.
+
+با تنظیم فعلی پروژه، سلامت سرویس در `http://localhost:5555/api/v1/health` است؛ تنها پاسخ `200` همراه با `data.database.status` برابر `up` اتصال سالم دیتابیس را تأیید می‌کند. Swagger با `SWAGGER_ENABLED=true` در `http://localhost:5555/swagger` و سند آن در `http://localhost:5555/swagger-json` در دسترس است. در صورت تغییر `APP_PORT`، پورت URLها را نیز تغییر دهید.
+
+دستور `start:dev` هیچ migration یا seed اجرا نمی‌کند؛ ساخت دیتابیس و تغییر schema مرحله‌ای جداگانه با تأیید صریح است.
+
 ## توسعه و اعتبارنامهٔ تست
 
 | کاربرد | هویت/رمز |

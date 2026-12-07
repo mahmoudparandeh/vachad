@@ -1,0 +1,32 @@
+<div class="ant-table-filter-dropdown">
+  <div class="p-2 flex flex-col gap-2 w-full md:w-[360px]">
+    <input
+      (keydown.enter)="searchChanged.emit(currentSearch())"
+      [(ngModel)]="currentSearch"
+      [placeholder]="placeholder() ?? 'Search'"
+      nz-input
+      type="text"
+      #searchInput
+    />
+    <div class="flex gap-2 w-full">
+      <button
+        (click)="searchChanged.emit(currentSearch())"
+        class="!w-1/2 p-2"
+        nz-button
+        nzSize="small"
+        nzType="primary"
+      >
+        <span nz-icon nzTheme="outline" nzType="search"></span>
+        Search
+      </button>
+      <button
+        (click)="currentSearch.set(''); resetSearch.emit()"
+        class="!w-1/2 p-2"
+        nz-button
+        nzSize="small"
+      >
+        Reset
+      </button>
+    </div>
+  </div>
+</div>

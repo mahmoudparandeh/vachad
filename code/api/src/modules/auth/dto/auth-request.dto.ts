@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 
 import { IsIranianNationalCode } from '@common/validators/is-iranian-national-code.validator';
 import { normalizeNationalCode } from '@common/utils/national-code';
@@ -62,4 +62,22 @@ export class RefreshDto {
   @MinLength(20)
   @MaxLength(2048)
   refreshToken!: string;
+}
+export class SwitchRoleDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'شناسه نقش قابل استفاده و اختصاص‌یافته به همین حساب مدیر',
+  })
+  @IsUUID('all')
+  roleId!: string;
+}
+export class SelectRoleDto extends SwitchRoleDto {
+  @ApiProperty({
+    minLength: 43,
+    maxLength: 43,
+    description: 'مجوز موقت و یک‌بارمصرف انتخاب نقش؛ توکن دسترسی یا نوسازی نیست.',
+  })
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  selectionToken!: string;
 }

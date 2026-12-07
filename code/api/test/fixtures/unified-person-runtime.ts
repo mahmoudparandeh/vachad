@@ -9,6 +9,7 @@ import { companionGraph } from './companion.factory';
 import { personInput, WEBSITE_PASSWORD } from './identity.factory';
 import { referenceInput } from './reference.factory';
 import { runtimeUpload } from './runtime.factory';
+import { selectRuntimeRole } from './role-auth-runtime';
 
 interface RecordResponse {
   id: string;
@@ -71,7 +72,9 @@ export async function verifyUnifiedPersons(
       'isolated identity permission actor login',
       { body: { nationalCode, password: WEBSITE_PASSWORD } },
     );
-    return result.accessToken;
+    return type === 'admin'
+      ? (await selectRuntimeRole(http, result, '/api/v1/admin/auth')).accessToken
+      : result.accessToken;
   };
   const limited = async (grants: string[]) => {
     const custom = await createCustomRole(prisma, grants);

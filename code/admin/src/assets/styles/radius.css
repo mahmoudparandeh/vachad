@@ -1,0 +1,13 @@
+@theme {
+  --radius-3xs: 4px; /* 2px * 2  */
+  --radius-2xs: 6px; /* 2px * 3  */
+  --radius-xs: 8px; /* 2px * 4  */
+  --radius-sm: 10px; /* 2px * 5  */
+  --radius-md: 12px; /* 2px * 6  */
+  --radius-lg: 14px; /* 2px * 7  */
+  --radius-xl: 16px; /* 2px * 8  */
+  --radius-2xl: 20px; /* 2px * 10 */
+  --radius-3xl: 24px; /* 2px * 12 */
+  --radius-4xl: 32px; /* 2px * 16 */
+  --radius-5xl: 100px; /* 2px * 50 */
+}

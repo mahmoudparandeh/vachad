@@ -187,7 +187,9 @@ export class RolesService {
         });
       }
 
-      const assignedUsers = await tx.user.count({ where: { roleId: id, deletedAt: null } });
+      const assignedUsers = await tx.userRole.count({
+        where: { roleId: id, deletedAt: null, user: { deletedAt: null } },
+      });
       if (assignedUsers > 0) {
         throw new ConflictException({
           code: ERROR_CODES.CONFLICT,

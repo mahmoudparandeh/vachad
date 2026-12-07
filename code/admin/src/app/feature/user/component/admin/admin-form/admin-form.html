@@ -1,0 +1,221 @@
+<form
+  nz-form
+  nzLayout="vertical"
+  dir="rtl"
+  [id]="formId()"
+  [attr.aria-busy]="loading() || uploading()"
+  novalidate
+  (submit)="onSubmit($event)"
+>
+  @if (withSettingsTabs()) {
+    <nz-tabs
+      [nzAnimated]="false"
+      [nzSelectedIndex]="selectedTabIndex()"
+      (nzSelectedIndexChange)="selectedTabIndex.set($event)"
+    >
+      <nz-tab nzTitle="اطلاعات کاربران">
+        <ng-container [ngTemplateOutlet]="userFields" />
+      </nz-tab>
+      <nz-tab nzTitle="تنظیمات">
+        <section class="rounded-xl border border-neutral-200 p-4 sm:p-6">
+          <div class="flex min-h-11 items-center justify-between gap-4">
+            <span class="font-medium">لیست سفید</span>
+            <nz-switch
+              role="switch"
+              aria-label="لیست سفید"
+              [attr.aria-checked]="false"
+              [attr.aria-disabled]="true"
+              [attr.aria-describedby]="formId() + '-whitelist-help'"
+              [nzDisabled]="true"
+            />
+          </div>
+        </section>
+      </nz-tab>
+    </nz-tabs>
+  } @else {
+    <ng-container [ngTemplateOutlet]="userFields" />
+  }
+</form>
+
+<ng-template #userFields>
+  <div
+    class="flex flex-col gap-1"
+    role="group"
+    [attr.aria-labelledby]="formId() + '-picture-label'"
+    [attr.aria-disabled]="loading()"
+    [attr.inert]="loading() ? '' : null"
+  >
+    <span [id]="formId() + '-picture-label'" class="profile-label">تصویر پروفایل</span>
+    <app-upload-file
+      [useFilesApi]="true"
+      #profileUpload
+      acceptsExtensions=".jpg,.jpeg,.png,.webp"
+      acceptFileTypes="image/jpeg,image/png,image/webp"
+      [showPreview]="true"
+      [isPublic]="false"
+      [uploadedFileLink]="model().avatar ? model().avatar! : undefined"
+      (fileUploaded)="onProfileUploaded($event)"
+    />
+    <p [id]="formId() + '-picture-help'" class="field-help">
+      تصویر اختیاری با فرمت JPG، PNG یا WebP
+    </p>
+  </div>
+
+
+  @if (!initialValue()?.id) {
+    <p class="field-help" role="status">
+      @switch (identity.editor.state()) {
+        @case ('loading') { در حال استعلام کد ملی… }
+        @case ('found') { هویت موجود است؛ اطلاعات هویتی فقط خواندنی است. }
+        @case ('not-found') { هویت جدید است؛ اطلاعات شخص را تکمیل کنید. }
+        @case ('invalid') { کد ملی باید ۱۰ رقم باشد. }
+        @case ('error') { {{ identity.editor.error() }} <button type="button" class="underline" (click)="identity.editor.lookup()">تلاش دوباره</button> }
+        @default { برای ادامه کد ملی را وارد و استعلام کنید. }
+      }
+    </p>
+  }
+  @let nameError = firstError(form.name);
+  <nz-form-item>
+    <nz-form-label nzRequired [nzFor]="formId() + '-name'">نام</nz-form-label>
+    <nz-form-control [nzValidateStatus]="nameError ? 'error' : ''" [nzErrorTip]="nameErrorTpl">
+      <ng-template #nameErrorTpl>
+        <span [id]="formId() + '-name-error'">{{ nameError }}</span>
+      </ng-template>
+      <input
+        nz-input
+        nzSize="large"
+        [id]="formId() + '-name'"
+        type="text"
+        autocomplete="name"
+        placeholder="نام"
+        [attr.aria-invalid]="nameError ? 'true' : null"
+        [attr.aria-describedby]="nameError ? formId() + '-name-error' : null"
+        [formField]="form.name"
+      />
+    </nz-form-control>
+  </nz-form-item>
+
+  @let lastNameError = firstError(form.lastName);
+  <nz-form-item>
+    <nz-form-label nzRequired [nzFor]="formId() + '-last-name'">نام خانوادگی</nz-form-label>
+    <nz-form-control
+      [nzValidateStatus]="lastNameError ? 'error' : ''"
+      [nzErrorTip]="lastNameErrorTpl"
+    >
+      <ng-template #lastNameErrorTpl>
+        <span [id]="formId() + '-last-name-error'">{{ lastNameError }}</span>
+      </ng-template>
+      <input
+        nz-input
+        nzSize="large"
+        [id]="formId() + '-last-name'"
+        type="text"
+        autocomplete="family-name"
+        placeholder="نام خانوادگی"
+        [attr.aria-invalid]="lastNameError ? 'true' : null"
+        [attr.aria-describedby]="lastNameError ? formId() + '-last-name-error' : null"
+        [formField]="form.lastName"
+      />
+    </nz-form-control>
+  </nz-form-item>
+
+  @let mobileError = firstError(form.mobileNumber);
+  <nz-form-item>
+    <nz-form-label nzRequired [nzFor]="formId() + '-mobile'">شماره موبایل</nz-form-label>
+    <nz-form-control [nzValidateStatus]="mobileError ? 'error' : ''" [nzErrorTip]="mobileErrorTpl">
+      <ng-template #mobileErrorTpl>
+        <span [id]="formId() + '-mobile-error'">{{ mobileError }}</span>
+      </ng-template>
+      <input
+        nz-input
+        nzSize="large"
+        [id]="formId() + '-mobile'"
+        type="tel"
+        inputmode="tel"
+        dir="ltr"
+        autocomplete="tel-national"
+        placeholder="09123456789"
+        [attr.aria-invalid]="mobileError ? 'true' : null"
+        [attr.aria-describedby]="
+          formId() + '-mobile-help ' + (mobileError ? formId() + '-mobile-error' : '')
+        "
+        [formField]="form.mobileNumber"
+      />
+      <p [id]="formId() + '-mobile-help'" class="field-help">
+        شماره موبایل ۱۱ رقمی با ۰۹ شروع می‌شود.
+      </p>
+    </nz-form-control>
+  </nz-form-item>
+
+  @let nationalIdError = firstError(form.nationalId);
+  <nz-form-item>
+    <nz-form-label nzRequired [nzFor]="formId() + '-national-id'">کد ملی</nz-form-label>
+    <nz-form-control
+      [nzValidateStatus]="nationalIdError ? 'error' : ''"
+      [nzErrorTip]="nationalIdErrorTpl"
+    >
+      <ng-template #nationalIdErrorTpl>
+        <span [id]="formId() + '-national-id-error'">{{ nationalIdError }}</span>
+      </ng-template>
+      <input
+        nz-input
+        nzSize="large"
+        [id]="formId() + '-national-id'"
+        type="text"
+        inputmode="numeric"
+        dir="ltr"
+        autocomplete="off"
+        placeholder="کد ملی ۱۰ رقمی"
+        [attr.aria-invalid]="nationalIdError ? 'true' : null"
+        [attr.aria-describedby]="
+          formId() + '-national-id-help ' + (nationalIdError ? formId() + '-national-id-error' : '')
+        "
+        [formField]="form.nationalId"
+        (input)="identity.changeCodeFromEvent($event)"
+        (blur)="identity.editor.lookup()"
+      />
+      <p [id]="formId() + '-national-id-help'" class="field-help">
+        کد ملی ۱۰ رقمی، شامل صفرهای ابتدایی
+      </p>
+    </nz-form-control>
+  </nz-form-item>
+
+  <nz-form-item>
+    <nz-form-label [nzFor]="formId() + '-status'">وضعیت</nz-form-label>
+    <nz-form-control>
+      <nz-select
+        class="w-full"
+        nzSize="large"
+        [nzId]="formId() + '-status'"
+        [nzOptions]="statusOptions"
+        [formField]="form.isAdmin"
+      />
+    </nz-form-control>
+  </nz-form-item>
+
+  @let rolesError = firstError(form.roleIds);
+  <nz-form-item>
+    <nz-form-label nzRequired [nzFor]="formId() + '-roles'">نقش</nz-form-label>
+    <nz-form-control [nzValidateStatus]="rolesError ? 'error' : ''" [nzErrorTip]="rolesErrorTpl">
+      <ng-template #rolesErrorTpl>
+        <span [id]="formId() + '-roles-error'">{{ rolesError }}</span>
+      </ng-template>
+      <nz-select
+        #rolesSelect
+        class="w-full"
+        nzSize="large"
+        nzMode="multiple"
+        nzShowSearch
+        nzAllowClear
+        nzDropdownClassName="user-form-roles-dropdown"
+        [nzId]="formId() + '-roles'"
+        nzPlaceHolder="انتخاب نقش‌ها"
+        [nzOptions]="roleOptions()"
+        [nzLoading]="roleCatalog.loading()"
+        [formField]="form.roleIds"
+      />
+      @if (roleCatalog.error()) { <p role="alert" class="field-help">{{ roleCatalog.error() }} <button type="button" class="underline" (click)="roleCatalog.load(1)">تلاش دوباره</button></p> }
+      @if (roleCatalog.page() < roleCatalog.totalPages()) { <button type="button" class="underline" [disabled]="roleCatalog.loading()" (click)="roleCatalog.load(roleCatalog.page() + 1)">نقش‌های بیشتر</button> }
+    </nz-form-control>
+  </nz-form-item>
+</ng-template>

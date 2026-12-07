@@ -12,7 +12,12 @@ import { PersonRelationshipsService } from '@modules/person-relationships/person
 import { WebsiteUsersService } from '@modules/website-users/website-users.service';
 import { UsersService } from '@modules/users/users.service';
 import { createTestApp } from './create-test-app';
-import { bearer, ensureRbac, generateNationalCode } from './fixtures/auth.helper';
+import {
+  bearer,
+  completeAdminRole,
+  ensureRbac,
+  generateNationalCode,
+} from './fixtures/auth.helper';
 import {
   personInput,
   identityCompany,
@@ -68,7 +73,9 @@ describe('Person identity and account isolation', () => {
     await http().post(`${opposite}/first-login/set-password`).send(body).expect(401);
     const setup = await http().post(`${path}/first-login/set-password`).send(body).expect(200);
     await http().post(`${path}/first-login/set-password`).send(body).expect(401);
-    return (setup.body as Envelope<Tokens>).data;
+    return path.includes('/website/')
+      ? (setup.body as Envelope<Tokens>).data
+      : completeAdminRole(app, (setup.body as Envelope<unknown>).data);
   }
   it('reuses canonical identities without overwriting them or provisioning accounts', async () => {
     const input = personInput({ birthDate: '2000-02-29' });
@@ -143,9 +150,9 @@ describe('Person identity and account isolation', () => {
     const pair = await pairedAccount();
     const before = await prisma.base.websiteUser.findUniqueOrThrow({ where: { id: pair.web.id } });
     await expect(website.createForPerson(pair.person.id)).rejects.toBeInstanceOf(ConflictException);
-    await expect(users.createForPerson(pair.person.id, pair.admin.role!.id)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      users.createForPerson(pair.person.id, pair.admin.roles[0]!.id),
+    ).rejects.toBeInstanceOf(ConflictException);
     await users.changeStatus(pair.admin.id, { status: 'INACTIVE' });
     await users.remove(pair.admin.id);
     expect(await prisma.base.websiteUser.findUniqueOrThrow({ where: { id: pair.web.id } })).toEqual(
@@ -311,7 +318,7 @@ describe('Person identity and account isolation', () => {
           { sub: pair.admin.id, sid: session.id, type: 'access', iat },
           { expiresIn: 900 },
         );
-      await http().get('/api/v1/admin/auth/me').set(bearer(access)).expect(200);
+      await http().get('/api/v1/admin/auth/me').set(bearer(access)).expect(401);
       const refresh = await app
         .get(JwtService)
         .signAsync(
@@ -333,9 +340,15 @@ describe('Person identity and account isolation', () => {
         .post('/api/v1/admin/auth/refresh')
         .send({ refreshToken: refresh })
         .expect(200);
-      expect(
-        app.get(JwtService).decode((response.body as Envelope<Tokens>).data.accessToken),
-      ).toMatchObject({ accountType: 'ADMIN', personId: pair.person.id });
+      expect((response.body as Envelope<object>).data).not.toHaveProperty('accessToken');
+      const selected = await completeAdminRole(app, (response.body as Envelope<unknown>).data);
+      expect(app.get(JwtService).decode(selected.accessToken)).toMatchObject({
+        accountType: 'ADMIN',
+        personId: pair.person.id,
+        sid: session.id,
+        activeRoleId: pair.admin.roles[0]!.id,
+      });
+      await http().get('/api/v1/admin/auth/me').set(bearer(selected.accessToken)).expect(200);
       const untyped = await app
         .get(JwtService)
         .signAsync({ sub: pair.web.id, sid: session.id, type: 'access', iat }, { expiresIn: 900 });

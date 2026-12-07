@@ -65,11 +65,10 @@ export class UserResponseDto {
   status!: UserStatus;
 
   @ApiProperty({
-    type: UserRoleSummaryDto,
-    nullable: true,
-    description: 'نقش حذف‌شده در پاسخ نمایش داده نمی‌شود.',
+    type: [UserRoleSummaryDto],
+    description: 'نقش‌های تخصیص‌یافته قابل استفاده؛ نقش فعال فقط به نشست مربوط است.',
   })
-  role!: UserRoleSummaryDto | null;
+  roles!: UserRoleSummaryDto[];
 
   @ApiPropertyOptional({ type: UserAvatarDto, nullable: true })
   avatar!: UserAvatarDto | null;

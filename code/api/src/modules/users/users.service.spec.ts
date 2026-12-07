@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { FileVisibility, UserStatus } from '@/generated/prisma/enums';
 import type { PrismaService } from '@/prisma/prisma.service';
@@ -15,6 +20,7 @@ interface PrismaMock {
     refreshToken: { updateMany: jest.Mock };
     otpVerification: { updateMany: jest.Mock };
     authChallenge: { updateMany: jest.Mock };
+    userRole: { findFirst: jest.Mock; count: jest.Mock };
   };
   base: {
     $transaction: jest.Mock;
@@ -47,12 +53,11 @@ function userRow(overrides: Record<string, unknown> = {}) {
     phone: '09121234567',
     password: null,
     status: UserStatus.ACTIVE,
-    roleId: 'role-user',
     avatarFileId: null,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     deletedAt: null,
-    role,
+    roles: [{ roleId: role.id, deletedAt: null, role }],
     avatarFile: null,
     personId: 'person-1',
     person: {
@@ -76,6 +81,10 @@ function createHarness(): Harness {
       refreshToken: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       otpVerification: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       authChallenge: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      userRole: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+      },
     },
     base: {
       $transaction: jest.fn(),
@@ -139,6 +148,22 @@ const createDto = {
 };
 
 describe('UsersService', () => {
+  it('refuses removing the final usable active super-admin assignment', async () => {
+    const { service, prisma } = createHarness();
+    prisma.client.user.findUnique.mockResolvedValue(userRow());
+    prisma.client.userRole.findFirst.mockResolvedValue({ roleId: 'super-role' });
+    await expect(service.update('user-1', { roleIds: [] })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.client.user.update).not.toHaveBeenCalled();
+    expect(prisma.client.userRole.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          user: { status: 'ACTIVE', deletedAt: null, person: { deletedAt: null } },
+        }) as unknown,
+      }),
+    );
+  });
   describe('create', () => {
     it('creates a user, normalises the identifiers and masks the response', async () => {
       const { service, prisma, persons } = createHarness();
@@ -152,7 +177,7 @@ describe('UsersService', () => {
 
       const expectedData: unknown = expect.objectContaining({
         personId: 'person-1',
-        roleId: 'role-user',
+        roles: { create: [{ roleId: 'role-user' }] },
         status: UserStatus.ACTIVE,
       });
       expect(prisma.client.user.create).toHaveBeenCalledWith(
@@ -164,7 +189,7 @@ describe('UsersService', () => {
       );
       expect(result.nationalCode).toBe('001***5679');
       expect(result.phone).toBe('0912***4567');
-      expect(result.role).toEqual(role);
+      expect(result.roles).toEqual([role]);
     });
 
     it('rejects a duplicate national code', async () => {

@@ -1,0 +1,24 @@
+<div class="flex flex-col gap-[8px] min-w-0">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-[8px]">
+      @if(inProgress()) {
+        <nz-icon nzType="loading" class="w-[20px] h-[20px]" />
+      } @else {
+        <app-icon iconName="file-download" iconSize="x20"/>
+      }
+      <span>{{file?.name}}</span>
+    </div>
+    @if(inProgress()) {
+      <button (click)="cancel.emit(file!)">
+        <app-icon iconName="close-circle" iconSize="x20"/>
+      </button>
+    } @else {
+      <button (click)="delete.emit(file!)">
+        <app-icon iconName="delete" iconSize="x20"/>
+      </button>
+    }
+  </div>
+  @if(inProgress()) {
+    <nz-progress [nzPercent]="progress()" nzSize="small" nzStatus="active"/>
+  }
+</div>

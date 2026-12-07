@@ -109,7 +109,7 @@ describe('Soft deletion and reserved uniqueness (integration)', () => {
       prisma.base.user.create({
         data: {
           personId: graph.person.id,
-          roleId: graph.role.id,
+          roles: { create: { roleId: graph.role.id } },
         },
       }),
     ).rejects.toMatchObject({ code: 'P2002' });

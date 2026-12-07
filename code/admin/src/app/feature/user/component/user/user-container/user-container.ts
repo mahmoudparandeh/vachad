@@ -1,0 +1,177 @@
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  inject,
+  Injector,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NzDividerComponent } from 'ng-zorro-antd/divider';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { filter } from 'rxjs';
+
+import { Action } from '../../../../../core/model/action';
+import { ModeType } from '../../../../../core/model/crud-mode';
+import { ConfirmService } from '../../../../../pattern/confirm/service/confirm';
+import { ImportExport } from '../../../../../pattern/export/component/import-export/import-export';
+import {
+  ImportExportData,
+  ImportExportResult,
+} from '../../../../../pattern/export/model/import-export.model';
+import { UserActionEvent, UserDto, UserFormValue, UserRequest } from '../../../model/user.model';
+import {
+  hierarchicalImportExportData,
+  localImportConfirmationMessage,
+  UserSpreadsheetRow,
+} from '../../user-import-export';
+import { UserActionBar } from '../user-action-bar/user-action-bar';
+import { UserFormDrawer } from '../user-form-drawer/user-form-drawer';
+import { UserInfoDrawer } from '../user-info-drawer/user-info-drawer';
+import { UserList } from '../user-list/user-list';
+
+@Component({
+  imports: [NzDividerComponent, UserActionBar, UserFormDrawer, UserInfoDrawer, UserList],
+  selector: 'app-user-container',
+  templateUrl: './user-container.html',
+})
+export class UserContainer {
+  userListRef = viewChild(UserList);
+  newDrawerOpen = signal(false);
+  infoDrawerOpen = signal(false);
+
+  userAction = signal<UserActionEvent | null>(null);
+
+  selectedUsers = signal<UserDto[]>([]);
+  selectedUser = signal<UserFormValue | undefined>(undefined);
+  readonly importedUsers = signal<UserSpreadsheetRow[]>([]);
+  readonly importExportOpen = signal(false);
+
+  protected readonly ModeType = ModeType;
+  request: Partial<UserRequest> = {};
+
+  private readonly confirmService = inject(ConfirmService);
+  private readonly modalService = inject(NzModalService);
+  private readonly messageService = inject(NzMessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly userFileTitle =
+    viewChild.required<TemplateRef<Record<string, never>>>('userFileTitle');
+  private activeImportExport?: NzModalRef<
+    ImportExport<UserSpreadsheetRow>,
+    ImportExportResult<UserSpreadsheetRow>
+  >;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.activeImportExport?.destroy());
+  }
+
+  openImportExport(event: MouseEvent): void {
+    const trigger = event.currentTarget;
+    if (!(trigger instanceof HTMLButtonElement)) return;
+    if (this.importExportOpen() || this.userListRef()?.loading()) return;
+    const modal = this.modalService.create<
+      ImportExport<UserSpreadsheetRow>,
+      ImportExportData<UserSpreadsheetRow>,
+      ImportExportResult<UserSpreadsheetRow>
+    >({
+      nzTitle: this.userFileTitle(),
+      nzContent: ImportExport,
+      nzData: hierarchicalImportExportData('user', this.userListRef()?.data() ?? []),
+      nzDirection: 'rtl',
+      nzFooter: null,
+      nzWidth: 'min(720px, calc(100vw - 32px))',
+      nzCentered: true,
+    });
+    this.activeImportExport = modal;
+    this.importExportOpen.set(true);
+    modal.afterClose.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
+      this.activeImportExport = undefined;
+      this.importExportOpen.set(false);
+      afterNextRender(
+        {
+          write: () => {
+            if (trigger.isConnected && !trigger.disabled) trigger.focus({ preventScroll: true });
+          },
+        },
+        { injector: this.injector },
+      );
+      if (result?.action === 'import') {
+        this.importedUsers.set(result.result.data);
+        this.messageService.info(
+          localImportConfirmationMessage(result.result.data.length, 'کاربر'),
+          {
+            nzDuration: 6000,
+          },
+        );
+      }
+    });
+  }
+
+  onUserAction($event: UserActionEvent) {
+    this.userAction.set($event);
+    switch ($event.action) {
+      case 'edit': {
+        this.newDrawerOpen.set(true);
+        const userFormValue: UserFormValue = {
+          id: $event.user.id,
+          name: $event.user.name,
+          lastName: $event.user.lastName ?? '',
+          isAdmin: $event.user.isAdmin ? Boolean($event.user.isAdmin) : false,
+          mobileNumber: $event.user.mobileNumber,
+          avatar: $event.user.avatar,
+          nationalId: $event.user.nationalId ?? '',
+          roleIds: $event.user.roles.map((role) => role.id),
+        };
+        this.selectedUser.set(userFormValue);
+        break;
+      }
+      case 'view': {
+        this.infoDrawerOpen.set(true);
+        break;
+      }
+      case 'delete': {
+        this.confirmService
+          .confirm({
+            title: 'حذف کاربر',
+            message: `آیا از حذف کاربر "${$event.user.name}" اطمینان دارید؟`,
+            variant: 'danger',
+          })
+          .pipe(filter(Boolean))
+          .subscribe(() => {
+            this.userListRef()?.delete($event.user);
+          });
+        break;
+      }
+    }
+  }
+
+  onSelection(selected: UserDto[]) {
+    this.selectedUsers.set(selected);
+  }
+
+  onNewUser(): void {
+    this.selectedUser.set(undefined);
+    this.userAction.set(null);
+    this.newDrawerOpen.set(true);
+  }
+
+  filter($event: Partial<UserRequest>): void {
+    this.request = {
+      ...this.request,
+      ...$event,
+    };
+  }
+
+  onUpsert(action: Action): void {
+    this.userListRef()?.refreshList(action);
+  }
+
+  onClearAll(): void {
+    this.selectedUsers.set([]);
+    this.userListRef()?.clearAllSelected();
+  }
+}

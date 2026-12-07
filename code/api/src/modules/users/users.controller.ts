@@ -98,7 +98,7 @@ export class UsersController {
     await this.usersService.assertMayManage(
       user,
       undefined,
-      'user' in dto ? dto.user.roleId : dto.roleId,
+      'user' in dto ? (dto.user.roleIds ?? dto.user.roleId) : (dto.roleIds ?? dto.roleId),
     );
     return this.usersService.create(dto, avatar, user);
   }
@@ -190,7 +190,13 @@ export class UsersController {
     await this.usersService.assertMayManage(
       user,
       id,
-      'user' in dto ? dto.user?.roleId : 'roleId' in dto ? dto.roleId : undefined,
+      'user' in dto
+        ? (dto.user?.roleIds ?? dto.user?.roleId)
+        : 'roleIds' in dto
+          ? (dto.roleIds ?? dto.roleId)
+          : 'roleId' in dto
+            ? dto.roleId
+            : undefined,
     );
     return this.usersService.update(id, dto, avatar, user);
   }

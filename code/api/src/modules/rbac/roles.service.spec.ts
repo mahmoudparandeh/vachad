@@ -18,7 +18,7 @@ interface PrismaMock {
       findMany: jest.Mock;
       delete: jest.Mock;
     };
-    user: { count: jest.Mock };
+    userRole: { count: jest.Mock };
     permission: { findMany: jest.Mock };
     rolePermission: {
       deleteMany: jest.Mock;
@@ -45,7 +45,7 @@ function createHarness(): { service: RolesService; prisma: PrismaMock } {
         findMany: jest.fn().mockResolvedValue([]),
         delete: jest.fn(),
       },
-      user: { count: jest.fn().mockResolvedValue(0) },
+      userRole: { count: jest.fn().mockResolvedValue(0) },
       permission: { findMany: jest.fn().mockResolvedValue([]) },
       rolePermission: {
         deleteMany: jest.fn(),
@@ -134,7 +134,7 @@ describe('RolesService', () => {
     it('refuses to delete a role that is still assigned to users', async () => {
       const { service, prisma } = createHarness();
       prisma.client.role.findUnique.mockResolvedValue({ id: 'role-1', slug: 'support' });
-      prisma.client.user.count.mockResolvedValue(2);
+      prisma.client.userRole.count.mockResolvedValue(2);
 
       const error: unknown = await service.remove('role-1').catch((caught: unknown) => caught);
 

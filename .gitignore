@@ -17,3 +17,4 @@ code/api/*.log
 Thumbs.db
 .idea/
 .vscode/
+agent-logs/

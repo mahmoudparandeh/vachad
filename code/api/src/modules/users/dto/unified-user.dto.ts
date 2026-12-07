@@ -3,11 +3,9 @@ import { Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsObject, IsUUID, ValidateIf, ValidateNested } from 'class-validator';
 import { UserStatus } from '@/generated/prisma/enums';
 import { PersonInputDto, UpdatePersonInputDto } from '@modules/persons/dto/person-input.dto';
+import { RoleAssignmentsDto } from './role-assignments.dto';
 
-export class UserInputDto {
-  @ApiProperty({ type: String, format: 'uuid', description: 'نقش مجاز حساب مدیر' })
-  @IsUUID('all')
-  roleId!: string;
+export class UserInputDto extends RoleAssignmentsDto {
   @ApiPropertyOptional({ enum: UserStatus, default: 'ACTIVE', description: 'وضعیت مستقل حساب' })
   @ValidateIf((_o, v: unknown) => v !== undefined)
   @IsEnum(UserStatus)

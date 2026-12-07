@@ -1,0 +1,10 @@
+{
+  "project": {
+    "name": "sports-admin"
+  },
+  "task": {
+    "description": "Create beautiful login page using ng-zorro and signal forms",
+    "status": "completed"
+  },
+  "summary": "Created a beautiful, centered login page with the following features:\n\n**Files Created/Modified:**\n1. `src/app/feature/auth/page/login/login.ts` - Login component with signal-based state management\n2. `src/app/feature/auth/page/login/login.html` - RTL form template with Ng-Zorro components\n3. `src/app/feature/auth/page/login/login.css` - Gradient background styling with centered card layout\n4. `src/app/feature/auth/page/login/login.spec.ts` - Unit tests (5 passing)\n5. `src/app/app.routes.ts` - Added /auth/login route\n6. `src/app/app.config.ts` - Added provideNzMessage() provider\n\n**Features:**\n- Centered on screen with gradient purple/blue background\n- Persian (RTL) login form with mobile number and password fields\n- Signal-based loading state (`loading()`)\n- Reactive form validation with phone pattern (09xxxxxxxxx)\n- Error messages in Persian\n- Loading spinner during submission\n- Success/error messages via NzMessageService\n- Stores token + user in SessionService on success\n- Navigates to home (/) after successful login\n\n**Ng-Zorro Components Used:**\n- NzCard for the login card container\n- NzForm/NzFormItem/NzFormLabel for vertical form layout\n- NzInput for phone field\n- NzButtonModule with nzType=\"primary\" and nzBlock\n- NzIconModule for user icon\n- Router integration for navigation"
+}

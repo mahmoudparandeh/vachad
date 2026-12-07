@@ -1,0 +1,23 @@
+<section class="flex min-h-0 flex-col gap-3 rounded-xl bg-neutral-50 p-3 md:h-[calc(100dvh-290px)]">
+  <header
+    class="flex shrink-0 items-center justify-between border-b border-neutral-200 pb-3 text-sm"
+  >
+    <div class="flex items-center gap-2 font-medium">
+      <app-icon iconName="company" iconSize="x20" />
+      <span class="desktop-body2-medium">{{ column().title }}</span>
+    </div>
+    <span class="lg:desktop-body2-medium">{{ count() }} شرکت</span>
+  </header>
+  <div class="flex min-h-0 flex-col gap-3 px-1 py-2 xl:flex-1 xl:overflow-y-auto">
+    @for (company of column().companies; track company.id) {
+      <app-company-card
+        [company]="company"
+        [selected]="selectedIds().has(company.id)"
+        (selectedChange)="selectionToggle.emit({ data: [company], selected: $event })"
+        (actionSelected)="actionSelected.emit($event)"
+      />
+    } @empty {
+      <p class="m-0 py-6 text-center text-xs text-neutral-400">شرکتی یافت نشد</p>
+    }
+  </div>
+</section>

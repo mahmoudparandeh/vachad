@@ -147,13 +147,18 @@ async function seedAdministrator(
   const lastName = process.env.ADMIN_LAST_NAME?.trim() || 'سامانه';
 
   const person = await prisma.person.findFirst({ where: { OR: [{ phone }, { nationalCode }] } });
-  const existing = person ? await prisma.user.findUnique({ where: { personId: person.id } }) : null;
+  const existing = person
+    ? await prisma.user.findUnique({
+        where: { personId: person.id },
+        include: { roles: { where: { deletedAt: null, role: { deletedAt: null } } } },
+      })
+    : null;
 
   if (existing) {
     if (
       person?.phone !== phone ||
       person?.nationalCode !== nationalCode ||
-      existing.roleId !== roleId ||
+      !existing.roles.some((link) => link.roleId === roleId) ||
       existing.deletedAt ||
       person?.deletedAt
     ) {
@@ -183,7 +188,7 @@ async function seedAdministrator(
     data: {
       personId: identity.id,
       password: passwordHash,
-      roleId,
+      roles: { create: { roleId } },
     },
   });
 

@@ -1,4 +1,5 @@
 import { deployIdentity } from '../src/scripts/identity-deployment';
+import { deployRoles } from '../src/scripts/multi-role-deployment';
 import { config } from 'dotenv';
 import { Client } from 'pg';
 import type * as FileSystem from 'node:fs';
@@ -7,6 +8,7 @@ import globalSetup from './global-setup-e2e';
 import { loadTestEnvironment } from './test-environment';
 
 jest.mock('../src/scripts/identity-deployment', () => ({ deployIdentity: jest.fn() }));
+jest.mock('../src/scripts/multi-role-deployment', () => ({ deployRoles: jest.fn() }));
 jest.mock('node:fs', () => ({
   ...jest.requireActual<typeof FileSystem>('node:fs'),
   existsSync: jest.fn().mockReturnValue(false),
@@ -35,6 +37,9 @@ describe('E2E database isolation', () => {
   const end = jest.fn();
 
   beforeEach(() => {
+    jest
+      .mocked(deployRoles)
+      .mockResolvedValue({ phase: 'contract-verified' } as Awaited<ReturnType<typeof deployRoles>>);
     jest
       .mocked(deployIdentity)
       .mockResolvedValue({ cutoff: '2026-12-05T00:00:00.000Z' } as Awaited<

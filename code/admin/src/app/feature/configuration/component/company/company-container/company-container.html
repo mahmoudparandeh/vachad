@@ -1,0 +1,35 @@
+<section class="flex flex-col gap-[24px] w-full">
+  <app-company-action-bar
+    [(newDrawerOpen)]="newDrawerOpen"
+    [selectedCompanies]="selectedCompanies()"
+    [employerOptions]="employerOptions()"
+    [employerOptionsLoading]="employerOptionsLoading()"
+    (clearAllSelected)="onClearAll()"
+    (onNewCompany)="onNewCompany()"
+    (filterChanged)="filter($event)"
+    (importExportRequested)="openImportExport($event)"
+    [importExportDisabled]="importExportOpen() || companiesLoading()"
+  />
+  <nz-divider class="!m-0" />
+  <div class="h-[calc(100dvh-350px)] overflow-y-auto md:h-auto md:overflow-y-visible">
+    <app-company-board
+      [columns]="columns()"
+      (selectionChange)="onSelection($event)"
+      (actionSelected)="onCompanyAction($event)"
+    />
+  </div>
+  <app-company-form-drawer
+    [(open)]="newDrawerOpen"
+    [storeId]="storeId"
+    [initialValue]="selectedCompany()"
+    [mode]="companyAction()?.action === 'edit' ? ModeType.Update : ModeType.Create"
+    (upsert)="onCompanySaved($event)"
+  />
+  <app-company-info-drawer [(open)]="infoDrawerOpen" [company]="companyAction()?.company" />
+</section>
+
+<ng-template #companyFileTitle>
+  <div dir="rtl" lang="fa" class="flex flex-col gap-2 pe-8 text-start leading-normal">
+    <h2 class="m-0 text-lg font-semibold leading-tight">درون‌ریزی / برون‌ریزی شرکت‌ها</h2>
+  </div>
+</ng-template>

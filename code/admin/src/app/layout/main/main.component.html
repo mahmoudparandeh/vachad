@@ -1,0 +1,25 @@
+@if (!configStore.isMobile()) {
+  <div class="flex flex-col !min-h-[100dvh]">
+    @if (isLoggedIn()) {
+      <app-header />
+    } @else {
+      <router-outlet />
+    }
+  </div>
+} @else {
+  <div class="flex flex-col h-[100dvh]">
+    @if (isLoggedIn()) {
+      <app-mobile-header />
+    }
+    <main
+      class="overflow-auto"
+      [ngClass]="{
+        'pt-[94px] pb-[24px] lg:py-[94px] px-[14px]': isLoggedIn(),
+
+        '!pb-0': router.url.includes('chat-hub/mobile'),
+      }"
+    >
+      <router-outlet />
+    </main>
+  </div>
+}

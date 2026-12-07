@@ -5,7 +5,9 @@ import { JwtService } from '@nestjs/jwt';
 import type { AuthConfig, JwtConfig } from '@config/configuration';
 import type { AuthTransaction } from './auth-transaction';
 import { unauthorized } from './auth-transaction';
-import { hashToken } from './challenge.service';
+import { ChallengeService, hashToken } from './challenge.service';
+import { assignedRole, lockAssignedRole, roleSelectionRequired } from './role-context';
+import type { AuthenticatedUser } from '@common/interfaces/authenticated-user.interface';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
   lockAccount,
@@ -35,8 +37,9 @@ export class TokenService {
     private readonly config: ConfigService,
     private readonly jwt: JwtService,
     private readonly prisma: PrismaService,
+    private readonly challenges: ChallengeService,
   ) {}
-  async refresh(rawToken: string, type: AccountType = 'ADMIN'): Promise<TokenPair> {
+  async refresh(rawToken: string, type: AccountType = 'ADMIN') {
     let payload: {
       sub: string;
       sid: string;
@@ -115,12 +118,19 @@ export class TokenService {
       if (old.expiresAt.getTime() <= Date.now()) return null;
       const account = await requireAccount(tx, type, payload.sub);
       if (!legacy && account.personId !== payload.personId) return null;
+      const session = await tx.session.findFirst({
+        where: { id: payload.sid, ...owner, revokedAt: null, deletedAt: null },
+      });
+      if (!session) return null;
       if (
-        !(await tx.session.findFirst({
-          where: { id: payload.sid, ...owner, revokedAt: null, deletedAt: null },
-        }))
-      )
-        return null;
+        type === 'ADMIN' &&
+        (!session.activeRoleId || !(await assignedRole(tx, account.id, session.activeRoleId)))
+      ) {
+        // Consume the validated refresh proof before minting a restricted challenge.
+        // Reuse follows the normal family revocation path above, including this session.
+        await tx.refreshToken.update({ where: { id: old.id }, data: { revokedAt: new Date() } });
+        return this.challenges.roleSelection(tx, account, session.id);
+      }
       const next = await this.issue(tx, account, {
         sessionId: payload.sid,
         familyId: old.familyId,
@@ -137,11 +147,26 @@ export class TokenService {
   async issue(
     tx: AuthTransaction,
     account: Account,
-    existing?: { sessionId: string; familyId: string },
+    existing?: { sessionId?: string; familyId?: string; activeRoleId?: string },
   ): Promise<TokenPair & { refreshId: string }> {
     const settings = this.config.getOrThrow<JwtConfig>('jwt');
     const owner = ownerWhere(account.accountType, account.id);
-    const sessionId = existing?.sessionId ?? (await tx.session.create({ data: owner })).id;
+    const session = existing?.sessionId
+      ? await tx.session.findFirst({
+          where: { id: existing.sessionId, ...owner, revokedAt: null, deletedAt: null },
+        })
+      : await tx.session.create({
+          data: {
+            ...owner,
+            activeRoleId: account.accountType === 'ADMIN' ? (existing?.activeRoleId ?? null) : null,
+          },
+        });
+    if (!session) throw unauthorized();
+    if (account.accountType === 'ADMIN') {
+      if (!session.activeRoleId) throw roleSelectionRequired();
+      await lockAssignedRole(tx, account.id, session.activeRoleId);
+    } else if (session.activeRoleId) throw unauthorized();
+    const sessionId = session.id;
     const familyId = existing?.familyId ?? randomUUID();
     const refreshId = randomUUID();
     const expiresIn = lifetimeSeconds(settings.accessExpiresIn);
@@ -151,6 +176,9 @@ export class TokenService {
       personId: account.personId,
       accountType: account.accountType,
       sid: sessionId,
+      ...(account.accountType === 'ADMIN'
+        ? { activeRoleId: session.activeRoleId, roleContext: session.updatedAt.getTime() }
+        : {}),
     };
     const accessToken = await this.jwt.signAsync(
       { ...claims, type: 'access' },
@@ -179,5 +207,67 @@ export class TokenService {
       tokenType: tokens.tokenType,
       expiresIn: tokens.expiresIn,
     };
+  }
+  async switchRole(identity: AuthenticatedUser, roleId: string) {
+    return this.prisma.base.$transaction(async (tx) => {
+      await lockAccount(tx, 'ADMIN', identity.id);
+      const account = await requireAccount(tx, 'ADMIN', identity.id);
+      const session = await tx.session.findFirst({
+        where: {
+          id: identity.sessionId,
+          ...ownerWhere('ADMIN', identity.id),
+          revokedAt: null,
+          deletedAt: null,
+        },
+      });
+      if (
+        !session ||
+        session.activeRoleId !== identity.roleId ||
+        session.updatedAt.getTime() !== identity.roleContext ||
+        !(await assignedRole(tx, identity.id, identity.roleId))
+      )
+        throw roleSelectionRequired();
+      const activeRole = await lockAssignedRole(tx, account.id, roleId);
+      const previous = await tx.refreshToken.findFirst({
+        where: {
+          sessionId: session.id,
+          ...ownerWhere('ADMIN', identity.id),
+          revokedAt: null,
+          deletedAt: null,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      await tx.session.update({
+        where: { id: session.id },
+        data: {
+          activeRoleId: roleId,
+          updatedAt: new Date(Math.max(Date.now(), session.updatedAt.getTime() + 1)),
+        },
+      });
+      const next = await this.issue(tx, account, {
+        sessionId: session.id,
+        ...(previous ? { familyId: previous.familyId } : {}),
+      });
+      await tx.refreshToken.updateMany({
+        where: {
+          sessionId: session.id,
+          ...ownerWhere('ADMIN', identity.id),
+          id: { not: next.refreshId },
+          revokedAt: null,
+        },
+        data: { revokedAt: new Date(), replacedByTokenId: next.refreshId },
+      });
+      return {
+        ...this.toResponse(next),
+        authenticated: true,
+        activeRole,
+        user: {
+          id: account.id,
+          personId: account.personId,
+          firstName: account.person.firstName,
+          lastName: account.person.lastName,
+        },
+      };
+    });
   }
 }

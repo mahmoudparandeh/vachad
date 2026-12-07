@@ -1,0 +1,44 @@
+<nz-drawer
+  [nzVisible]="open()"
+  [nzClosable]="false"
+  [nzWidth]="'min(100vw, 540px)'"
+  [nzTitle]="titleTpl"
+  [nzFooter]="footerTpl"
+  (nzOnClose)="open.set(false)"
+>
+  <!-- Lazy content: the form is destroyed on close, so it is fresh on every open -->
+  <ng-container *nzDrawerContent>
+    <app-company-form
+      [formId]="formId"
+      [storeId]="storeId()"
+      [initialValue]="initialValue()"
+      [personOptions]="personOptions()"
+      (submitted)="onUpsert($event)"
+    />
+  </ng-container>
+</nz-drawer>
+
+<ng-template #titleTpl>
+  <div class="flex items-center justify-between">
+    <span class="desktop-body1-medium">{{
+      mode() === 'Create' ? 'ایجاد شرکت جدید' : 'ویرایش شرکت'
+    }}</span>
+    <button aria-label="Close" (click)="open.set(false)">
+      <app-icon iconName="close" iconSize="x20" />
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #footerTpl>
+  <button
+    nz-button
+    nzType="primary"
+    nzSize="large"
+    nzBlock
+    type="submit"
+    [attr.form]="formId"
+    [nzLoading]="loading() || save.saving()"
+  >
+    {{ mode() === 'Create' ? 'ایجاد' : 'ویرایش' }}
+  </button>
+</ng-template>

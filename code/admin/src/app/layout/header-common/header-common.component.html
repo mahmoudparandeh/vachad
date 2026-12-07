@@ -1,0 +1,32 @@
+<div class="flex w-full items-center justify-between gap-4">
+  <div class="flex items-center gap-2">
+    @if (configStore.isMobile()) {
+      <button nz-button nzType="default" class="min-h-11 min-w-11 p-0" aria-label="باز کردن منو" (click)="menuOpen.set(true)"><app-icon iconName="menu" /></button>
+      <app-mobile-menu [(open)]="menuOpen" />
+    }
+    <button nz-button nzTrigger="click" nz-dropdown [nzDropdownMenu]="profile" [nzVisible]="profileOpened()" (nzVisibleChange)="profileVisibility($event)" [nzType]="profileOpened() ? 'primary' : 'default'" class="!flex min-h-11 min-w-11 items-center justify-center !p-1" aria-label="حساب کاربری و تغییر نقش">
+      @if (sessionService.userSignal()?.avatar; as avatar) {
+        <img class="h-8 w-8 rounded-sm object-cover" [src]="avatar.url" alt="تصویر حساب کاربری" width="32" height="32" />
+      } @else { <app-icon iconName="profile" iconSize="x20" color="inherit" /> }
+    </button>
+    <div class="flex min-w-0 flex-col gap-1">
+      <span class="truncate font-semibold">{{ sessionService.userSignal()?.firstName }} {{ sessionService.userSignal()?.lastName }}</span>
+      <small>{{ sessionService.activeRole()?.name }}</small>
+    </div>
+  </div>
+  <nz-dropdown-menu #profile="nzDropdownMenu">
+    <div class="flex w-72 max-w-full flex-col gap-4 rounded border border-slate-200 bg-white p-4 shadow-lg" dir="rtl" [attr.aria-busy]="sessionService.busy()">
+      <p class="m-0 text-sm text-slate-600">تغییر نقش، دسترسی‌ها و اطلاعات صفحه را دوباره بارگذاری می‌کند.</p>
+      @if (roleError()) {
+        <p class="m-0 text-sm text-red-700" role="alert">{{ roleError() }}</p>
+        <button nz-button nzType="link" [disabled]="sessionService.busy()" (click)="profileVisibility(true)">تلاش مجدد</button>
+      }
+      @if (rolesLoading()) { <p role="status" class="m-0">در حال دریافت نقش‌ها…</p> }
+      @for (role of sessionService.availableRoles(); track role.id) {
+        <button nz-button [nzType]="role.id === sessionService.activeRole()?.id ? 'primary' : 'default'" [disabled]="sessionService.busy() || rolesLoading() || role.id === sessionService.activeRole()?.id" (click)="switchRole(role.id)">{{ role.name || role.slug }}{{ role.id === sessionService.activeRole()?.id ? ' (فعال)' : '' }}</button>
+      }
+      @if (sessionService.busy()) { <p role="status" class="m-0">در حال تغییر نقش و دریافت دسترسی‌ها…</p> }
+      <button nz-button nzDanger [disabled]="sessionService.busy()" (click)="logout()">خروج از حساب</button>
+    </div>
+  </nz-dropdown-menu>
+</div>

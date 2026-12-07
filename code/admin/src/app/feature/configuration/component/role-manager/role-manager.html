@@ -1,0 +1,36 @@
+<section dir="rtl" lang="fa" class="flex flex-col gap-6" aria-label="مدیریت نقش‌ها">
+  <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div><h2 class="m-0 text-xl font-semibold">مدیریت نقش‌ها</h2><p class="mt-2 text-sm leading-normal text-gray-600">نام و نامک نقش را مدیریت کنید؛ تخصیص دسترسی‌ها از بخش مستقل انجام می‌شود.</p></div><div class="flex gap-2"><button nz-button nzSize="large" [disabled]="store.loading()" (click)="importExport()">درون‌ریزی / برون‌ریزی</button>@if (can('create')) { <button nz-button nzType="primary" nzSize="large" (click)="open('create')">افزودن نقش</button> }</div></div>
+  <app-search-input placeholder="جست‌وجوی نقش" (search)="search($event)" />
+  @if (store.error()) { <div role="alert">{{ store.error() }} <button nz-button (click)="reload()">تلاش دوباره</button></div> }
+  @else { <nz-table class="mobile-cards" [nzData]="store.entities()" [nzLoading]="store.loading()" [nzFrontPagination]="false" [nzTotal]="store.meta()?.total ?? 0" [nzPageIndex]="query().page ?? 1" [nzPageSize]="query().limit ?? 20" (nzPageIndexChange)="page($event)" [nzNoResult]="empty">
+    <thead><tr><th>نام نقش</th><th>نامک</th><th>نوع</th><th>عملیات</th></tr></thead>
+    <tbody>@for (role of store.entities(); track role.id) { <tr><td data-label="نام">{{ role.name }}</td><td data-label="نامک" dir="ltr">{{ role.slug }}</td><td data-label="نوع">{{ role.isSystem ? 'سیستمی' : 'عادی' }}</td><td data-label="عملیات"><div class="flex flex-wrap gap-2"><button nz-button class="min-h-11" (click)="open('view', role.id)">جزئیات</button>@if (can('update')) { <button nz-button class="min-h-11" (click)="open('edit', role.id)">ویرایش</button> }@if (canAssign()) { <button nz-button class="min-h-11" (click)="open('permissions', role.id)">دسترسی‌ها</button> }@if (can('delete') && !role.isSystem) { <button nz-button nzDanger class="min-h-11" [disabled]="busy()" (click)="delete(role)">حذف</button> }</div></td></tr> }</tbody>
+  </nz-table> }
+  @if (error() && !drawer()) { <p role="alert">{{ error() }}</p> }
+</section>
+<ng-template #empty>@if (!store.loading()) { <div class="py-8"><h3 class="text-lg font-medium">نقشی یافت نشد</h3><p>عبارت جست‌وجو را تغییر دهید یا یک نقش جدید بسازید.</p>@if (can('create')) { <button nz-button nzType="primary" (click)="open('create')">افزودن نقش</button> }</div> }</ng-template>
+<nz-drawer [nzVisible]="!!drawer()" [nzTitle]="drawer() === 'create' ? 'افزودن نقش' : drawer() === 'edit' ? 'ویرایش نقش' : drawer() === 'permissions' ? 'تخصیص دسترسی‌های نقش' : 'جزئیات نقش'" [nzFooter]="footer" nzWrapClassName="md:!max-w-[540px] !w-full" (nzOnClose)="close()">
+  <ng-container *nzDrawerContent>
+    @if (store.detailLoading()) { <p role="status">در حال دریافت جزئیات نقش…</p> }
+    @else if (store.detailError()) { <div role="alert"><p>{{ store.detailError() }}</p><button nz-button (click)="retry()">تلاش دوباره برای جزئیات</button></div> }
+    @else if (drawer() === 'view') {
+      @if (store.detail(); as role) { <dl class="grid grid-cols-2 gap-4"><dt>نام نقش</dt><dd class="m-0">{{ role.name }}</dd><dt>نامک</dt><dd class="m-0" dir="ltr">{{ role.slug }}</dd><dt>توضیح</dt><dd class="m-0">{{ description(role.description) || '—' }}</dd><dt>نوع</dt><dd class="m-0">{{ role.isSystem ? 'سیستمی' : 'عادی' }}</dd></dl><h3 class="mt-6 text-lg font-medium">دسترسی‌های تخصیص‌یافته</h3><ul>@for (permission of role.permissions; track permission.id) { <li>{{ permission.name }} <span dir="ltr">({{ permission.slug }})</span></li> } @empty { <li>دسترسی تخصیص نیافته است.</li> }</ul> }
+    } @else if (drawer() === 'permissions' && store.detail()) {
+      <p class="text-sm leading-normal text-gray-600">ذخیره، کل فهرست دسترسی‌های نقش را جایگزین می‌کند. انتخاب خالی همهٔ تخصیص‌ها را حذف می‌کند؛ حفاظت نقش‌های سیستمی در سرور اعمال می‌شود.</p>
+      @if (store.permissionsError()) { <div role="alert">{{ store.permissionsError() }} <button nz-button (click)="retryPermissions()">تلاش دوباره برای دسترسی‌ها</button></div> }
+      <label class="mb-2 block font-medium" for="role-permissions">دسترسی‌های نقش</label>
+      <nz-select class="w-full" nzId="role-permissions" nzMode="multiple" nzShowSearch nzPlaceHolder="دسترسی‌ها را انتخاب کنید" [ngModel]="permissionIds()" (ngModelChange)="permissionIds.set($event)" [nzLoading]="store.permissionsLoading()" [nzDisabled]="store.permissionsLoading() || !!store.permissionsError()">
+        @for (permission of store.permissionEntities(); track permission.id) { <nz-option [nzValue]="permission.id" [nzLabel]="permission.name + ' (' + permission.slug + ')'" /> }
+      </nz-select>
+    } @else if (drawer() === 'create' || store.detail()) {
+      <form nz-form nzLayout="vertical" id="role-api-form" (submit)="save($event)" novalidate>
+        @let nameError = firstError(roleForm.name); @let slugError = firstError(roleForm.slug); @let descriptionError = firstError(roleForm.description);
+        <nz-form-item><nz-form-label nzRequired nzFor="role-name">نام نقش</nz-form-label><nz-form-control [nzValidateStatus]="nameError ? 'error' : ''" [nzErrorTip]="nameError ?? ''"><input id="role-name" nz-input nzSize="large" [formField]="roleForm.name" /></nz-form-control></nz-form-item>
+        <nz-form-item><nz-form-label nzRequired nzFor="role-slug">نامک نقش</nz-form-label><nz-form-control [nzValidateStatus]="slugError ? 'error' : ''" [nzErrorTip]="slugError ?? ''"><input id="role-slug" dir="ltr" nz-input nzSize="large" [formField]="roleForm.slug" /><p class="mt-2 text-sm text-gray-600">شناسهٔ متنی نقش؛ نامک نقش سیستمی قابل تغییر نیست.</p></nz-form-control></nz-form-item>
+        <nz-form-item><nz-form-label nzFor="role-description">توضیح (اختیاری)</nz-form-label><nz-form-control [nzValidateStatus]="descriptionError ? 'error' : ''" [nzErrorTip]="descriptionError ?? ''"><textarea id="role-description" nz-input [formField]="roleForm.description" rows="3"></textarea></nz-form-control></nz-form-item>
+      </form>
+    }
+    @if (error()) { <p role="alert" class="mt-4 text-red-700">{{ error() }}</p> }
+  </ng-container>
+</nz-drawer>
+<ng-template #footer><div class="flex gap-2"><button nz-button nzSize="large" (click)="close()">بستن</button>@if (drawer() === 'create' || drawer() === 'edit') { <button nz-button nzType="primary" nzSize="large" class="flex-1" type="submit" form="role-api-form" [nzLoading]="busy()" [disabled]="store.detailLoading() || !!store.detailError()">ذخیره نقش</button> }@if (drawer() === 'permissions') { <button nz-button nzType="primary" nzSize="large" class="flex-1" [nzLoading]="busy()" [disabled]="!store.detail() || store.permissionsLoading() || !!store.permissionsError()" (click)="savePermissions()">جایگزینی دسترسی‌ها</button> }</div></ng-template>

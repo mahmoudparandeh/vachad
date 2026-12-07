@@ -18,7 +18,7 @@ export async function lockUser(tx: AuthTransaction, userId: string): Promise<voi
 
 export async function requireActiveUser(tx: AuthTransaction, userId: string) {
   const user = await tx.user.findFirst({
-    where: { id: userId, deletedAt: null, status: UserStatus.ACTIVE, role: { deletedAt: null } },
+    where: { id: userId, deletedAt: null, status: UserStatus.ACTIVE },
   });
   if (!user) throw unauthorized();
   return user;

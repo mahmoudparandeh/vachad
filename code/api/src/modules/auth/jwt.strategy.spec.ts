@@ -11,10 +11,23 @@ function createStrategy(userRow: unknown): {
 } {
   const findUnique = jest.fn().mockResolvedValue(userRow);
   const prisma = {
-    base: { user: { findFirst: findUnique } },
+    base: {
+      user: { findFirst: findUnique },
+      userRole: {
+        findFirst: jest.fn().mockResolvedValue({
+          role: { id: '44444444-4444-4444-8444-444444444444', slug: 'user' },
+        }),
+      },
+    },
     client: {
       user: { findUnique },
-      session: { findFirst: jest.fn().mockResolvedValue({ id: 'session-1' }) },
+      session: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'session-1',
+          activeRoleId: '44444444-4444-4444-8444-444444444444',
+          updatedAt: new Date('2026-12-07T00:00:00Z'),
+        }),
+      },
     },
   } as unknown as PrismaService;
   const config = {
@@ -30,6 +43,8 @@ const payload = {
   type: ACCESS_TOKEN_TYPE,
   accountType: 'ADMIN',
   personId: '33333333-3333-4333-8333-333333333333',
+  activeRoleId: '44444444-4444-4444-8444-444444444444',
+  roleContext: Date.parse('2026-12-07T00:00:00Z'),
   exp: Math.floor(Date.now() / 1000) + 3600,
 } as const;
 
@@ -71,7 +86,8 @@ describe('JwtStrategy.validate', () => {
 
     await expect(strategy.validate(payload)).resolves.toEqual({
       id: 'user-1',
-      roleId: 'role-1',
+      roleId: payload.activeRoleId,
+      roleContext: payload.roleContext,
       roleSlug: 'user',
       status: UserStatus.ACTIVE,
       sessionId: 'session-1',

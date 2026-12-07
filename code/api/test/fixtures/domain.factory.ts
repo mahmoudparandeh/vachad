@@ -23,7 +23,7 @@ export async function createDomainGraph(prisma: PrismaService) {
           phone: generatePhone(),
         },
       },
-      role: { connect: { id: role.id } },
+      roles: { create: { roleId: role.id } },
       // This graph tests persistence and soft deletion, never authentication.
       status: 'INACTIVE',
     },

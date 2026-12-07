@@ -9,6 +9,7 @@ const SOFT_DELETE_MODELS: ReadonlySet<string> = new Set<string>([
   'Role',
   'Permission',
   'RolePermission',
+  'UserRole',
   'Session',
   'RefreshToken',
   'OtpVerification',

@@ -1,0 +1,5 @@
+:host {
+  ::ng-deep .ant-input-search .ant-input-group .ant-input-affix-wrapper {
+    background-color: #fafafa !important;
+  }
+}

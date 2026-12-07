@@ -739,11 +739,11 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "مدرک ورود تأیید شد؛ انتخاب نقش هنوز الزامی است و هیچ توکنی صادر نشده است.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
                 }
               }
             }
@@ -769,14 +769,7 @@
             }
           },
           "403": {
-            "description": "دسترسی به این منبع مجاز نیست.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponseDto"
-                }
-              }
-            }
+            "description": "هیچ نقش قابل استفاده‌ای برای حساب موجود نیست؛ NO_USABLE_ROLES."
           },
           "404": {
             "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
@@ -859,11 +852,11 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "مدرک ورود تأیید شد؛ انتخاب نقش هنوز الزامی است و هیچ توکنی صادر نشده است.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
                 }
               }
             }
@@ -889,14 +882,7 @@
             }
           },
           "403": {
-            "description": "دسترسی به این منبع مجاز نیست.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponseDto"
-                }
-              }
-            }
+            "description": "هیچ نقش قابل استفاده‌ای برای حساب موجود نیست؛ NO_USABLE_ROLES."
           },
           "404": {
             "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
@@ -979,11 +965,11 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "مدرک ورود تأیید شد؛ انتخاب نقش هنوز الزامی است و هیچ توکنی صادر نشده است.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
                 }
               }
             }
@@ -1009,14 +995,7 @@
             }
           },
           "403": {
-            "description": "دسترسی به این منبع مجاز نیست.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponseDto"
-                }
-              }
-            }
+            "description": "هیچ نقش قابل استفاده‌ای برای حساب موجود نیست؛ NO_USABLE_ROLES."
           },
           "404": {
             "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
@@ -1099,11 +1078,11 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "مدرک ورود تأیید شد؛ انتخاب نقش هنوز الزامی است و هیچ توکنی صادر نشده است.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
                 }
               }
             }
@@ -1129,14 +1108,7 @@
             }
           },
           "403": {
-            "description": "دسترسی به این منبع مجاز نیست.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponseDto"
-                }
-              }
-            }
+            "description": "هیچ نقش قابل استفاده‌ای برای حساب موجود نیست؛ NO_USABLE_ROLES."
           },
           "404": {
             "description": "کاربر یافت نشد\n\nمنبع مورد نظر یافت نشد.",
@@ -1942,11 +1914,18 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "نوسازی در همان نقش نشست یا مجوز محدود انتخاب مجدد پس از مصرف مدرک معتبر نوسازی.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                    }
+                  ]
                 }
               }
             }
@@ -2063,11 +2042,18 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "نوسازی در همان نقش نشست یا مجوز محدود انتخاب مجدد پس از مصرف مدرک معتبر نوسازی.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenEnvelopeDto"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                    }
+                  ]
                 }
               }
             }
@@ -2423,13 +2409,13 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "انتخاب نقش پس از ورود با کد؛ برای حساب بدون رمز، ابتدا چالش تنظیم رمز.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                      "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
                     },
                     {
                       "$ref": "#/components/schemas/ChallengeEnvelopeDto"
@@ -2550,13 +2536,13 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "انتخاب نقش پس از ورود با کد؛ برای حساب بدون رمز، ابتدا چالش تنظیم رمز.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/TokenEnvelopeDto"
+                      "$ref": "#/components/schemas/RoleSelectionEnvelopeDto"
                     },
                     {
                       "$ref": "#/components/schemas/ChallengeEnvelopeDto"
@@ -5025,6 +5011,730 @@
         "tags": ["احراز هویت وب‌سایت"]
       }
     },
+    "/api/v1/auth/select-role": {
+      "post": {
+        "description": "فقط مجوز محدود ROLE_SELECTION پذیرفته می‌شود. حتی حساب تک‌نقشی باید انتخاب کند. مجوز پس از اعتبارسنجی حساب، شخص و تخصیص فعلی به‌صورت اتمی مصرف می‌شود.",
+        "operationId": "post__api_v1_auth_select_role",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "نقش به حساب اختصاص ندارد یا نقش قابل استفاده‌ای وجود ندارد.\n\nدسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "انتخاب اجباری نقش و تکمیل ورود مدیر",
+        "tags": ["احراز هویت مدیران"]
+      }
+    },
+    "/api/v1/admin/auth/select-role": {
+      "post": {
+        "description": "فقط مجوز محدود ROLE_SELECTION پذیرفته می‌شود. حتی حساب تک‌نقشی باید انتخاب کند. مجوز پس از اعتبارسنجی حساب، شخص و تخصیص فعلی به‌صورت اتمی مصرف می‌شود.",
+        "operationId": "post__api_v1_admin_auth_select_role",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "نقش به حساب اختصاص ندارد یا نقش قابل استفاده‌ای وجود ندارد.\n\nدسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "انتخاب اجباری نقش و تکمیل ورود مدیر",
+        "tags": ["احراز هویت مدیران"]
+      }
+    },
+    "/api/v1/auth/available-roles": {
+      "get": {
+        "operationId": "get__api_v1_auth_available_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableRolesEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "نقش به حساب اختصاص ندارد یا نقش قابل استفاده‌ای وجود ندارد.\n\nدسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "نقش‌های قابل انتخاب حساب جاری مدیر",
+        "tags": ["احراز هویت مدیران"]
+      }
+    },
+    "/api/v1/admin/auth/available-roles": {
+      "get": {
+        "operationId": "get__api_v1_admin_auth_available_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableRolesEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "نقش به حساب اختصاص ندارد یا نقش قابل استفاده‌ای وجود ندارد.\n\nدسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "نقش‌های قابل انتخاب حساب جاری مدیر",
+        "tags": ["احراز هویت مدیران"]
+      }
+    },
+    "/api/v1/auth/switch-role": {
+      "post": {
+        "description": "فقط نشست عادی معتبر پذیرفته می‌شود. نشست تازه ایجاد نمی‌شود. توکن‌های تازه صادر و توکن دسترسی قبلی با تغییر نسل زمینه نقش باطل می‌شود؛ نشست‌های دیگر تغییر نمی‌کنند.",
+        "operationId": "post__api_v1_auth_switch_role",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "نقش به حساب اختصاص ندارد یا نقش قابل استفاده‌ای وجود ندارد.\n\nدسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تغییر نقش فعال همین نشست مدیر",
+        "tags": ["احراز هویت مدیران"]
+      }
+    },
+    "/api/v1/admin/auth/switch-role": {
+      "post": {
+        "description": "فقط نشست عادی معتبر پذیرفته می‌شود. نشست تازه ایجاد نمی‌شود. توکن‌های تازه صادر و توکن دسترسی قبلی با تغییر نسل زمینه نقش باطل می‌شود؛ نشست‌های دیگر تغییر نمی‌کنند.",
+        "operationId": "post__api_v1_admin_auth_switch_role",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "نقش به حساب اختصاص ندارد یا نقش قابل استفاده‌ای وجود ندارد.\n\nدسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "تغییر نقش فعال همین نشست مدیر",
+        "tags": ["احراز هویت مدیران"]
+      }
+    },
     "/api/v1/files": {
       "post": {
         "operationId": "post__api_v1_files",
@@ -6817,6 +7527,21 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "roleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "uniqueItems": true,
+                    "description": "نقش‌های حساب مدیر؛ در ایجاد باید این فهرست یا نام مستعار قدیمی roleId ارسال شود. فهرست خالی با رعایت حفاظت مدیر کل مجاز است."
+                  },
+                  "roleId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "deprecated": true,
+                    "description": "نام مستعار ورودی قدیمی برای فهرست تک‌عضوی؛ با roleIds قابل جمع نیست."
+                  },
                   "firstName": {
                     "type": "string",
                     "example": "علی",
@@ -6839,11 +7564,6 @@
                     "example": "09121234567",
                     "description": "شماره تلفن همراه"
                   },
-                  "roleId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "description": "شناسه نقش"
-                  },
                   "status": {
                     "type": "string",
                     "enum": ["ACTIVE", "INACTIVE"],
@@ -6855,8 +7575,22 @@
                     "description": "تصویر اختیاری حساب"
                   }
                 },
-                "required": ["firstName", "lastName", "nationalCode", "phone", "roleId"],
-                "additionalProperties": false
+                "required": ["firstName", "lastName", "nationalCode", "phone"],
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": ["roleIds"],
+                    "not": {
+                      "required": ["roleId"]
+                    }
+                  },
+                  {
+                    "required": ["roleId"],
+                    "not": {
+                      "required": ["roleIds"]
+                    }
+                  }
+                ]
               }
             }
           }
@@ -7325,6 +8059,21 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "roleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "uniqueItems": true,
+                    "description": "نقش‌های حساب مدیر؛ در ایجاد باید این فهرست یا نام مستعار قدیمی roleId ارسال شود. فهرست خالی با رعایت حفاظت مدیر کل مجاز است."
+                  },
+                  "roleId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "deprecated": true,
+                    "description": "نام مستعار ورودی قدیمی برای فهرست تک‌عضوی؛ با roleIds قابل جمع نیست."
+                  },
                   "removeAvatar": {
                     "type": "boolean",
                     "description": "حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست."
@@ -7347,17 +8096,16 @@
                     "type": "string",
                     "example": "09121234567"
                   },
-                  "roleId": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
                   "avatar": {
                     "type": "string",
                     "format": "binary",
                     "description": "تصویر آواتار جدید؛ هم‌زمان با removeAvatar=true مجاز نیست."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "not": {
+                  "required": ["roleId", "roleIds"]
+                }
               }
             }
           }
@@ -14832,6 +15580,70 @@
         },
         "required": ["success", "message", "errors", "code", "timestamp", "path"]
       },
+      "UserRoleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "کاربر"
+          },
+          "slug": {
+            "type": "string",
+            "example": "user"
+          }
+        },
+        "required": ["id", "name", "slug"]
+      },
+      "RoleSelectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "requiresRoleSelection": {
+            "type": "boolean",
+            "enum": [true],
+            "description": "ورود هنوز تکمیل نشده است؛ حتی برای یک نقش باید انتخاب انجام شود."
+          },
+          "selectionToken": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "description": "مجوز محدود انتخاب نقش؛ فقط برای select-role، بدون دسترسی عادی یا نوسازی"
+          },
+          "roles": {
+            "description": "فقط نقش‌های فعلی قابل استفاده؛ بدون مجوزهای نقش‌ها",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRoleSummaryDto"
+            }
+          },
+          "expiresIn": {
+            "type": "number",
+            "example": 300,
+            "description": "عمر مجوز محدود برحسب ثانیه"
+          }
+        },
+        "required": ["requiresRoleSelection", "selectionToken", "roles", "expiresIn"]
+      },
+      "RoleSelectionEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/RoleSelectionResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
       "IdentifyDto": {
         "type": "object",
         "properties": {
@@ -15073,25 +15885,8 @@
             "description": "توکن تازه‌سازی آخرین بار صادرشده برای همین نشست"
           }
         },
-        "required": ["refreshToken"]
-      },
-      "UserRoleSummaryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "example": "کاربر"
-          },
-          "slug": {
-            "type": "string",
-            "example": "user"
-          }
-        },
-        "required": ["id", "name", "slug"]
+        "required": ["refreshToken"],
+        "additionalProperties": false
       },
       "UserAvatarDto": {
         "type": "object",
@@ -15162,8 +15957,18 @@
             "type": "boolean",
             "example": true
           },
-          "role": {
+          "activeRole": {
             "$ref": "#/components/schemas/UserRoleSummaryDto"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRoleSummaryDto"
+            }
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
           },
           "permissions": {
             "example": ["files.upload"],
@@ -15192,7 +15997,9 @@
           "phone",
           "status",
           "hasPassword",
-          "role",
+          "activeRole",
+          "roles",
+          "sessionId",
           "permissions",
           "avatar"
         ]
@@ -15278,6 +16085,135 @@
           }
         },
         "required": ["success", "message", "data"]
+      },
+      "SelectRoleDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه نقش قابل استفاده و اختصاص‌یافته به همین حساب مدیر"
+          },
+          "selectionToken": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "description": "مجوز موقت و یک‌بارمصرف انتخاب نقش؛ توکن دسترسی یا نوسازی نیست."
+          }
+        },
+        "required": ["roleId", "selectionToken"],
+        "additionalProperties": false
+      },
+      "AuthenticatedAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "personId", "firstName", "lastName"]
+      },
+      "AuthenticatedResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "توکن کوتاه‌عمر دسترسی؛ Bearer"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "توکن تازه‌سازی یک‌بارمصرف؛ پس از چرخش جایگزین شود."
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": ["Bearer"],
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "number",
+            "example": 900,
+            "description": "اعتبار توکن دسترسی به ثانیه"
+          },
+          "authenticated": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "activeRole": {
+            "$ref": "#/components/schemas/UserRoleSummaryDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthenticatedAccountDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "tokenType",
+          "expiresIn",
+          "authenticated",
+          "activeRole",
+          "user"
+        ]
+      },
+      "AuthenticatedEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthenticatedResponseDto"
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "AvailableRolesEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRoleSummaryDto"
+            }
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "SwitchRoleDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسه نقش قابل استفاده و اختصاص‌یافته به همین حساب مدیر"
+          }
+        },
+        "required": ["roleId"],
+        "additionalProperties": false
       },
       "FileResponseDto": {
         "type": "object",
@@ -15667,6 +16603,21 @@
       "CreateUserDto": {
         "type": "object",
         "properties": {
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "description": "نقش‌های حساب مدیر؛ در ایجاد باید این فهرست یا نام مستعار قدیمی roleId ارسال شود. فهرست خالی با رعایت حفاظت مدیر کل مجاز است."
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "deprecated": true,
+            "description": "نام مستعار ورودی قدیمی برای فهرست تک‌عضوی؛ با roleIds قابل جمع نیست."
+          },
           "firstName": {
             "type": "string",
             "example": "علی",
@@ -15689,23 +16640,47 @@
             "example": "09121234567",
             "description": "شماره تلفن همراه"
           },
-          "roleId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "شناسه نقش"
-          },
           "status": {
             "type": "string",
             "enum": ["ACTIVE", "INACTIVE"],
             "default": "ACTIVE"
           }
         },
-        "required": ["firstName", "lastName", "nationalCode", "phone", "roleId"],
-        "additionalProperties": false
+        "required": ["firstName", "lastName", "nationalCode", "phone"],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": ["roleIds"],
+            "not": {
+              "required": ["roleId"]
+            }
+          },
+          {
+            "required": ["roleId"],
+            "not": {
+              "required": ["roleIds"]
+            }
+          }
+        ]
       },
       "UpdateUserDto": {
         "type": "object",
         "properties": {
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "description": "نقش‌های حساب مدیر؛ در ایجاد باید این فهرست یا نام مستعار قدیمی roleId ارسال شود. فهرست خالی با رعایت حفاظت مدیر کل مجاز است."
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "deprecated": true,
+            "description": "نام مستعار ورودی قدیمی برای فهرست تک‌عضوی؛ با roleIds قابل جمع نیست."
+          },
           "removeAvatar": {
             "type": "boolean",
             "description": "حذف ارتباط آواتار؛ هم‌زمان با فایل جدید مجاز نیست."
@@ -15727,13 +16702,12 @@
           "phone": {
             "type": "string",
             "example": "09121234567"
-          },
-          "roleId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "not": {
+          "required": ["roleId", "roleIds"]
+        }
       },
       "PersonInputDto": {
         "type": "object",
@@ -15786,10 +16760,20 @@
       "UserInputDto": {
         "type": "object",
         "properties": {
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "description": "نقش‌های حساب مدیر؛ در ایجاد باید این فهرست یا نام مستعار قدیمی roleId ارسال شود. فهرست خالی با رعایت حفاظت مدیر کل مجاز است."
+          },
           "roleId": {
             "type": "string",
             "format": "uuid",
-            "description": "نقش مجاز حساب مدیر"
+            "deprecated": true,
+            "description": "نام مستعار ورودی قدیمی برای فهرست تک‌عضوی؛ با roleIds قابل جمع نیست."
           },
           "status": {
             "type": "string",
@@ -15804,8 +16788,21 @@
             "description": "فایل تصویر فعال متعلق به درخواست‌کننده؛ فقط حساب مدیر"
           }
         },
-        "required": ["roleId"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": ["roleIds"],
+            "not": {
+              "required": ["roleId"]
+            }
+          },
+          {
+            "required": ["roleId"],
+            "not": {
+              "required": ["roleIds"]
+            }
+          }
+        ]
       },
       "CreateUnifiedUserDto": {
         "type": "object",
@@ -15885,10 +16882,20 @@
       "UpdateUserInputDto": {
         "type": "object",
         "properties": {
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "description": "نقش‌های حساب مدیر؛ در ایجاد باید این فهرست یا نام مستعار قدیمی roleId ارسال شود. فهرست خالی با رعایت حفاظت مدیر کل مجاز است."
+          },
           "roleId": {
             "type": "string",
             "format": "uuid",
-            "description": "نقش مجاز حساب مدیر"
+            "deprecated": true,
+            "description": "نام مستعار ورودی قدیمی برای فهرست تک‌عضوی؛ با roleIds قابل جمع نیست."
           },
           "status": {
             "type": "string",
@@ -15907,7 +16914,10 @@
             "description": "حذف تصویر فعلی حساب"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "not": {
+          "required": ["roleId", "roleIds"]
+        }
       },
       "UpdateUnifiedUserDto": {
         "type": "object",
@@ -16036,15 +17046,12 @@
             "type": "string",
             "enum": ["ACTIVE", "INACTIVE"]
           },
-          "role": {
-            "nullable": true,
-            "description": "نقش حذف‌شده در پاسخ نمایش داده نمی‌شود.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UserRoleSummaryDto"
-              }
-            ]
+          "roles": {
+            "description": "نقش‌های تخصیص‌یافته قابل استفاده؛ نقش فعال فقط به نشست مربوط است.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRoleSummaryDto"
+            }
           },
           "avatar": {
             "nullable": true,
@@ -16076,7 +17083,7 @@
           "nationalCode",
           "phone",
           "status",
-          "role",
+          "roles",
           "createdAt",
           "updatedAt"
         ]

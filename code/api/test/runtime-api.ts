@@ -38,6 +38,8 @@ import { verifyIdentityAuth } from './fixtures/identity-runtime';
 import { verifyPersonnel } from './fixtures/personnel-runtime';
 import { verifyCompanions } from './fixtures/companion-runtime';
 import { verifyUnifiedPersons } from './fixtures/unified-person-runtime';
+import { selectRuntimeRole } from './fixtures/role-auth-runtime';
+import { verifyMultiRoleAuth } from './fixtures/multi-role-runtime';
 
 interface Tokens {
   accessToken: string;
@@ -365,20 +367,22 @@ async function main() {
     );
     const admin = await runtimeAccount(prisma, app.get(PasswordService), 'super-admin');
     const member = await runtimeAccount(prisma, app.get(PasswordService), 'user');
-    const adminTokens = await http.json<Tokens>(
+    const adminPrimary = await http.json<Tokens>(
       'POST',
       '/api/v1/auth/login/password',
       200,
       'valid super-admin password session',
       { body: { nationalCode: admin.nationalCode, password: RUNTIME_PASSWORD } },
     );
-    const memberTokens = await http.json<Tokens>(
+    const adminTokens = await selectRuntimeRole(http, adminPrimary);
+    const memberPrimary = await http.json<Tokens>(
       'POST',
       '/api/v1/auth/login/password',
       200,
       'valid member password session',
       { body: { nationalCode: member.nationalCode, password: RUNTIME_PASSWORD } },
     );
+    const memberTokens = await selectRuntimeRole(http, memberPrimary);
     const token = adminTokens.accessToken;
     // Every protected operation gets an actual unauthenticated HTTP request;
     // permission-required operations other than member upload also get 403.
@@ -600,13 +604,14 @@ async function main() {
       challenge: challenge.challenge,
       password: RUNTIME_PASSWORD,
     };
-    const first = await http.json<Tokens>(
+    const firstPrimary = await http.json<Tokens>(
       'POST',
       '/api/v1/auth/first-login/set-password',
       200,
       'set first password and create session',
       { body: firstBody },
     );
+    const first = await selectRuntimeRole(http, firstPrimary);
     assert.equal(typeof first.accessToken, 'string');
     await http.check(
       'POST',
@@ -627,13 +632,14 @@ async function main() {
     });
     const loginCode = otp.codeFor(member.phone);
     const loginBody = { nationalCode: member.nationalCode, code: loginCode };
-    const otpSession = await http.json<Tokens>(
+    const otpPrimary = await http.json<Tokens>(
       'POST',
       '/api/v1/auth/login/otp/verify',
       200,
       'OTP creates real database session',
       { body: loginBody },
     );
+    const otpSession = await selectRuntimeRole(http, otpPrimary);
     await http.check('POST', '/api/v1/auth/login/otp/verify', 401, 'OTP cannot be reused', {
       body: loginBody,
     });
@@ -652,13 +658,14 @@ async function main() {
       token: rotated.accessToken,
     });
     const resetAccount = await runtimeAccount(prisma, app.get(PasswordService), 'user');
-    const resetOriginal = await http.json<Tokens>(
+    const resetPrimary = await http.json<Tokens>(
       'POST',
       '/api/v1/auth/login/password',
       200,
       'session before password reset',
       { body: { nationalCode: resetAccount.nationalCode, password: RUNTIME_PASSWORD } },
     );
+    const resetOriginal = await selectRuntimeRole(http, resetPrimary);
     await http.check('POST', '/api/v1/auth/forgot-password/request-otp', 200, 'deliver reset OTP', {
       body: { nationalCode: resetAccount.nationalCode },
     });
@@ -686,13 +693,14 @@ async function main() {
     await http.check('GET', '/api/v1/auth/me', 401, 'reset revokes previous sessions', {
       token: resetOriginal.accessToken,
     });
-    const resetLogin = await http.json<Tokens>(
+    const resetLoginPrimary = await http.json<Tokens>(
       'POST',
       '/api/v1/auth/login/password',
       200,
       'new password login',
       { body: { nationalCode: resetAccount.nationalCode, password: RUNTIME_NEW_PASSWORD } },
     );
+    const resetLogin = await selectRuntimeRole(http, resetLoginPrimary);
     assert.equal(typeof resetLogin.accessToken, 'string');
     await http.check('PATCH', '/api/v1/users/{id}/status', 200, 'deactivate fixture account', {
       token,
@@ -759,13 +767,14 @@ async function main() {
       );
       assert.deepEqual(Buffer.from(await download.arrayBuffer()), PNG_BUFFER);
       if (visibility === 'PRIVATE') {
-        const stranger = await http.json<Tokens>(
+        const strangerPrimary = await http.json<Tokens>(
           'POST',
           '/api/v1/auth/login/password',
           200,
           'isolated stranger session',
           { body: { nationalCode: input.nationalCode, password: RUNTIME_PASSWORD } },
         );
+        const stranger = await selectRuntimeRole(http, strangerPrimary);
         await http.check('GET', deliveryPath, 403, 'private owner boundary', {
           params: { id: uploaded.id },
           token: stranger.accessToken,
@@ -807,6 +816,7 @@ async function main() {
     await verifyPersonnel(http, prisma, token, app.get(PasswordService));
     await verifyCompanions(http, prisma, token, app.get(PasswordService));
     await verifyUnifiedPersons(http, prisma, token, app.get(PasswordService));
+    await verifyMultiRoleAuth(http, prisma, app.get(PasswordService));
     await http.check(
       'DELETE',
       '/api/v1/users/{id}',
@@ -831,7 +841,7 @@ async function main() {
       token,
     });
     await verifyIdentityAuth(http, prisma, otp);
-    assert.equal(http.operations.length, 107);
+    assert.equal(http.operations.length, 113);
     http.assertComplete();
     passed = true;
     process.stdout.write(

@@ -12,8 +12,6 @@ export interface Account {
   personId: string;
   person: Person;
   password: string | null;
-  roleId?: string;
-  roleSlug?: string;
 }
 export function ownerWhere(type: AccountType, id: string) {
   return type === 'ADMIN'
@@ -32,9 +30,8 @@ export async function loadAccount(
         deletedAt: null,
         status: UserStatus.ACTIVE,
         person: { deletedAt: null },
-        role: { deletedAt: null },
       },
-      include: { person: true, role: true },
+      include: { person: true },
     });
     return row?.person
       ? {
@@ -43,8 +40,6 @@ export async function loadAccount(
           personId: row.person.id,
           person: row.person,
           password: row.password,
-          roleId: row.roleId,
-          roleSlug: row.role.slug,
         }
       : null;
   }

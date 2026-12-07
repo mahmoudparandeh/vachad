@@ -1,0 +1,18 @@
+<nz-date-picker
+  class="w-full"
+  nzSize="large"
+  nzFormat="YYYY/MM/DD"
+  [nzId]="inputId()"
+  [nzPlaceHolder]="placeholder()"
+  [nzDisabled]="disabled()"
+  [nzInputReadOnly]="readonly()"
+  [nzAllowClear]="!readonly()"
+  [nzStatus]="hasError() ? 'error' : ''"
+  [ngModel]="date()"
+  [ngModelOptions]="{ standalone: true }"
+  (ngModelChange)="onDateChange($event)"
+  (nzOnOpenChange)="!$event && touch.emit()"
+/>
+@if (showError() && parseError()) {
+  <p class="persian-date-error" role="alert" [id]="inputId() + '-parse-error'">{{ parseError() }}</p>
+}

@@ -1,0 +1,104 @@
+// tabs
+.padded-tabs {
+  nz-tabs-nav {
+    margin-bottom: 0 !important;
+  }
+  .ant-tabs-nav {
+    width: 100% !important;
+  }
+
+  .ant-tabs-tab {
+    display: block; // centers text inside tabs
+    flex: 1;
+    text-align: center;
+  }
+
+  .ant-tabs-nav > div:nth-of-type(1) {
+    display: unset !important;
+    width: 100% !important;
+  }
+}
+
+.simple-tabs {
+  nz-tabs-nav {
+    margin-bottom: 0 !important;
+  }
+  .ant-tabs-tab {
+    display: block; // centers text inside tabs
+    flex: 1;
+    text-align: center;
+  }
+}
+
+.ant-tabs,
+.ant-tabs-content {
+  height: 100%;
+}
+
+@media (max-width: 768px) {
+  .ant-tabs-tabpane {
+    height: 100%;
+  }
+}
+
+.tab-card-container {
+  height: 100%;
+
+  .ant-tabs-card .ant-tabs-content > .ant-tabs-tabpane {
+    background: #fff;
+    padding: 16px;
+    border: 1px solid #f0f0f0;
+    border-bottom-left-radius: 8px !important;
+    border-bottom-right-radius: 8px !important;
+    border-top: none;
+  }
+
+  .ant-tabs-card > .ant-tabs-nav::before {
+    display: none;
+  }
+
+  .ant-tabs-content-holder {
+    border-bottom-left-radius: 8px !important;
+    border-bottom-right-radius: 8px !important;
+    overflow: hidden !important;
+  }
+
+  .ant-tabs-card .ant-tabs-tab {
+    border-top-left-radius: 8px !important;
+    border-top-right-radius: 8px !important;
+    border-color: #f0f0f0;
+    background: #00000005;
+  }
+
+  .ant-tabs-card .ant-tabs-tab-active {
+    border-top-left-radius: 8px !important;
+    border-top-right-radius: 8px !important;
+    border-color: #f0f0f0;
+    background: #fff;
+  }
+
+  @media (max-width: theme('screens.md')) {
+    .ant-tabs-card .ant-tabs-content > .ant-tabs-tabpane {
+      padding: 12px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .ant-tabs-card .ant-tabs-tab {
+      display: flex;
+      min-width: 0;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      text-align: center;
+    }
+
+    .ant-tabs-card .ant-tabs-tab-btn {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { loadAccount, ownerWhere, type AccountType } from './account-context';
 import { legacyTokenAllowed } from './legacy-compatibility';
 import type { AuthConfig, JwtConfig } from '@config/configuration';
 import { lifetimeSeconds, UUID } from './token.service';
+import { assignedRole, roleSelectionRequired } from './role-context';
 export const ACCESS_TOKEN_TYPE = 'access';
 export interface AccessTokenPayload {
   sub: string;
@@ -19,6 +20,8 @@ export interface AccessTokenPayload {
   iat?: number;
   accountType?: AccountType;
   personId?: string;
+  activeRoleId?: string;
+  roleContext?: number;
 }
 export function resolveAccessSecret(configService: ConfigService): string {
   const secret = configService.get<string>('jwt.accessSecret');
@@ -76,7 +79,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (!account || (!legacy && account.personId !== payload.personId)) throw reject();
     const session = await this.prisma.client.session.findFirst({
       where: { id: payload.sid, ...ownerWhere(type, account.id), revokedAt: null },
-      select: { id: true, createdAt: true },
+      select: { id: true, createdAt: true, updatedAt: true, activeRoleId: true },
     });
     if (
       !session ||
@@ -91,8 +94,31 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       status: 'ACTIVE' as const,
       sessionId: session.id,
     };
-    return type === 'ADMIN'
-      ? { ...principal, accountType: 'ADMIN', roleId: account.roleId!, roleSlug: account.roleSlug! }
-      : { ...principal, accountType: 'WEBSITE' };
+    if (type === 'WEBSITE') {
+      if (
+        session.activeRoleId ||
+        payload.activeRoleId !== undefined ||
+        payload.roleContext !== undefined
+      )
+        throw reject();
+      return { ...principal, accountType: 'WEBSITE' };
+    }
+    if (
+      !payload.activeRoleId ||
+      !UUID.test(payload.activeRoleId) ||
+      session.activeRoleId !== payload.activeRoleId ||
+      !Number.isSafeInteger(payload.roleContext) ||
+      payload.roleContext !== session.updatedAt.getTime()
+    )
+      throw roleSelectionRequired();
+    const assignment = await assignedRole(this.prisma.base, account.id, session.activeRoleId);
+    if (!assignment) throw roleSelectionRequired();
+    return {
+      ...principal,
+      accountType: 'ADMIN',
+      roleId: assignment.role.id,
+      roleSlug: assignment.role.slug,
+      roleContext: payload.roleContext,
+    };
   }
 }

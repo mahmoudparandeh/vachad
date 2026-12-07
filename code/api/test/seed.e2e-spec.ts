@@ -78,9 +78,11 @@ describe('Seed identity and credential safeguards (integration)', () => {
       ADMIN_PHONE: user.phone,
     });
     expect(() => runSeed(environment)).toThrow();
-    expect((await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } })).roleId).toBe(
-      user.roleId,
-    );
+    expect(
+      (await prisma.base.userRole.findMany({ where: { userId: user.id, deletedAt: null } })).map(
+        (link) => link.roleId,
+      ),
+    ).toEqual([user.roleId]);
   });
 
   it('refuses to restore a soft-deleted administrator', async () => {

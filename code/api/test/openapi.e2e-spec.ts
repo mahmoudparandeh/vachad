@@ -102,8 +102,8 @@ describe('OpenAPI contract (integration)', () => {
         return operation ? [operation] : [];
       }),
     );
-    expect(operations).toHaveLength(107);
-    expect(new Set(operations.map((operation) => operation.operationId)).size).toBe(107);
+    expect(operations).toHaveLength(113);
+    expect(new Set(operations.map((operation) => operation.operationId)).size).toBe(113);
     expect(document.paths['/api/v1/website/auth/me']?.get?.responses['200']).toMatchObject({
       content: {
         'application/json': { schema: { $ref: '#/components/schemas/WebsiteMeEnvelopeDto' } },

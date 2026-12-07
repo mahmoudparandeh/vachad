@@ -1,7 +1,11 @@
 import { randomBytes, randomInt } from 'node:crypto';
 
 import type { INestApplication } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { AuthService } from '@modules/auth/auth.service';
+import { OtpPurpose } from '@/generated/prisma/enums';
+import { testOtp } from './otp.helper';
+import type { Server } from 'node:http';
+import request from 'supertest';
 
 import { PERMISSION_DEFINITIONS, ROLE_DEFINITIONS } from '@common/constants/rbac.constants';
 import { UserStatus } from '@/generated/prisma/enums';
@@ -140,13 +144,13 @@ export async function createTestUser(
               phone,
             },
           },
-          role: { connect: { id: role.id } },
+          roles: { create: { roleId: role.id } },
           status: options.status ?? UserStatus.ACTIVE,
           ...(options.deletedAt ? { deletedAt: options.deletedAt } : {}),
         },
-        select: { id: true, roleId: true },
+        select: { id: true },
       });
-      return { ...user, nationalCode, phone };
+      return { ...user, nationalCode, phone, roleId: role.id };
     } catch (error) {
       if (attempt === 4) {
         throw error;
@@ -158,22 +162,58 @@ export async function createTestUser(
 }
 
 export async function signAccessToken(app: INestApplication, userId: string): Promise<string> {
-  const user = await app
-    .get(PrismaService)
-    .base.user.findUniqueOrThrow({ where: { id: userId }, select: { personId: true } });
-  const session = await app.get(PrismaService).base.session.create({ data: { userId } });
-  return app.get(JwtService).sign(
-    {
-      sub: userId,
-      personId: user.personId,
-      accountType: 'ADMIN',
-      sid: session.id,
-      type: 'access',
-    },
-    { expiresIn: 900 },
-  );
+  const user = await app.get(PrismaService).base.user.findUniqueOrThrow({
+    where: { id: userId },
+    include: { person: true, roles: { where: { deletedAt: null, role: { deletedAt: null } } } },
+  });
+  const auth = app.get(AuthService);
+  if (!user.person?.phone || !user.roles[0])
+    throw new Error('Active test identity and assigned role required');
+  // Fixtures use the real primary proof and mandatory selection flow.
+  const { PasswordService } = await import('@modules/auth/password.service');
+  const fixturePassword = 'Fixture-role-password-42';
+  const usePassword =
+    !user.password || (await app.get(PasswordService).verify(fixturePassword, user.password));
+  if (!user.password)
+    await app.get(PrismaService).base.user.update({
+      where: { id: userId },
+      data: { password: await app.get(PasswordService).hash(fixturePassword) },
+    });
+  if (!usePassword) await auth.requestOtp(user.person.nationalCode, OtpPurpose.LOGIN);
+  const primary = usePassword
+    ? await auth.loginPassword(user.person.nationalCode, fixturePassword)
+    : await auth.verifyOtp(
+        user.person.nationalCode,
+        testOtp.codeFor(user.person.phone),
+        OtpPurpose.LOGIN,
+      );
+  if (!primary || !('selectionToken' in primary))
+    throw new Error('Mandatory fixture role selection missing');
+  return (await auth.selectRole(primary.selectionToken, user.roles[0].roleId)).accessToken;
 }
 
 export function bearer(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
+}
+
+export async function completeAdminRole(
+  app: INestApplication,
+  data: unknown,
+  selectedRoleId?: string,
+) {
+  const selection = data as {
+    requiresRoleSelection: boolean;
+    selectionToken: string;
+    roles: Array<{ id: string }>;
+  };
+  if (selection.requiresRoleSelection !== true || !selection.selectionToken || !selection.roles[0])
+    throw new Error('Expected restricted admin role-selection response');
+  const response = await request(app.getHttpServer() as Server)
+    .post('/api/v1/auth/select-role')
+    .send({
+      selectionToken: selection.selectionToken,
+      roleId: selectedRoleId ?? selection.roles[0].id,
+    })
+    .expect(200);
+  return (response.body as { data: { accessToken: string; refreshToken: string } }).data;
 }

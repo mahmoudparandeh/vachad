@@ -1,0 +1,43 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { catchError, EMPTY, switchMap, takeUntil, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { mapApiError } from '../api/api-error';
+import { SUPPRESS_GLOBAL_HTTP_ERROR_TOAST } from '../model/http-context-token';
+import { SessionService } from '../service/session.service';
+
+export const globalInterceptor: HttpInterceptorFn = (request, next) => {
+  const session = inject(SessionService);
+  const message = inject(NzMessageService);
+  if (!request.url.startsWith(`${environment.apiUrl}/`)) return next(request);
+  const path = request.url.slice(environment.apiUrl.length).split('?')[0];
+  if (path.startsWith('/website/')) return next(request);
+  const authEndpoint = /^\/(?:admin\/)?auth\//.test(path);
+  const protectedAuth = /\/(?:me|available-roles|switch-role|logout|logout-all)$/.test(path);
+  const protectedRequest = !authEndpoint || protectedAuth;
+  const token = session.getToken();
+  const authenticated = (accessToken: string | null) => request.clone({
+    setHeaders: { version: environment.appVersion, ...(protectedRequest && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+  });
+  const response = next(authenticated(token)).pipe(catchError((error: unknown) => {
+    const recoverable = !authEndpoint || /\/(?:available-roles|switch-role)$/.test(path);
+    if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !protectedRequest || !recoverable || !token) {
+      return throwError(() => error);
+    }
+    // The queued request may have used the previous access token during one shared refresh.
+    const refresh = session.getToken() !== token && session.getToken()
+      ? next(authenticated(session.getToken()))
+      : session.refreshAccess().pipe(switchMap((accessToken) => accessToken ? next(authenticated(accessToken)) : EMPTY));
+    return refresh.pipe(catchError((retryError: unknown) => {
+      if (retryError instanceof HttpErrorResponse && retryError.status === 401) session.expire();
+      return throwError(() => retryError);
+    }));
+  }));
+  const scoped = authEndpoint ? response : response.pipe(takeUntil(session.requestsCancelled$));
+  return scoped.pipe(catchError((error: unknown) => {
+    const safe = mapApiError(error);
+    if (!request.context.get(SUPPRESS_GLOBAL_HTTP_ERROR_TOAST)) message.error(safe.message);
+    return throwError(() => safe);
+  }));
+};

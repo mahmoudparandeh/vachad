@@ -1,5 +1,12 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { Public } from '@common/decorators/public.decorator';
 import { ApiErrorResponseDto } from '@common/dto/api-error-response.dto';
@@ -24,12 +31,14 @@ import {
   MeEnvelopeDto,
   OtpRequestEnvelopeDto,
   TokenEnvelopeDto,
+  RoleSelectionEnvelopeDto,
 } from './dto/auth-response.dto';
 
 @ApiTags('احراز هویت مدیران')
 @Controller(['auth', 'admin/auth'])
 @AuthContext('ADMIN')
 @ApiErrors()
+@ApiExtraModels(RoleSelectionEnvelopeDto)
 @ApiResponse({ status: 400, description: 'ورودی نامعتبر', type: ApiErrorResponseDto })
 @ApiResponse({ status: 401, description: 'حساب یا مجوز نامعتبر', type: ApiErrorResponseDto })
 @ApiResponse({ status: 404, description: 'کاربر یافت نشد', type: ApiErrorResponseDto })

@@ -1,0 +1,29 @@
+<section class="flex flex-col gap-[24px] w-full">
+  <app-role-action-bar
+    [(newDrawerOpen)]="newDrawerOpen"
+    [selectedRoles]="selectedRoles()"
+    (clearAllSelected)="onClearAll()"
+    (onNewRole)="onNewRole()"
+    (importExportRequested)="openImportExport()"
+    [importExportDisabled]="importExportOpen() || !!roleListRef()?.loading()"
+    (filterChanged)="filter($event)"
+  />
+  <nz-divider class="!m-0" />
+  <app-role-list [filters]="request" (selectionChange)="onSelection($event)" (actionSelected)="onRoleAction($event)" />
+  <app-role-form-drawer
+    [(open)]="newDrawerOpen"
+    [initialValue]="selectedRole()"
+    [mode]="roleAction()?.action === 'edit' ? ModeType.Update : ModeType.Create"
+    (upsert)="onUpsert(roleAction()?.action!)"
+  />
+  <app-role-info-drawer [(open)]="infoDrawerOpen" [role]="roleAction()?.role" />
+</section>
+
+<ng-template #roleFileTitle>
+  <div dir="rtl" lang="fa" class="flex flex-col gap-2 pe-8 text-start leading-normal">
+    <h2 class="m-0 text-lg font-semibold leading-tight">درون‌ریزی / برون‌ریزی نقش‌ها</h2>
+    <p class="m-0 max-w-prose text-sm font-normal">
+      ستون‌های «نام»، «وضعیت» و «شناسه مجوزها» باید در فایل باشند. نام: ۲ تا ۱۰۰ نویسه؛ وضعیت: فعال، غیر فعال، حذف شده یا عدد ۱، ۲، ۳؛ شناسه مجوزها: اعداد صحیح مثبت با ویرگول از هم جدا شوند.
+    </p>
+  </div>
+</ng-template>

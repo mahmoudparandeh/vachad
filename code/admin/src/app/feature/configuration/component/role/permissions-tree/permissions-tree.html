@@ -1,0 +1,17 @@
+<div class="permission-tree" dir="rtl">
+  @if (loading()) { <p role="status">در حال دریافت دسترسی‌ها…</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p><button type="button" (click)="loadPermissions()">تلاش دوباره</button> }
+  <nz-tree
+    #tree
+    [nzData]="nodes()"
+    [nzCheckedKeys]="checkedKeys()"
+    [nzExpandedKeys]="expandedKeys()"
+    [nzTreeTemplate]="nodeTpl"
+    nzCheckable
+    nzBlockNode
+    (nzCheckboxChange)="onCheck()"
+  />
+  <ng-template #nodeTpl let-node>
+    <span class="perm-label" [attr.data-kind]="node.origin['kind']">{{ node.title }}</span>
+  </ng-template>
+</div>

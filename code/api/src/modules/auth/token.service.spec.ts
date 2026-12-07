@@ -4,6 +4,7 @@ import type { JwtService } from '@nestjs/jwt';
 import { UnauthorizedException } from '@nestjs/common';
 import type { PrismaService } from '@/prisma/prisma.service';
 import { TokenService } from './token.service';
+import type { ChallengeService } from './challenge.service';
 
 function tokenPayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -31,6 +32,7 @@ function harness(payload: unknown) {
       config as unknown as ConfigService,
       jwt as unknown as JwtService,
       { base: { $transaction: transaction } } as unknown as PrismaService,
+      {} as ChallengeService,
     ),
   };
 }

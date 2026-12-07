@@ -13,6 +13,7 @@ export interface AuthenticatedUser {
   roleSlug: string;
   status: UserStatus;
   sessionId: string;
+  roleContext?: number;
 }
 
 export interface WebsiteAuthenticatedUser {
