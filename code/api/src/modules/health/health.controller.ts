@@ -8,7 +8,7 @@ import { ApiErrorResponseDto } from '@common/dto/api-error-response.dto';
 import { HealthService } from './health.service';
 import { HealthResponseDto } from './dto/health-response.dto';
 
-@ApiTags('health')
+@ApiTags('سلامت سرویس')
 @Controller('health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}

@@ -9,7 +9,7 @@ import { PermissionListResponseEnvelopeDto } from './dto/permission-response.dto
 import { PermissionsService } from './permissions.service';
 import { ApiErrors } from '@common/decorators/api-errors.decorator';
 
-@ApiTags('permissions')
+@ApiTags('دسترسی‌ها')
 @ApiBearerAuth('access-token')
 @Controller('permissions')
 @ApiErrors()

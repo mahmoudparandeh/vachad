@@ -3,10 +3,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { ApiErrorDetail } from '@common/interfaces/api-response.interface';
 
 export class ApiErrorDetailDto implements ApiErrorDetail {
-  @ApiProperty({ example: 'phoneNumber', description: 'Field that failed validation' })
+  @ApiProperty({ example: 'phoneNumber', description: 'فیلدی که اعتبارسنجی آن ناموفق بوده است' })
   field!: string;
 
-  @ApiProperty({ example: 'این فیلد الزامی است.', description: 'Persian error message' })
+  @ApiProperty({ example: 'این فیلد الزامی است.', description: 'پیام خطا به زبان فارسی' })
   message!: string;
 }
 

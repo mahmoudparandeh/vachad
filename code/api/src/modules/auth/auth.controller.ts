@@ -26,7 +26,7 @@ import {
   TokenEnvelopeDto,
 } from './dto/auth-response.dto';
 
-@ApiTags('احراز هویت')
+@ApiTags('احراز هویت مدیران')
 @Controller(['auth', 'admin/auth'])
 @AuthContext('ADMIN')
 @ApiErrors()

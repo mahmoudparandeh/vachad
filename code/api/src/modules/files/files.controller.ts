@@ -46,7 +46,7 @@ const BINARY_RESPONSE_CONTENT = Object.fromEntries(
   ),
 );
 
-@ApiTags('files')
+@ApiTags('فایل‌ها')
 @Controller('files')
 @ApiErrors()
 export class FilesController {

@@ -77,6 +77,9 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
     for (const method of ['get', 'post', 'patch', 'put', 'delete'] as const) {
       const operation = item?.[method];
       if (!operation) continue;
+      // Website auth inherits endpoints, but belongs only to its own Swagger section.
+      if (operation.tags?.includes('احراز هویت وب‌سایت'))
+        operation.tags = operation.tags.filter((tag) => tag !== 'احراز هویت مدیران');
       operation.operationId = `${method}_${path.replace(/[^a-zA-Z0-9]+/g, '_')}`;
       const required: unknown = (operation as unknown as Record<string, unknown>)[
         'x-required-permissions'

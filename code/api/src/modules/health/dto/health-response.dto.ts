@@ -4,7 +4,7 @@ export class HealthDatabaseDto {
   @ApiProperty({ enum: ['up', 'down'], example: 'up' })
   status!: 'up' | 'down';
 
-  @ApiProperty({ example: 3, description: 'Database round-trip latency in milliseconds' })
+  @ApiProperty({ example: 3, description: 'زمان رفت‌وبرگشت درخواست پایگاه داده به میلی‌ثانیه' })
   latencyMs!: number;
 }
 
@@ -12,7 +12,7 @@ export class HealthDataDto {
   @ApiProperty({ example: 'ok' })
   status!: 'ok';
 
-  @ApiProperty({ example: 1234, description: 'Process uptime in seconds' })
+  @ApiProperty({ example: 1234, description: 'مدت فعالیت فرآیند به ثانیه' })
   uptime!: number;
 
   @ApiProperty({ example: '2026-01-01T00:00:00.000Z' })

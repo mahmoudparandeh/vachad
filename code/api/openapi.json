@@ -119,7 +119,7 @@
           }
         },
         "summary": "تشخیص مسیر ورود با کد ملی",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/identify": {
@@ -240,7 +240,7 @@
           }
         },
         "summary": "تشخیص مسیر ورود با کد ملی",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/first-login/request-otp": {
@@ -360,7 +360,7 @@
           }
         },
         "summary": "ارسال کد برای اولین تنظیم رمز",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/first-login/request-otp": {
@@ -480,7 +480,7 @@
           }
         },
         "summary": "ارسال کد برای اولین تنظیم رمز",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/first-login/verify-otp": {
@@ -600,7 +600,7 @@
           }
         },
         "summary": "تأیید کد اولین ورود و دریافت چالش",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/first-login/verify-otp": {
@@ -720,7 +720,7 @@
           }
         },
         "summary": "تأیید کد اولین ورود و دریافت چالش",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/first-login/set-password": {
@@ -840,7 +840,7 @@
           }
         },
         "summary": "تنظیم اولین رمز با چالش و ایجاد نشست",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/first-login/set-password": {
@@ -960,7 +960,7 @@
           }
         },
         "summary": "تنظیم اولین رمز با چالش و ایجاد نشست",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/login/password": {
@@ -1080,7 +1080,7 @@
           }
         },
         "summary": "ورود با کد ملی و رمز عبور",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/login/password": {
@@ -1200,7 +1200,7 @@
           }
         },
         "summary": "ورود با کد ملی و رمز عبور",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/forgot-password/request-otp": {
@@ -1320,7 +1320,7 @@
           }
         },
         "summary": "ارسال کد بازیابی رمز عبور",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/forgot-password/request-otp": {
@@ -1440,7 +1440,7 @@
           }
         },
         "summary": "ارسال کد بازیابی رمز عبور",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/forgot-password/verify-otp": {
@@ -1560,7 +1560,7 @@
           }
         },
         "summary": "تأیید کد بازیابی و دریافت چالش",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/forgot-password/verify-otp": {
@@ -1680,7 +1680,7 @@
           }
         },
         "summary": "تأیید کد بازیابی و دریافت چالش",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/forgot-password/reset": {
@@ -1801,7 +1801,7 @@
           }
         },
         "summary": "بازیابی رمز و ابطال همه نشست‌ها",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/forgot-password/reset": {
@@ -1922,7 +1922,7 @@
           }
         },
         "summary": "بازیابی رمز و ابطال همه نشست‌ها",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/refresh": {
@@ -2043,7 +2043,7 @@
           }
         },
         "summary": "چرخش یک‌بارمصرف توکن تازه‌سازی",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/refresh": {
@@ -2164,7 +2164,7 @@
           }
         },
         "summary": "چرخش یک‌بارمصرف توکن تازه‌سازی",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/login/otp/request": {
@@ -2284,7 +2284,7 @@
           }
         },
         "summary": "ارسال کد ورود برای حساب دارای رمز",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/login/otp/request": {
@@ -2404,7 +2404,7 @@
           }
         },
         "summary": "ارسال کد ورود برای حساب دارای رمز",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/login/otp/verify": {
@@ -2531,7 +2531,7 @@
           }
         },
         "summary": "ورود با کد یک‌بارمصرف",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/login/otp/verify": {
@@ -2658,7 +2658,7 @@
           }
         },
         "summary": "ورود با کد یک‌بارمصرف",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/logout": {
@@ -2773,7 +2773,7 @@
           }
         ],
         "summary": "خروج از نشست جاری",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/logout": {
@@ -2888,7 +2888,7 @@
           }
         ],
         "summary": "خروج از نشست جاری",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/logout-all": {
@@ -3003,7 +3003,7 @@
           }
         ],
         "summary": "خروج از همه نشست‌ها",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/logout-all": {
@@ -3118,7 +3118,7 @@
           }
         ],
         "summary": "خروج از همه نشست‌ها",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/auth/me": {
@@ -3233,7 +3233,7 @@
           }
         ],
         "summary": "اطلاعات امن حساب و مجوزهای فعلی",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/admin/auth/me": {
@@ -3348,7 +3348,7 @@
           }
         ],
         "summary": "اطلاعات امن حساب و مجوزهای فعلی",
-        "tags": ["احراز هویت"]
+        "tags": ["احراز هویت مدیران"]
       }
     },
     "/api/v1/website/auth/me": {
@@ -3462,7 +3462,7 @@
             "access-token": []
           }
         ],
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/identify": {
@@ -3583,7 +3583,7 @@
           }
         },
         "summary": "تشخیص مسیر ورود با کد ملی",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/first-login/request-otp": {
@@ -3703,7 +3703,7 @@
           }
         },
         "summary": "ارسال کد برای اولین تنظیم رمز",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/first-login/verify-otp": {
@@ -3823,7 +3823,7 @@
           }
         },
         "summary": "تأیید کد اولین ورود و دریافت چالش",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/first-login/set-password": {
@@ -3943,7 +3943,7 @@
           }
         },
         "summary": "تنظیم اولین رمز با چالش و ایجاد نشست",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/login/password": {
@@ -4063,7 +4063,7 @@
           }
         },
         "summary": "ورود با کد ملی و رمز عبور",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/forgot-password/request-otp": {
@@ -4183,7 +4183,7 @@
           }
         },
         "summary": "ارسال کد بازیابی رمز عبور",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/forgot-password/verify-otp": {
@@ -4303,7 +4303,7 @@
           }
         },
         "summary": "تأیید کد بازیابی و دریافت چالش",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/forgot-password/reset": {
@@ -4424,7 +4424,7 @@
           }
         },
         "summary": "بازیابی رمز و ابطال همه نشست‌ها",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/refresh": {
@@ -4545,7 +4545,7 @@
           }
         },
         "summary": "چرخش یک‌بارمصرف توکن تازه‌سازی",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/login/otp/request": {
@@ -4665,7 +4665,7 @@
           }
         },
         "summary": "ارسال کد ورود برای حساب دارای رمز",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/login/otp/verify": {
@@ -4792,7 +4792,7 @@
           }
         },
         "summary": "ورود با کد یک‌بارمصرف",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/logout": {
@@ -4907,7 +4907,7 @@
           }
         ],
         "summary": "خروج از نشست جاری",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/website/auth/logout-all": {
@@ -5022,7 +5022,7 @@
           }
         ],
         "summary": "خروج از همه نشست‌ها",
-        "tags": ["احراز هویت", "احراز هویت وب‌سایت"]
+        "tags": ["احراز هویت وب‌سایت"]
       }
     },
     "/api/v1/files": {
@@ -5158,7 +5158,7 @@
           }
         ],
         "summary": "بارگذاری فایل",
-        "tags": ["files"],
+        "tags": ["فایل‌ها"],
         "x-required-permissions": ["files.upload"],
         "description": "مجوزهای الزامی: files.upload. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -5304,7 +5304,7 @@
           }
         },
         "summary": "دریافت فایل عمومی با نام ذخیره‌شده",
-        "tags": ["files"]
+        "tags": ["فایل‌ها"]
       }
     },
     "/api/v1/files/private/{id}": {
@@ -5453,7 +5453,7 @@
           }
         ],
         "summary": "دریافت فایل خصوصی (مالک یا دارنده دسترسی files.read)",
-        "tags": ["files"]
+        "tags": ["فایل‌ها"]
       }
     },
     "/api/v1/files/{id}": {
@@ -5577,7 +5577,7 @@
           }
         ],
         "summary": "حذف نرم فایل (بایت‌ها حفظ می‌شوند)",
-        "tags": ["files"],
+        "tags": ["فایل‌ها"],
         "x-required-permissions": ["files.delete"],
         "description": "مجوزهای الزامی: files.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -5704,7 +5704,7 @@
           }
         ],
         "summary": "ایجاد نقش",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["roles.create"],
         "description": "مجوزهای الزامی: roles.create. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
@@ -5870,7 +5870,7 @@
           }
         ],
         "summary": "فهرست نقش‌ها",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["roles.read"],
         "description": "مجوزهای الزامی: roles.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -5996,7 +5996,7 @@
           }
         ],
         "summary": "جزئیات نقش همراه با دسترسی‌ها",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["roles.read"],
         "description": "مجوزهای الزامی: roles.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
@@ -6130,7 +6130,7 @@
           }
         ],
         "summary": "ویرایش نقش",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["roles.update"],
         "description": "مجوزهای الزامی: roles.update. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
@@ -6254,7 +6254,7 @@
           }
         ],
         "summary": "حذف نرم نقش",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["roles.delete"],
         "description": "مجوزهای الزامی: roles.delete. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -6380,7 +6380,7 @@
           }
         ],
         "summary": "دسترسی‌های یک نقش",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["roles.read"],
         "description": "مجوزهای الزامی: roles.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
@@ -6514,7 +6514,7 @@
           }
         ],
         "summary": "تخصیص دسترسی به نقش",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["permissions.assign"],
         "description": "مجوزهای الزامی: permissions.assign. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -6648,7 +6648,7 @@
           }
         ],
         "summary": "حذف دسترسی از نقش",
-        "tags": ["roles"],
+        "tags": ["نقش‌ها"],
         "x-required-permissions": ["permissions.assign"],
         "description": "مجوزهای الزامی: permissions.assign. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -6776,7 +6776,7 @@
           }
         ],
         "summary": "فهرست کامل دسترسی‌ها بدون صفحه‌بندی",
-        "tags": ["permissions"],
+        "tags": ["دسترسی‌ها"],
         "x-required-permissions": ["permissions.read"]
       }
     },
@@ -6969,7 +6969,7 @@
           }
         ],
         "summary": "ایجاد کاربر با هویت یکپارچه",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.create"]
       },
       "get": {
@@ -7163,7 +7163,7 @@
           }
         ],
         "summary": "فهرست، جستجو و صفحه‌بندی کاربران",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.read"],
         "description": "مجوزهای الزامی: users.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       }
@@ -7289,7 +7289,7 @@
           }
         ],
         "summary": "جزئیات کاربر",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.read"],
         "description": "مجوزهای الزامی: users.read. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند."
       },
@@ -7470,7 +7470,7 @@
           }
         ],
         "summary": "ویرایش کاربر",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.update"]
       },
       "delete": {
@@ -7594,7 +7594,7 @@
           }
         ],
         "summary": "حذف نرم کاربر",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.delete"]
       }
     },
@@ -7730,7 +7730,7 @@
           }
         ],
         "summary": "تغییر وضعیت کاربر",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.change-status"]
       }
     },
@@ -7856,7 +7856,7 @@
           }
         ],
         "summary": "بازیابی کاربر حذف‌شده",
-        "tags": ["users"],
+        "tags": ["کاربران"],
         "x-required-permissions": ["users.restore"]
       }
     },
@@ -8018,7 +8018,7 @@
           }
         },
         "summary": "بررسی سلامت سرویس",
-        "tags": ["health"]
+        "tags": ["سلامت سرویس"]
       }
     },
     "/api/v1/cities": {
@@ -14790,12 +14790,12 @@
           "field": {
             "type": "string",
             "example": "phoneNumber",
-            "description": "Field that failed validation"
+            "description": "فیلدی که اعتبارسنجی آن ناموفق بوده است"
           },
           "message": {
             "type": "string",
             "example": "این فیلد الزامی است.",
-            "description": "Persian error message"
+            "description": "پیام خطا به زبان فارسی"
           }
         },
         "required": ["field", "message"]
@@ -16201,7 +16201,7 @@
           "latencyMs": {
             "type": "number",
             "example": 3,
-            "description": "Database round-trip latency in milliseconds"
+            "description": "زمان رفت‌وبرگشت درخواست پایگاه داده به میلی‌ثانیه"
           }
         },
         "required": ["status", "latencyMs"]
@@ -16216,7 +16216,7 @@
           "uptime": {
             "type": "number",
             "example": 1234,
-            "description": "Process uptime in seconds"
+            "description": "مدت فعالیت فرآیند به ثانیه"
           },
           "timestamp": {
             "type": "string",

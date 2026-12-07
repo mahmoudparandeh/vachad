@@ -40,7 +40,7 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { RolesService } from './roles.service';
 import { ApiErrors } from '@common/decorators/api-errors.decorator';
 
-@ApiTags('roles')
+@ApiTags('نقش‌ها')
 @ApiBearerAuth('access-token')
 @Controller('roles')
 @ApiErrors()

@@ -49,7 +49,7 @@ import { ApiErrors } from '@common/decorators/api-errors.decorator';
 import { CreateUnifiedUserDto, UpdateUnifiedUserDto } from './dto/unified-user.dto';
 import { validatedPersonBody } from '@modules/persons/validated-person-body.pipe';
 
-@ApiTags('users')
+@ApiTags('کاربران')
 @ApiBearerAuth('access-token')
 @Controller('users')
 @ApiErrors()
