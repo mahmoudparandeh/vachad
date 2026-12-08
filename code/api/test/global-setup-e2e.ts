@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { deployIdentity } from '../src/scripts/identity-deployment';
 import { deployRoles } from '../src/scripts/multi-role-deployment';
 import { deployRoleStatus } from '../src/scripts/role-status-deployment';
+import { deploySms } from '../src/scripts/sms-deployment';
 
 import { loadTestEnvironment, verifyTestDatabaseIdentity } from './test-environment';
 
@@ -23,6 +24,7 @@ export default async function globalSetup(): Promise<void> {
       codeVerified: true,
     });
     await deployRoleStatus(databaseUrl, { target: 'isolated' });
+    await deploySms(databaseUrl, { target: 'isolated' });
   } catch {
     throw new Error(
       '[e2e] Test database migration failed; inspect the dedicated database without exposing credentials',

@@ -17,6 +17,7 @@ export const SYSTEM_ROLE_SLUGS: readonly string[] = [
 ];
 
 export const PERMISSIONS = {
+  SMS_SEND: 'sms.send',
   PERSONS_READ: 'persons.read',
   PERSONS_CREATE: 'persons.create',
   PERSONS_UPDATE: 'persons.update',
@@ -80,6 +81,7 @@ export interface PermissionDefinition {
 }
 
 export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
+  { slug: PERMISSIONS.SMS_SEND, name: 'ارسال پیامک', description: 'ارسال پیامک به حساب‌های مجاز و مشاهده نتیجهٔ همان درخواست' },
   {
     slug: PERMISSIONS.PERSONS_READ,
     name: 'خواندن هویت اشخاص',

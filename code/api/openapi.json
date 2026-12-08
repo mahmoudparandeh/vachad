@@ -15521,6 +15521,286 @@
         "tags": ["همراهان پرسنل"],
         "x-required-permissions": ["personnel-companions.delete"]
       }
+    },
+    "/api/v1/sms/send": {
+      "post": {
+        "description": "شمارهٔ همراه از Person مرتبط با User یا WebsiteUser خوانده می‌شود. پاسخ، نتیجهٔ مستقل هر گیرنده را برمی‌گرداند؛ SENT فقط پذیرش درگاه است و به معنی تحویل نیست. پس از timeout یا پاسخ ناقص، failover خودکار برای جلوگیری از پیامک تکراری انجام نمی‌شود.\n\nمجوزهای الزامی: sms.send. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "post__api_v1_sms_send",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": false,
+            "in": "header",
+            "description": "کلید اختیاری ۸ تا ۶۴ نویسه برای جلوگیری از ارسال تکراری در retry شبکه.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendSmsDto"
+              },
+              "examples": {
+                "partial": {
+                  "summary": "نمونهٔ موفقیت جزئی",
+                  "value": {
+                    "userIds": [
+                      "6b9f68cb-b162-49e5-b05c-c64b04dcddc3",
+                      "00000000-0000-4000-8000-000000000000"
+                    ],
+                    "message": "ورود شما ثبت شد.",
+                    "category": "LOGIN",
+                    "accountType": "ADMIN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "درخواست پردازش شد؛ نتیجهٔ هر گیرنده در data.results است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsSendEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است."
+          },
+          "403": {
+            "description": "مجوز sms.send لازم است."
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "کلید جلوگیری از تکرار با دادهٔ دیگری استفاده شده است یا درخواست همسان هنوز در حال پردازش است."
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "پیامک غیرفعال است یا ظرفیت/ارائه‌دهنده در دسترس نیست."
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "ارسال پیامک گروهی",
+        "tags": ["پیامک"],
+        "x-required-permissions": ["sms.send"]
+      }
+    },
+    "/api/v1/sms/logs": {
+      "get": {
+        "description": "لاگ‌های حذف‌نشدهٔ پیامک برای اپراتور مجاز؛ متن پیام هرگز ذخیره یا نمایش داده نمی‌شود و شماره‌ها ماسک هستند.\n\nمجوزهای الزامی: sms.send. نقش، دسترسی و نشست در هر درخواست از پایگاه داده بررسی می‌شوند.",
+        "operationId": "get__api_v1_sms_logs",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر دسته‌بندی پیامک",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOGIN",
+                "MOBILE_NUMBER_CHANGE",
+                "CLUB_ENTRY",
+                "POOL_ENTRY",
+                "RECREATIONAL_CENTER_ENTRY",
+                "SYSTEM_NOTIFICATION"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "فیلتر وضعیت پیامک",
+            "schema": {
+              "type": "string",
+              "enum": ["PENDING", "SENDING", "SENT", "FAILED", "UNKNOWN", "SKIPPED"]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "حداکثر تعداد رکورد",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "فهرست لاگ‌های پیامک.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsLogListEnvelopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "درخواست نامعتبر است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "احراز هویت لازم است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "دسترسی به این منبع مجاز نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "منبع مورد نظر یافت نشد.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "تداخل در داده‌ها رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "حجم داده ارسالی بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تعداد درخواست‌ها بیش از حد مجاز است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "خطای داخلی سرور رخ داده است.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "سرویس در حال حاضر در دسترس نیست.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "مشاهدهٔ لاگ‌های پیامک",
+        "tags": ["پیامک"],
+        "x-required-permissions": ["sms.send"]
+      }
     }
   },
   "info": {
@@ -18766,6 +19046,298 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CompanionResponseDto"
+            }
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "SmsCategory": {
+        "type": "string",
+        "enum": [
+          "LOGIN",
+          "MOBILE_NUMBER_CHANGE",
+          "CLUB_ENTRY",
+          "POOL_ENTRY",
+          "RECREATIONAL_CENTER_ENTRY",
+          "SYSTEM_NOTIFICATION"
+        ],
+        "description": "دسته‌بندی الزامی پیامک: ورود، تغییر موبایل، ورود باشگاه، استخر، مرکز تفریحی یا اعلان سامانه."
+      },
+      "SmsAccountType": {
+        "type": "string",
+        "enum": ["ADMIN", "WEBSITE"],
+        "description": "نوع حساب گیرندگان؛ شناسه‌های مدیر و وب‌سایت مستقل‌اند و جستجوی ضمنی بین دو نوع انجام نمی‌شود."
+      },
+      "SendSmsDto": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "description": "شناسهٔ حساب‌های حذف‌نشده؛ شماره فقط از شخص مرتبط خوانده می‌شود. نتیجهٔ هر گیرنده مستقل است.",
+            "example": ["6b9f68cb-b162-49e5-b05c-c64b04dcddc3"],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "متن پیامک؛ فقط هنگام ارسال در حافظه است و هرگز در لاگ یا پایگاه داده ذخیره نمی‌شود.",
+            "minLength": 1,
+            "maxLength": 1800,
+            "example": "ورود شما به مجموعه ثبت شد."
+          },
+          "category": {
+            "description": "دسته‌بندی الزامی پیامک: ورود، تغییر موبایل، ورود باشگاه، استخر، مرکز تفریحی یا اعلان سامانه.",
+            "example": "SYSTEM_NOTIFICATION",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmsCategory"
+              }
+            ]
+          },
+          "accountType": {
+            "default": "ADMIN",
+            "description": "نوع حساب گیرندگان؛ شناسه‌های مدیر و وب‌سایت مستقل‌اند و جستجوی ضمنی بین دو نوع انجام نمی‌شود.",
+            "example": "ADMIN",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmsAccountType"
+              }
+            ]
+          }
+        },
+        "required": ["userIds", "message", "category"]
+      },
+      "SmsStatus": {
+        "type": "string",
+        "enum": ["PENDING", "SENDING", "SENT", "FAILED", "UNKNOWN", "SKIPPED"],
+        "description": "SENT فقط پذیرش درگاه است؛ UNKNOWN یا SENDING ممکن است پذیرفته شده باشد و نباید خودکار تکرار شود."
+      },
+      "SmsRecipientResultDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسهٔ حساب درخواست‌شده"
+          },
+          "logId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسهٔ سابقهٔ پیامک"
+          },
+          "status": {
+            "description": "SENT فقط پذیرش درگاه است؛ UNKNOWN یا SENDING ممکن است پذیرفته شده باشد و نباید خودکار تکرار شود.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmsStatus"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "کد امن و ثابت نتیجه؛ متن خام درگاه برگردانده نمی‌شود.",
+            "example": null
+          },
+          "message": {
+            "type": "string",
+            "description": "توضیح فارسی نتیجهٔ همین گیرنده",
+            "example": "پیامک توسط درگاه پذیرفته شد؛ تحویل به گوشی تأیید نشده است."
+          },
+          "attempts": {
+            "type": "number",
+            "description": "تعداد تلاش‌های ثبت‌شده",
+            "example": 1
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "نام ارائه‌دهندهٔ آخرین تلاش",
+            "example": "kavenegar"
+          },
+          "providerMessageId": {
+            "type": "string",
+            "nullable": true,
+            "description": "شناسهٔ پذیرش درگاه؛ رسید تحویل نیست.",
+            "example": "8792343"
+          }
+        },
+        "required": ["userId", "logId", "status", "errorCode", "message", "attempts"]
+      },
+      "SmsSendResultDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "شناسهٔ پایدار درخواست گروهی"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "آیا پاسخ از سابقهٔ همان کلید بازخوانی شده است؟",
+            "example": false
+          },
+          "state": {
+            "type": "string",
+            "enum": ["COMPLETED", "PROCESSING", "INTERRUPTED"],
+            "description": "وضعیت پردازش درخواست؛ درخواست قطع‌شده هرگز خودکار ادامه پیدا نمی‌کند.",
+            "example": "COMPLETED"
+          },
+          "total": {
+            "type": "number",
+            "description": "تعداد کل گیرندگان",
+            "example": 2
+          },
+          "accepted": {
+            "type": "number",
+            "description": "تعداد پذیرش‌های قطعی درگاه",
+            "example": 1
+          },
+          "failed": {
+            "type": "number",
+            "description": "تعداد رد یا خطای قطعی",
+            "example": 1
+          },
+          "uncertain": {
+            "type": "number",
+            "description": "تعداد نتایج نامطمئن یا در حال ارسال",
+            "example": 0
+          },
+          "skipped": {
+            "type": "number",
+            "description": "تعداد گیرندگان کنارگذاشته‌شده",
+            "example": 0
+          },
+          "partialSuccess": {
+            "type": "boolean",
+            "description": "آیا بخشی از گیرندگان پذیرفته شده و بخشی پذیرفته نشده‌اند؟",
+            "example": true
+          },
+          "results": {
+            "description": "نتیجهٔ همهٔ گیرندگان به ترتیب ورودی",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SmsRecipientResultDto"
+            }
+          }
+        },
+        "required": [
+          "batchId",
+          "replayed",
+          "state",
+          "total",
+          "accepted",
+          "failed",
+          "uncertain",
+          "skipped",
+          "partialSuccess",
+          "results"
+        ]
+      },
+      "SmsSendEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "description": "موفقیت پوش پاسخ فقط به معنای پردازش درخواست است؛ نتیجهٔ ارسال هر گیرنده در این داده است.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmsSendResultDto"
+              }
+            ]
+          }
+        },
+        "required": ["success", "message", "data"]
+      },
+      "SmsLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "LOGIN",
+              "MOBILE_NUMBER_CHANGE",
+              "CLUB_ENTRY",
+              "POOL_ENTRY",
+              "RECREATIONAL_CENTER_ENTRY",
+              "SYSTEM_NOTIFICATION"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "SENDING", "SENT", "FAILED", "UNKNOWN", "SKIPPED"]
+          },
+          "phone": {
+            "type": "object",
+            "nullable": true,
+            "description": "شماره برای رعایت حریم خصوصی ماسک شده است.",
+            "example": "0912****4567"
+          },
+          "errorCode": {
+            "type": "object",
+            "nullable": true,
+            "example": "INVALID_PHONE"
+          },
+          "attempts": {
+            "type": "number",
+            "description": "تعداد تلاش‌های provider"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "batchId",
+          "requestedUserId",
+          "category",
+          "status",
+          "phone",
+          "errorCode",
+          "attempts",
+          "createdAt"
+        ]
+      },
+      "SmsLogListEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "عملیات با موفقیت انجام شد."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SmsLogResponseDto"
             }
           }
         },

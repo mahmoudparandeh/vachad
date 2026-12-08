@@ -25,6 +25,7 @@ import { WebsiteUsersModule } from '@modules/website-users/website-users.module'
 import { PersonnelModule } from '@modules/personnel/personnel.module';
 import { PersonRelationshipsModule } from '@modules/person-relationships/person-relationships.module';
 import { PersonnelCompanionsModule } from '@modules/personnel-companions/personnel-companions.module';
+import { SmsModule } from '@modules/sms/sms.module';
 
 /**
  * Root module. Guards run in registration order: authentication first, then
@@ -50,6 +51,7 @@ import { PersonnelCompanionsModule } from '@modules/personnel-companions/personn
     PersonnelModule,
     PersonnelCompanionsModule,
     PersonRelationshipsModule,
+    SmsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: RateLimitGuard },

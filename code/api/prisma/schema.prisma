@@ -65,6 +65,45 @@ enum AuthChallengePurpose {
   ROLE_SELECTION
 }
 
+enum SmsCategory {
+  LOGIN
+  MOBILE_NUMBER_CHANGE
+  CLUB_ENTRY
+  POOL_ENTRY
+  RECREATIONAL_CENTER_ENTRY
+  SYSTEM_NOTIFICATION
+}
+
+enum SmsAccountType {
+  ADMIN
+  WEBSITE
+}
+
+enum SmsStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  UNKNOWN
+  SKIPPED
+}
+
+enum SmsAttemptStatus {
+  STARTED
+  ACCEPTED
+  RETRYABLE_FAILURE
+  PERMANENT_FAILURE
+  UNKNOWN
+}
+
+enum SmsFailureKind {
+  API
+  NETWORK
+  TIMEOUT
+  PERMANENT
+  AMBIGUOUS
+}
+
 // ---------------------------------------------------------------------------
 // Identity and access
 // ---------------------------------------------------------------------------
@@ -88,6 +127,8 @@ model User {
   sessions               Session[]
   files                  File[]                  @relation("FileOwner")
   companyRepresentatives CompanyRepresentative[]
+  requestedSmsBatches    SmsBatch[] @relation("SmsRequester")
+  smsLogs                SmsLog[]
 
   @@index([status])
   @@index([deletedAt])
@@ -463,6 +504,7 @@ model WebsiteUser {
   refreshTokens    RefreshToken[]
   otpVerifications OtpVerification[]
   authChallenges   AuthChallenge[]
+  smsLogs          SmsLog[]
 
   @@index([status])
   @@index([deletedAt])
@@ -541,4 +583,78 @@ model PersonRelationship {
   @@index([relatedPersonId])
   @@index([deletedAt])
   @@map("person_relationships")
+}
+
+// Transport audit only. Message text and provider payloads must never be persisted.
+model SmsBatch {
+  id               String         @id @default(uuid()) @db.Uuid
+  requestedById    String         @map("requested_by_id") @db.Uuid
+  idempotencyKey   String         @map("idempotency_key") @db.VarChar(64)
+  requestDigest    String         @map("request_digest") @db.VarChar(64)
+  accountType      SmsAccountType @map("account_type")
+  category         SmsCategory
+  messageLength    Int            @map("message_length")
+  completedAt      DateTime?      @map("completed_at") @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  requestedBy      User           @relation("SmsRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  logs             SmsLog[]
+
+  // Includes soft-deleted requests: deleting audit data must not allow a resend.
+  @@unique([requestedById, idempotencyKey])
+  @@index([category, createdAt])
+  @@index([deletedAt])
+  @@map("sms_batches")
+}
+
+model SmsLog {
+  id                String         @id @default(uuid()) @db.Uuid
+  batchId           String         @map("batch_id") @db.Uuid
+  requestedUserId   String         @map("requested_user_id") @db.Uuid
+  userId            String?        @map("user_id") @db.Uuid
+  websiteUserId     String?        @map("website_user_id") @db.Uuid
+  phoneSnapshot     String?        @map("phone_snapshot") @db.VarChar(32)
+  category          SmsCategory
+  position          Int
+  status            SmsStatus      @default(PENDING)
+  errorCode         String?        @map("error_code") @db.VarChar(64)
+  acceptedAt        DateTime?      @map("accepted_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  batch             SmsBatch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  user              User?          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  websiteUser       WebsiteUser?   @relation(fields: [websiteUserId], references: [id], onDelete: Restrict)
+  attempts          SmsAttempt[]
+
+  @@unique([batchId, requestedUserId])
+  @@unique([batchId, position])
+  @@index([userId, createdAt])
+  @@index([websiteUserId, createdAt])
+  @@index([category, status, createdAt])
+  @@index([status, createdAt])
+  @@index([deletedAt])
+  @@map("sms_logs")
+}
+
+model SmsAttempt {
+  id                String           @id @default(uuid()) @db.Uuid
+  smsLogId          String           @map("sms_log_id") @db.Uuid
+  provider          String           @db.VarChar(40)
+  sequence          Int
+  status            SmsAttemptStatus @default(STARTED)
+  failureKind       SmsFailureKind?  @map("failure_kind")
+  errorCode         String?          @map("error_code") @db.VarChar(64)
+  providerMessageId String?          @map("provider_message_id") @db.VarChar(30)
+  finishedAt        DateTime?        @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  smsLog            SmsLog           @relation(fields: [smsLogId], references: [id], onDelete: Restrict)
+
+  @@unique([smsLogId, sequence])
+  @@index([provider, status, createdAt])
+  @@index([deletedAt])
+  @@map("sms_attempts")
 }

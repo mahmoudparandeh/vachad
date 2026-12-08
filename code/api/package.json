@@ -27,6 +27,7 @@
     "prisma:seed:prod": "node dist/scripts/seed.js",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "tsx src/scripts/schema-deployment.ts",
+    "sms:migrate": "tsx src/scripts/sms-deployment.ts",
     "identity:deploy": "tsx src/scripts/identity-deployment.ts",
     "prisma:studio": "prisma studio",
     "postinstall": "prisma generate"

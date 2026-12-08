@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve } from 'node:path';
+import { smsConfiguration } from './sms.configuration';
 
 import { plainToInstance, Transform } from 'class-transformer';
 import {
@@ -377,6 +378,7 @@ function assertSafeProductionConfig(env: EnvironmentVariables): void {
  * secrets cannot leak into logs.
  */
 export function validateEnvironment(config: Record<string, unknown>): EnvironmentVariables {
+  smsConfiguration(config);
   const instance = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: false,
     exposeDefaultValues: true,

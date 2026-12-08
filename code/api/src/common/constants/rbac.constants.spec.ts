@@ -4,7 +4,7 @@ describe('Canonical permission catalog', () => {
   it('defines every stable permission slug exactly once', () => {
     const definitionSlugs = PERMISSION_DEFINITIONS.map(({ slug }) => slug);
 
-    expect(definitionSlugs).toHaveLength(46);
+    expect(definitionSlugs).toHaveLength(47);
     expect(new Set(definitionSlugs).size).toBe(definitionSlugs.length);
     expect([...definitionSlugs].sort()).toEqual([...ALL_PERMISSION_SLUGS].sort());
   });
@@ -15,7 +15,7 @@ describe('Canonical permission catalog', () => {
       expect(name).toMatch(/^[\p{Script=Arabic}\p{Mark}\s\u200c،؛-]+$/u);
       expect(description).toMatch(/^[\p{Script=Arabic}\p{Mark}\s\u200c،؛-]+$/u);
       expect(name).toMatch(
-        /^(ایجاد|مشاهده|خواندن|ویرایش|حذف|بازیابی|تغییر وضعیت|تخصیص|بارگذاری)\s\S/u,
+        /^(ارسال|ایجاد|مشاهده|خواندن|ویرایش|حذف|بازیابی|تغییر وضعیت|تخصیص|بارگذاری)\s\S/u,
       );
     },
   );

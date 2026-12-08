@@ -26,6 +26,9 @@ const SOFT_DELETE_MODELS: ReadonlySet<string> = new Set<string>([
   'PersonnelProfile',
   'PersonnelCompanion',
   'PersonRelationship',
+  'SmsBatch',
+  'SmsLog',
+  'SmsAttempt',
 ]);
 
 /** Operations whose top-level `where` must be narrowed to active rows. */

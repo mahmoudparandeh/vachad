@@ -23,6 +23,7 @@
 | [17-deployment.md](17-deployment.md) | seed تولید، انتشار و بازگشت نسخه |
 | [18-reference-data.md](18-reference-data.md) | شهر، واحد، سمت و فیلد؛ فهرست/all، سلسله‌مراتب و هم‌زمانی |
 | [19-companies.md](19-companies.md) | شرکت‌ها، هفت مسیر، والد، نمایندگان، all تخت و گروه‌بندی نوع |
+| [26-sms-gateway.md](26-sms-gateway.md) | درگاه چندارائه‌دهندهٔ پیامک، failover، audit، idempotency و محدودیت تحویل |
 
 برای شروع، نصب و تنظیمات را بخوانید؛ پیش از انتشار، امنیت، پایگاه داده و استقرار را مرور کنید. فایل‌های قدیمی با نام‌های `02-project-overview`، `06-folder-structure` و `15-deployment` در همین ساختار ادغام شده‌اند.
 # راهنمای انتقال هویت

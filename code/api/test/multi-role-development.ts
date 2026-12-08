@@ -226,7 +226,7 @@ async function main() {
         item[method] ? [item[method]] : [],
       ),
     );
-    assert.equal(operations.length, 113);
+    assert.equal(operations.length, 115);
     assert.equal(
       operations.length,
       new Set(operations.map((operation) => operation.operationId)).size,

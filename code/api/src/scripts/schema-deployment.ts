@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { deployIdentity, validateTarget } from './identity-deployment';
 import { deployRoles } from './multi-role-deployment';
 import { deployRoleStatus } from './role-status-deployment';
+import { deploySms } from './sms-deployment';
 
 async function main() {
   const args = process.argv.slice(2);
@@ -44,7 +45,8 @@ async function main() {
     codeVerified: true,
   });
   const status = await deployRoleStatus(connectionString, { target, localPostgres, issuerStopped });
-  process.stdout.write(JSON.stringify({ phase: 'schema-verified', ...status }) + '\n');
+  const sms = await deploySms(connectionString, { target, localPostgres });
+  process.stdout.write(JSON.stringify({ phase: 'schema-verified', ...status, sms }) + '\n');
 }
 if (require.main === module)
   main().catch(() => {

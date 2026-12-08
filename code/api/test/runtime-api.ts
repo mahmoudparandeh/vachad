@@ -841,7 +841,7 @@ async function main() {
       token,
     });
     await verifyIdentityAuth(http, prisma, otp);
-    assert.equal(http.operations.length, 113);
+    assert.equal(http.operations.length, 115);
     http.assertComplete();
     passed = true;
     process.stdout.write(

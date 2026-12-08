@@ -24,7 +24,7 @@ describe('Generated OpenAPI localization', () => {
     );
     const tags = operations.flatMap((operation) => operation.tags ?? []);
 
-    expect(operations.map((operation) => operation.tags?.length)).toEqual(Array(113).fill(1));
+    expect(operations.map((operation) => operation.tags?.length)).toEqual(Array(115).fill(1));
     expect(tags.filter((tag) => !/^[\p{Script=Arabic}\s\u200c]+$/u.test(tag))).toEqual([]);
     expect([...new Set(tags)].sort()).toEqual(
       [
@@ -42,7 +42,8 @@ describe('Generated OpenAPI localization', () => {
         'فیلدها',
         'شرکت‌ها',
         'مدیریت پرسنل',
-        'همراهان پرسنل',
+         'همراهان پرسنل',
+         'پیامک',
       ].sort(),
     );
     expect((document.tags ?? []).filter(({ name }) => !tags.includes(name))).toEqual([]);

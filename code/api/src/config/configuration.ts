@@ -1,4 +1,5 @@
 import { APP_VERSION } from '@common/constants/app.constants';
+import { smsConfiguration, type SmsConfig } from './sms.configuration';
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -73,6 +74,7 @@ export interface Configuration {
   auth: AuthConfig;
   upload: UploadConfig;
   throttle: ThrottleConfig;
+  sms: SmsConfig;
 }
 
 function toInt(value: string | undefined, fallback: number): number {
@@ -113,6 +115,7 @@ function nodeEnv(value: string | undefined): AppConfig['nodeEnv'] {
  */
 export default function configuration(): Configuration {
   return {
+    sms: smsConfiguration(process.env),
     app: {
       nodeEnv: nodeEnv(process.env.NODE_ENV),
       name: process.env.APP_NAME ?? 'Vachad',

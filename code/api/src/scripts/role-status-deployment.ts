@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { Client } from 'pg';
 import { CONTRACT_MIGRATION, validateTarget } from './identity-deployment';
 import { ROLE_CONTRACT, assertRolePreservation, snapshotRoles } from './multi-role-deployment';
-import { migrationNames, verifiedMigrationHistory } from './migration-history';
+import { migrationNames, stageMigrationHistory, verifiedMigrationHistory } from './migration-history';
 
 export const ROLE_STATUS_MIGRATION = '20261207003000_role_status';
 
@@ -34,7 +34,7 @@ export async function deployRoleStatus(
     const applied = await verifiedMigrationHistory(client);
     if (!applied.includes(CONTRACT_MIGRATION) || !applied.includes(ROLE_CONTRACT))
       throw new Error('Complete the preservation-gated identity and role cutovers first');
-    const pending = migrationNames().filter((name) => !applied.includes(name));
+    const pending = migrationNames().filter((name) => name <= ROLE_STATUS_MIGRATION && !applied.includes(name));
     if (!pending.length) return { applied: false, originalRowsPreserved: true };
     if (pending.length !== 1 || pending[0] !== ROLE_STATUS_MIGRATION)
       throw new Error('Unexpected pending migration; no changes applied');
@@ -43,10 +43,12 @@ export async function deployRoleStatus(
     mkdirSync(parent, { recursive: true });
     const stage = mkdtempSync(join(parent, 'role-status-'));
     try {
+      const migrations = join(stage, 'migrations');
+      stageMigrationHistory(migrations, ROLE_STATUS_MIGRATION, applied);
       const configuration = join(stage, 'prisma.config.ts');
       writeFileSync(
         configuration,
-        `import {defineConfig} from ${JSON.stringify(resolve('node_modules/prisma/config.js').replaceAll('\\', '/'))}; export default defineConfig({schema:${JSON.stringify(resolve('prisma/schema.prisma'))},migrations:{path:${JSON.stringify(resolve('prisma/migrations'))}},datasource:{url:process.env.DATABASE_URL!}});`,
+        `import {defineConfig} from ${JSON.stringify(resolve('node_modules/prisma/config.js').replaceAll('\\', '/'))}; export default defineConfig({schema:${JSON.stringify(resolve('prisma/schema.prisma'))},migrations:{path:${JSON.stringify(migrations)}},datasource:{url:process.env.DATABASE_URL!}});`,
       );
       const environment: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: connectionString };
       for (const key of Object.keys(environment))
