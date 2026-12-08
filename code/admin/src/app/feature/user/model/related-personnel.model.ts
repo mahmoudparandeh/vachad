@@ -1,10 +1,10 @@
-import type { PersonInputDto, PersonResponseDto } from '../../../core/api/generated-contracts';
-import { BaseDto, BaseSearchRequest } from '../../../core/model/base';
-import { CityDto } from '../../configuration/model/city.model';
-import { OrganizationStatus, PersonnelStatus } from './personnel.enum';
-import { PersonnelDto } from './personnel.model';
+import type { CompanionResponseDto, PersonInputDto, PersonResponseDto } from '../../../core/api/generated-contracts';
+import { BaseSearchRequest } from '../../../core/model/base';
+import type { OrganizationStatus, PersonnelStatus } from './personnel-status';
+import { PersonnelView } from './personnel.model';
 
-export interface RelatedPersonnelDto extends Omit<BaseDto, 'id'> {
+export interface CompanionView extends Pick<CompanionResponseDto, 'createdAt'> {
+  updatedAt: CompanionResponseDto['updatedAt'] | null;
   id: string | number;
   person?: PersonResponseDto;
   avatar: string | null;
@@ -16,12 +16,12 @@ export interface RelatedPersonnelDto extends Omit<BaseDto, 'id'> {
   gender: 'Male' | 'Female' | 'Other' | 'NotSpecified' | null;
   relationWithParent: 'child' | 'mother' | 'spouse' | 'father';
   birthdate: string | null;
-  cityId: CityDto['id'] | number | null;
+  cityId: string | number | null;
   status: PersonnelStatus | null;
   orgStatus: OrganizationStatus | null;
   parentId: string | number;
-  city: Pick<CityDto, 'id' | 'name'> | null;
-  parent: Pick<PersonnelDto, 'id' | 'name' | 'lastName'>;
+  city: CompanionResponseDto['city'];
+  parent: Pick<PersonnelView, 'id' | 'name' | 'lastName'>;
 }
 
 export interface RelatedPersonnelFormValue {
@@ -33,18 +33,18 @@ export interface RelatedPersonnelFormValue {
   mobileNumber: string;
   nationalId: string;
   fatherName: string | null;
-  gender: RelatedPersonnelDto['gender'];
-  cityId: CityDto['id'] | number | null;
+  gender: CompanionView['gender'];
+  cityId: string | number | null;
   birthDate: string | null;
   avatar: string | null;
-  relation: RelatedPersonnelDto['relationWithParent'];
+  relation: CompanionView['relationWithParent'];
   status: PersonnelStatus | null;
   orgStatus: OrganizationStatus | null;
 }
 
 export interface RelatedPersonnelActionEvent {
   action: 'edit' | 'view' | 'delete';
-  relatedPersonnel: RelatedPersonnelDto;
+  relatedPersonnel: CompanionView;
 }
 
 export interface RelatedPersonnelRequest extends BaseSearchRequest {

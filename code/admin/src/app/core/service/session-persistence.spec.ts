@@ -12,7 +12,7 @@ import { HasPermissionDirective } from '../directive/has-permission';
 import { authGuard } from '../guard/auth.guard';
 import { hasLoggedInGuard } from '../guard/has-logged-in.guard';
 import { globalInterceptor } from '../interceptor/http.interceptors';
-import { isNavVisible, sidebarMenuItems } from '../model/nav-item';
+import { isNavVisible, sidebarMenuItems } from '../../layout/nav-item';
 import { parseStoredSession, SESSION_STORAGE_KEY } from './session-storage';
 import { SessionService } from './session.service';
 

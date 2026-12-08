@@ -1,7 +1,7 @@
 import { persianDate } from '../../../core/util/general-methods';
 import type { ImportExportData } from '../../../pattern/export/model/import-export.model';
 import type { ExcelColumn } from '../../../pattern/export/service/export';
-import type { UserDto } from '../model/user.model';
+import type { UserView } from '../model/user.model';
 
 export interface HierarchicalSpreadsheetRow {
   name: string;
@@ -71,38 +71,6 @@ export function localImportConfirmationMessage(count: number, entity: string): s
 const importConfirmationNotice =
   '«درون ریزی» ردیف‌ها را فقط در این صفحه تأیید می‌کند و در سامانه ذخیره نمی‌کند.';
 
-function nameColumn<T extends { name: string }>(maximumLength: number): ExcelColumn<T> {
-  return {
-    key: 'name',
-    header: 'نام',
-    type: 'string',
-    required: true,
-    importErrorMessage: `نام باید بین ۲ تا ${maximumLength} نویسه باشد.`,
-    validate: (value: unknown) =>
-      typeof value === 'string' && value.trim().length >= 2 && value.trim().length <= maximumLength
-        ? null
-        : `نام باید بین ۲ تا ${maximumLength} نویسه باشد.`,
-  };
-}
-
-function statusColumn<T extends { status: number }>(): ExcelColumn<T> {
-  return {
-    key: 'status',
-    header: 'وضعیت',
-    type: 'string',
-    required: true,
-    importErrorMessage: 'وضعیت باید فعال، غیر فعال، حذف شده یا عدد ۱، ۲ یا ۳ باشد.',
-    exportFn: (value: unknown) => statusLabel(value),
-    previewFn: (value: unknown) =>
-      typeof value === 'number' ? `${statusLabel(value)} (${value.toLocaleString('fa-IR')})` : '—',
-    importFn: (value: unknown) => statusValue(value),
-    validate: (value: unknown) =>
-      value === 1 || value === 2 || value === 3
-        ? null
-        : 'وضعیت باید فعال، غیر فعال، حذف شده یا عدد ۱، ۲ یا ۳ باشد.',
-  };
-}
-
 function userNameColumn(): ExcelColumn<UserSpreadsheetRow> {
   return {
     key: 'name',
@@ -150,11 +118,11 @@ function userMobileNumberColumn(): ExcelColumn<UserSpreadsheetRow> {
 
 export function hierarchicalImportExportData(
   entity: 'user',
-  rows: readonly UserDto[],
+  rows: readonly UserView[],
 ): ImportExportData<UserSpreadsheetRow>;
 
 export function hierarchicalImportExportData(
-  ...[entity, rows]: [entity: 'user', rows: readonly UserDto[]]
+  ...[entity, rows]: [entity: 'user', rows: readonly UserView[]]
 ): ImportExportData<UserSpreadsheetRow> {
   const metadata = {
     user: { fileName: 'کاربران', sheetName: 'کاربران' },

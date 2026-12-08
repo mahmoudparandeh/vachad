@@ -1,9 +1,9 @@
 import { Component, input, model } from '@angular/core';
 import { NzDividerComponent } from 'ng-zorro-antd/divider';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { PersianDatePipe } from '../../../../../core/pipe/persian-date-pipe';
+import { PersianDatePipe } from '../../../../../pattern/date/persian-date-pipe';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { CityDto } from '../../../model/city.model';
+import { CityView } from '../../../model/city.model';
 import { CityStatusColorPipe, CityStatusPipe } from '../../../pipe/city-pipes';
 
 @Component({
@@ -20,7 +20,7 @@ import { CityStatusColorPipe, CityStatusPipe } from '../../../pipe/city-pipes';
 })
 export class CityInfoDrawer {
   readonly open = model(false);
-  readonly city = input<CityDto | null>();
+  readonly city = input<CityView | null>();
 
   protected readonly facilities = [
     { key: 'hasGym', label: 'باشگاه' },

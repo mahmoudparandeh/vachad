@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  DestroyRef,
+  ErrorHandler,
   inject,
   input,
   OnChanges,
@@ -9,15 +11,17 @@ import {
   signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
-import { finalize } from 'rxjs';
+import { defer, finalize, takeUntil } from 'rxjs';
+import { SessionService } from '../../../../../core/service/session.service';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { UnitActionEvent, UnitDto, UnitRequest } from '../../../model/unit.model';
+import { UnitActionEvent, UnitView, UnitRequest } from '../../../model/unit.model';
 import { UnitStatusColorPipe, UnitStatusPipe } from '../../../pipe/unit-pipes';
 import { UnitService } from '../../../service/unit';
 import { UnitStore } from '../../../store/unit.store';
@@ -31,7 +35,7 @@ export class UnitList implements OnChanges {
   readonly filters = input<Partial<UnitRequest>>();
 
   readonly actionSelected = output<UnitActionEvent>();
-  readonly selectionChange = output<UnitDto[]>();
+  readonly selectionChange = output<UnitView[]>();
 
   storeId = 'configurationn-unit';
   pageIndex = 1;
@@ -45,9 +49,13 @@ export class UnitList implements OnChanges {
   private readonly unitService = inject(UnitService);
   private readonly messageService = inject(NzMessageService);
   private readonly unitStore = inject(UnitStore);
-  data: Signal<UnitDto[] | undefined> = this.unitStore.selectListData(this.storeId);
+  private readonly session = inject(SessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
+  data: Signal<UnitView[] | undefined> = this.unitStore.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.unitStore.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.unitStore.isListLoading(this.storeId);
+  readonly listError = this.unitStore.selectListError(this.storeId);
   deleteLoading = signal(false);
 
   private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
@@ -121,16 +129,17 @@ export class UnitList implements OnChanges {
     }
   }
 
-  delete(data: UnitDto): void {
+  delete(data: UnitView): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.unitService
-      .delete(data.id)
-      .pipe(finalize(() => this.deleteLoading.set(false)))
+    defer(() => this.unitService.delete(data.id))
+      .pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef), finalize(() => this.deleteLoading.set(false)))
       .subscribe({
         next: () => {
           this.messageService.success('واحد باموفقیت حذف شد');
           this.refreshList('delete');
         },
+        error: (error: unknown) => this.errors.handleError(error),
       });
   }
 

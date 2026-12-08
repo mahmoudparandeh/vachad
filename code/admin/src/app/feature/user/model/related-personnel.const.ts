@@ -1,4 +1,3 @@
-import { OrganizationStatus, PersonnelStatus } from './personnel.enum';
 import { RelatedPersonnelFormValue } from './related-personnel.model';
 
 export const EMPTY_RELATED_PERSONNEL: RelatedPersonnelFormValue = {
@@ -12,8 +11,8 @@ export const EMPTY_RELATED_PERSONNEL: RelatedPersonnelFormValue = {
   gender: 'Male',
   cityId: null,
   relation: 'child',
-  status: PersonnelStatus.UnderReview,
-  orgStatus: OrganizationStatus.UnderReview,
+  status: 'UNDER_REVIEW',
+  orgStatus: 'UNDER_REVIEW',
 };
 
 export const RELATED_PERSONNEL_FORM_ID = 'related-personnel-form';

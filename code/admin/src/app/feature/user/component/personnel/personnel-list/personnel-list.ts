@@ -1,5 +1,4 @@
 import { SessionService } from '../../../../../core/service/session.service';
-import { mapApiError } from '../../../../../core/api/api-error';
 import { AsyncPipe } from '@angular/common';
 import {
   Component,
@@ -22,23 +21,23 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
-import { finalize, take } from 'rxjs';
+import { defer, finalize, take, takeUntil } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
-import { BearerPipe } from '../../../../../core/pipe/bearer.pipe';
+import { BearerPipe } from '../../../../../pattern/file-preview/bearer.pipe';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import {
   PERSONNEL_FIRST_PAGE,
   PERSONNEL_PAGE_SIZE,
   PersonnelActionEvent,
-  PersonnelDto,
+  PersonnelView,
   PersonnelRequest,
 } from '../../../model/personnel.model';
 import {
   RelatedPersonnelActionEvent,
-  RelatedPersonnelDto,
+  CompanionView,
   RelatedPersonnelRequest,
 } from '../../../model/related-personnel.model';
 import {
@@ -81,7 +80,7 @@ export class PersonnelList implements OnChanges {
   readonly filters = input<Partial<PersonnelRequest>>();
   readonly actionSelected = output<PersonnelActionEvent>();
   readonly relatedPersonnelActionSelected = output<RelatedPersonnelActionEvent>();
-  readonly selectionChange = output<PersonnelDto[]>();
+  readonly selectionChange = output<PersonnelView[]>();
   storeId = 'personnel-list';
   pageIndex = PERSONNEL_FIRST_PAGE;
   pageSize = PERSONNEL_PAGE_SIZE;
@@ -97,7 +96,7 @@ export class PersonnelList implements OnChanges {
   private readonly errors = inject(ErrorHandler);
   protected readonly configStore = inject(ConfigStore);
   protected readonly unavailableAvatarUrls = signal<ReadonlySet<string>>(new Set());
-  data: Signal<PersonnelDto[] | undefined> = this.store.selectListData(this.storeId);
+  data: Signal<PersonnelView[] | undefined> = this.store.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.store.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.store.isListLoading(this.storeId);
 
@@ -145,9 +144,7 @@ export class PersonnelList implements OnChanges {
   }
 
   getData(): void {
-    if (!this.loading()) {
-      this.store.loadList({ storeId: this.storeId, params: this.request });
-    }
+    this.store.loadList({ storeId: this.storeId, params: this.request });
   }
 
   clearAllSelected(): void {
@@ -167,12 +164,12 @@ export class PersonnelList implements OnChanges {
     }
   }
 
-  delete(personnel: PersonnelDto): void {
+  delete(personnel: PersonnelView): void {
     if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.service
-      .delete(personnel.id)
+    defer(() => this.service.delete(personnel.id))
       .pipe(
+        takeUntil(this.session.requestsCancelled$),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.deleteLoading.set(false)),
       )
@@ -185,12 +182,12 @@ export class PersonnelList implements OnChanges {
       });
   }
 
-  deleteRelatedPersonnel(relatedPersonnel: RelatedPersonnelDto): void {
+  deleteRelatedPersonnel(relatedPersonnel: CompanionView): void {
     if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.relatedPersonnelService
-      .delete(relatedPersonnel.id)
+    defer(() => this.relatedPersonnelService.delete(relatedPersonnel.id))
       .pipe(
+        takeUntil(this.session.requestsCancelled$),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.deleteLoading.set(false)),
       )
@@ -233,7 +230,7 @@ export class PersonnelList implements OnChanges {
       return;
     }
     this.expandSet.add(id);
-    if (!this.relatedPersonnelStore.selectListData(id)()) {
+    if (!this.relatedPersonnelStore.selectList(id)() || this.relatedPersonnelStore.selectListError(id)()) {
       this.getRelatedPersonnel(id);
     }
   }

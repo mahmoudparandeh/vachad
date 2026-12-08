@@ -7,7 +7,8 @@ import {
   clearFilterItems,
   generateDateTextFilter,
   getKeyByValue,
-} from '../../../core/util/general-methods';
+} from '../filter-helpers';
+import { arrayValue, currencyValue, dateRangeValue, FilterScalar, FilterValue } from '../models/filter-value';
 import { FilterConfig } from '../models/filter-config.interface';
 import { FilterResult } from '../models/filter-result.interface';
 import { FilterType } from '../models/filter-type.enum';
@@ -40,7 +41,7 @@ export class FilterService {
     });
   }
 
-  onClose(filter: FilterResult, value: any, type?: string): void {
+  onClose(filter: FilterResult, value: FilterValue, type?: string): void {
     const index = this.filterResults().findIndex((f) => f.query === filter.query);
     if (index !== -1) {
       this.filterResults.update((filters) => {
@@ -102,9 +103,10 @@ export class FilterService {
   }
 
   calculateCurrencyCount(item: FilterResult): number {
-    if (item.value?.currency) {
-      let count = Array.isArray(item.value?.currency) ? item.value?.currency?.length : 1;
-      if (item.value?.minAmount || item.value?.maxAmount) {
+    const value = currencyValue(item.value);
+    if (value?.currency) {
+      let count = Array.isArray(value.currency) ? value.currency.length : 1;
+      if (value.minAmount || value.maxAmount) {
         count = 1;
       }
       return count;
@@ -145,15 +147,16 @@ export class FilterService {
   }
 
   buildCurrencyText(filter: FilterResult): string {
+    const value = currencyValue(filter.value);
     let text = '';
-    if (filter.value?.currency) {
-      text += filter.label + ' - Currency: ' + filter.value.currency + ' ';
+    if (value?.currency) {
+      text += filter.label + ' - Currency: ' + value.currency + ' ';
     }
-    if (filter.value?.minAmount) {
-      text += filter.label + ' - Min Amount: ' + filter.value.minAmount + ' ';
+    if (value?.minAmount) {
+      text += filter.label + ' - Min Amount: ' + value.minAmount + ' ';
     }
-    if (filter.value?.maxAmount) {
-      text += filter.label + ' - max Amount: ' + filter.value.maxAmount + ' ';
+    if (value?.maxAmount) {
+      text += filter.label + ' - max Amount: ' + value.maxAmount + ' ';
     }
     return text.trim();
   }
@@ -224,68 +227,68 @@ export class FilterService {
   handleCurrencyFilter(
     filterConfig: FilterConfig,
     filter: FilterResult,
-    data: any,
+     data: FilterValue,
     key: string,
   ): void {
     const currencyConfig = filterConfig.currencyConfig;
     if (currencyConfig) {
       if (currencyConfig?.firstQuery === key) {
         filter.value = {
-          ...filter.value,
-          currency: currencyConfig.mode === 'multiple' ? data : data[0],
+          ...currencyValue(filter.value),
+          currency: currencyConfig.mode === 'multiple' ? arrayValue(data) : arrayValue(data)[0],
         };
       }
       if (currencyConfig?.secondQuery === key) {
-        filter.value = { ...filter.value, minAmount: data[0] };
+        filter.value = { ...currencyValue(filter.value), minAmount: Number(arrayValue(data)[0]) };
       }
       if (currencyConfig?.thirdQuery === key) {
-        filter.value = { ...filter.value, maxAmount: data[0] };
+        filter.value = { ...currencyValue(filter.value), maxAmount: Number(arrayValue(data)[0]) };
       }
     }
   }
   handleDatePickerFilter(
     filterConfig: FilterConfig,
     filter: FilterResult,
-    data: any,
+     data: FilterValue,
     key: string,
   ): void {
     const datepickerConfig = filterConfig.datepickerConfig;
-    if (filter.value?.length === 2) {
+    const values = dateRangeValue(filter.value) ?? [];
+    if (values.length === 2) {
       return;
     }
-    if (!filter.value?.length) {
-      filter.value = [];
-    }
+    filter.value = values;
+    if (!(typeof data === 'string' || data instanceof Date)) return;
     if (datepickerConfig) {
       if (datepickerConfig.firstQuery === key) {
-        if (filter.value.length === 1) {
-          filter.value = [data, ...filter.value];
+        if (values.length === 1) {
+          filter.value = [data, ...values];
         } else {
-          filter.value.push(data);
+          values.push(data);
         }
       } else if (datepickerConfig.secondQuery === key) {
-        filter.value.push(data);
+        values.push(data);
       }
     }
   }
-  cleanUpValues(values: any, type: FilterType): any {
+  cleanUpValues(values: FilterScalar | FilterScalar[], type: FilterType): FilterValue {
     if (type === FilterType.DatePicker) {
       return values;
     }
     if (Array.isArray(values)) {
-      return values.map((value: any) => {
-        return isNaN(value) ? value : Number(value);
+      return values.map(value => {
+        return isNaN(Number(value)) ? value : Number(value);
       });
     } else if (values === 'true' || values === 'false') {
       return this.cleanUpBooleanValue(values, type);
-    } else if (isNaN(values)) {
+    } else if (isNaN(Number(values))) {
       return [values];
     } else {
       return [Number(values)];
     }
   }
 
-  cleanUpBooleanValue(values: any, type: FilterType): any {
+  cleanUpBooleanValue(values: FilterScalar, type: FilterType): FilterValue {
     if (type === FilterType.Checkbox) {
       return values === 'true' ? [1] : [2];
     } else if (type === FilterType.Radio) {

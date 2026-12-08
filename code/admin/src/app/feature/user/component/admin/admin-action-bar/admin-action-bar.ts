@@ -1,5 +1,4 @@
 import { SessionService } from '../../../../../core/service/session.service';
-import { mapApiError } from '../../../../../core/api/api-error';
 import {
   Component,
   computed,
@@ -21,7 +20,7 @@ import { FilterType } from '../../../../../pattern/filter/models/filter-type.enu
 import { FilterService } from '../../../../../pattern/filter/services/filter.service';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
-import { UserDto, UserRequest } from '../../../model/user.model';
+import { UserView, UserRequest } from '../../../model/user.model';
 import { RoleOptionsStore } from '../../../store/role-options.store';
 import { buildFilterConfig } from './admin-filter-config';
 
@@ -42,7 +41,7 @@ export class AdminActionBar {
   protected readonly session = inject(SessionService);
   protected can(permission: string): boolean { return this.session.hasPermission(permission); }
   newDrawerOpen = model<boolean>();
-  selectedUsers = input<UserDto[]>();
+  selectedUsers = input<UserView[]>();
   clearAllSelected = output();
   filterChanged = output<Partial<UserRequest>>();
   onNewUser = output();

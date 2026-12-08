@@ -32,7 +32,7 @@
           <span>دسترسی‌ها:</span>
           <span>
             @for (permission of role.permissions; track permission.id) {
-              <span>{{ permission.name | permissionName }}</span>
+              <span>{{ permission | permissionName }}</span>
               @if (!$last) {
                 ,
               }

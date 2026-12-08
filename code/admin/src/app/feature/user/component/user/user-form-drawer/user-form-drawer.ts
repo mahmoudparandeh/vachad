@@ -19,7 +19,7 @@ import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { USER_FORM_ID } from '../../../model/user.const';
 import { UserFormValue } from '../../../model/user.model';
 import { UserService } from '../../../service/user';
-import { UserForm } from '../user-form/user-form';
+import { UserForm } from '../../../../../pattern/user-form/user-form';
 
 @Component({
   imports: [IconComponent, NzAlertComponent, NzDrawerModule, NzButtonComponent, UserForm],

@@ -7,7 +7,7 @@ import { FilterService } from '../../../../../pattern/filter/services/filter.ser
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
 import { UnitStatus } from '../../../model/unit.enum';
-import { UnitDto, UnitRequest } from '../../../model/unit.model';
+import { UnitView, UnitRequest } from '../../../model/unit.model';
 import { buildFilterConfig } from './unit-filter-config';
 
 @Component({
@@ -23,7 +23,7 @@ import { buildFilterConfig } from './unit-filter-config';
 })
 export class UnitActionBar {
   newDrawerOpen = model<boolean>();
-  selectedUnits = input<UnitDto[]>();
+  selectedUnits = input<UnitView[]>();
   clearAllSelected = output();
   onNewUnit = output();
   readonly importExportRequested = output<MouseEvent>();
@@ -39,7 +39,7 @@ export class UnitActionBar {
   }
 
   showFilterContainer(): void {
-    this.showFilter.update((value) => (value = true));
+    this.showFilter.set(true);
   }
 
   filterApplied($event: FilterResult[]): void {

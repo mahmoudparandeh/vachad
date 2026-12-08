@@ -1,8 +1,9 @@
 import { Action } from '../../../core/model/action';
-import { BaseDto, BaseSearchRequest } from '../../../core/model/base';
+import { BaseSearchRequest } from '../../../core/model/base';
 import { RoleStatus } from './role.enum';
+import type { PermissionResponseDto, RoleResponseDto } from '../../../core/api/generated-contracts';
 
-export interface RoleDto extends Omit<BaseDto, 'id'> {
+export interface RoleView extends Omit<RoleResponseDto, 'id' | 'status' | 'description' | 'slug' | 'isSystem'> {
   id: string | number;
   name: string;
   slug?: string;
@@ -11,18 +12,14 @@ export interface RoleDto extends Omit<BaseDto, 'id'> {
   status: RoleStatus | undefined;
   frontendLoginAllowed?: boolean;
   adminPanelLoginAllowed?: boolean;
-  permissions: PermissionDto[];
+  permissions: PermissionView[];
 }
 
-export interface PermissionDto {
-  id: string | number;
-  name: string;
-  description: string;
-}
+export type PermissionView = Pick<PermissionResponseDto, 'id' | 'name' | 'slug'> & { description: string };
 
 export interface RoleActionEvent {
   action: Action;
-  role: RoleDto;
+  role: RoleView;
 }
 
 export interface RoleFormValue {

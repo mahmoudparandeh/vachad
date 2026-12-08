@@ -1,11 +1,5 @@
 import { PaginationMeta } from './pagination';
 
-export interface BaseDto {
-  id: number;
-  createdAt: string;
-  updatedAt: string | null;
-}
-
 export interface BaseSearchRequest {
   search?: string;
   order?: 'acs' | 'desc';

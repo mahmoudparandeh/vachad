@@ -2,6 +2,7 @@ import { SelectMode } from './currency-filter.type';
 import { DateRange } from './date-range.interface';
 import { FilterType } from './filter-type.enum';
 import { GroupOption, Option } from './filter.interface';
+import type { FilterValue } from './filter-value';
 
 export interface FilterConfig {
   title: string;
@@ -43,5 +44,5 @@ export interface FilterConfig {
     secondQuery: string;
     showTime?: boolean;
   };
-  selectedOptions: any;
+  selectedOptions: FilterValue;
 }

@@ -24,11 +24,11 @@ import { takeUntil } from 'rxjs';
 import { SelectOption } from '../../../../../core/model/select-option';
 import { firstError } from '../../../../../core/util/form.helper';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { UserForm } from '../../../../user/component/user/user-form/user-form';
-import { UserDto, UserFormValue } from '../../../../user/model/user.model';
+import { UserForm } from '../../../../../pattern/user-form/user-form';
+import { UserFormValue } from '../../../../../core/people/user-form.model';
 import { COMPANY_FORM_ID, EMPTY_VALUE, levelRequiresParent } from '../../../model/company.const';
 import { CompanyStatus } from '../../../model/company.enum';
-import { CompanyDto, CompanyFormValue, CompanyLevelType } from '../../../model/company.model';
+import { CompanyView, CompanyFormValue, CompanyLevelType } from '../../../model/company.model';
 import { CompanyRepresentative } from '../../../model/company.model';
 import { CompanyService } from '../../../service/company';
 import { SessionService } from '../../../../../core/service/session.service';
@@ -84,7 +84,7 @@ export class CompanyForm {
   companies = computed(() => {
     const data = this.companyStore.selectCatalogData(this.storeId()!)() as Record<
       CompanyLevelType,
-      CompanyDto[]
+      CompanyView[]
     >;
     const rows = [
       ...(data?.[1] ?? []),

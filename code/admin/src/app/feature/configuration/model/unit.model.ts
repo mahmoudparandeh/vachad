@@ -1,10 +1,10 @@
 import { Action } from '../../../core/model/action';
-import { BaseDto, BaseSearchRequest } from '../../../core/model/base';
+import { BaseSearchRequest } from '../../../core/model/base';
 
 import { UnitStatus } from './unit.enum';
-import { OriginalReferenceDto, OriginalReferenceFormValue } from '../service/original-reference-adapter';
+import { ReferenceView, OriginalReferenceFormValue } from '../service/original-reference-adapter';
 
-export interface UnitDto extends OriginalReferenceDto {}
+export interface UnitView extends ReferenceView {}
 
 export interface UnitRequest extends BaseSearchRequest {
   status?: UnitStatus;
@@ -12,7 +12,7 @@ export interface UnitRequest extends BaseSearchRequest {
 
 export interface UnitActionEvent {
   action: Action;
-  unit: UnitDto;
+  unit: UnitView;
 }
 
 export interface UnitFormValue extends OriginalReferenceFormValue {}

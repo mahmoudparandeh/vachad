@@ -9,10 +9,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SessionService } from '../../../../../core/service/session.service';
 import { NzDividerComponent } from 'ng-zorro-antd/divider';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
-import { filter } from 'rxjs';
+import { filter, takeUntil } from 'rxjs';
 
 import { Action } from '../../../../../core/model/action';
 import { ModeType } from '../../../../../core/model/crud-mode';
@@ -22,7 +23,7 @@ import {
   ImportExportData,
   ImportExportResult,
 } from '../../../../../pattern/export/model/import-export.model';
-import { UserActionEvent, UserDto, UserFormValue, UserRequest } from '../../../model/user.model';
+import { UserActionEvent, UserView, UserFormValue, UserRequest } from '../../../model/user.model';
 import {
   hierarchicalImportExportData,
   localImportConfirmationMessage,
@@ -45,7 +46,7 @@ export class UserContainer {
 
   userAction = signal<UserActionEvent | null>(null);
 
-  selectedUsers = signal<UserDto[]>([]);
+  selectedUsers = signal<UserView[]>([]);
   selectedUser = signal<UserFormValue | undefined>(undefined);
   readonly importedUsers = signal<UserSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -56,6 +57,7 @@ export class UserContainer {
   private readonly confirmService = inject(ConfirmService);
   private readonly modalService = inject(NzModalService);
   private readonly messageService = inject(NzMessageService);
+  private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly userFileTitle =
@@ -140,7 +142,7 @@ export class UserContainer {
             message: `آیا از حذف کاربر "${$event.user.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
+          .pipe(filter(Boolean), takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
             this.userListRef()?.delete($event.user);
           });
@@ -149,7 +151,7 @@ export class UserContainer {
     }
   }
 
-  onSelection(selected: UserDto[]) {
+  onSelection(selected: UserView[]) {
     this.selectedUsers.set(selected);
   }
 

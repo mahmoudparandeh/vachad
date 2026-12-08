@@ -111,364 +111,462 @@ export type CompanionListDto = { "items": Array<CompanionResponseDto>; "meta": P
 export type CompanionListEnvelopeDto = { "success": boolean; "message": string; "data": CompanionListDto; };
 export type CompanionAllEnvelopeDto = { "success": boolean; "message": string; "data": Array<CompanionResponseDto>; };
 export interface ApiOperations {
-  "POST /auth/identify": { body: IdentifyDto; response: IdentifyEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/identify": { body: IdentifyDto; response: IdentifyEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/first-login/request-otp": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/first-login/request-otp": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/first-login/verify-otp": { body: VerifyOtpDto; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/first-login/verify-otp": { body: VerifyOtpDto; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/first-login/set-password": { body: SetPasswordDto; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/first-login/set-password": { body: SetPasswordDto; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/login/password": { body: PasswordLoginDto; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/login/password": { body: PasswordLoginDto; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/forgot-password/request-otp": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/forgot-password/request-otp": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/forgot-password/verify-otp": { body: VerifyOtpDto; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/forgot-password/verify-otp": { body: VerifyOtpDto; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/forgot-password/reset": { body: SetPasswordDto; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/forgot-password/reset": { body: SetPasswordDto; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/refresh": { body: RefreshDto; response: (RoleSelectionEnvelopeDto | TokenEnvelopeDto); query: {  }; params: {  } };
-  "POST /admin/auth/refresh": { body: RefreshDto; response: (RoleSelectionEnvelopeDto | TokenEnvelopeDto); query: {  }; params: {  } };
-  "POST /auth/login/otp/request": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/login/otp/request": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/login/otp/verify": { body: VerifyOtpDto; response: (RoleSelectionEnvelopeDto | ChallengeEnvelopeDto); query: {  }; params: {  } };
-  "POST /admin/auth/login/otp/verify": { body: VerifyOtpDto; response: (RoleSelectionEnvelopeDto | ChallengeEnvelopeDto); query: {  }; params: {  } };
-  "POST /auth/logout": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/logout": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/logout-all": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/logout-all": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "GET /auth/me": { body: unknown; response: MeEnvelopeDto; query: {  }; params: {  } };
-  "GET /admin/auth/me": { body: unknown; response: MeEnvelopeDto; query: {  }; params: {  } };
-  "GET /website/auth/me": { body: unknown; response: WebsiteMeEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/identify": { body: IdentifyDto; response: IdentifyEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/first-login/request-otp": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/first-login/verify-otp": { body: VerifyOtpDto; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/first-login/set-password": { body: SetPasswordDto; response: TokenEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/login/password": { body: PasswordLoginDto; response: TokenEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/forgot-password/request-otp": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/forgot-password/verify-otp": { body: VerifyOtpDto; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/forgot-password/reset": { body: SetPasswordDto; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/refresh": { body: RefreshDto; response: TokenEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/login/otp/request": { body: IdentifyDto; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/login/otp/verify": { body: VerifyOtpDto; response: (TokenEnvelopeDto | ChallengeEnvelopeDto); query: {  }; params: {  } };
-  "POST /website/auth/logout": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /website/auth/logout-all": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/select-role": { body: SelectRoleDto; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/select-role": { body: SelectRoleDto; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
-  "GET /auth/available-roles": { body: unknown; response: AvailableRolesEnvelopeDto; query: {  }; params: {  } };
-  "GET /admin/auth/available-roles": { body: unknown; response: AvailableRolesEnvelopeDto; query: {  }; params: {  } };
-  "POST /auth/switch-role": { body: SwitchRoleDto; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
-  "POST /admin/auth/switch-role": { body: SwitchRoleDto; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
-  "POST /files": { body: unknown; response: FileResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /files/public/{filename}": { body: unknown; response: unknown; query: {  }; params: { "filename": string; } };
-  "GET /files/private/{id}": { body: unknown; response: unknown; query: {  }; params: { "id": string; } };
-  "DELETE /files/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /roles": { body: CreateRoleDto; response: RoleResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /roles": { body: unknown; response: RoleListResponseEnvelopeDto; query: { "page"?: number; "limit"?: number; "status"?: boolean; "search"?: string; "sortBy"?: "name" | "slug" | "createdAt" | "updatedAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /roles/{id}": { body: unknown; response: RoleDetailResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /roles/{id}": { body: UpdateRoleDto; response: RoleDetailResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /roles/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "GET /roles/{id}/permissions": { body: unknown; response: RolePermissionsResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /roles/{id}/permissions": { body: AssignPermissionsDto; response: RolePermissionsResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /roles/{id}/permissions/{permissionId}": { body: unknown; response: RolePermissionsResponseEnvelopeDto; query: {  }; params: { "id": string; "permissionId": string; } };
-  "GET /permissions": { body: unknown; response: PermissionListResponseEnvelopeDto; query: { "search"?: string; }; params: {  } };
-  "POST /users": { body: (CreateUnifiedUserDto | CreateUserDto & { "avatar"?: string; }); response: UserResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /users": { body: unknown; response: UserListResponseEnvelopeDto; query: { "page"?: number; "limit"?: number; "search"?: string; "status"?: "ACTIVE" | "INACTIVE"; "roleId"?: string; "deleted"?: "exclude" | "include" | "only"; "sortBy"?: "createdAt" | "firstName" | "lastName" | "status"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /users/{id}": { body: unknown; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /users/{id}": { body: (UpdateUnifiedUserDto | UpdateUserDto); response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /users/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /users/{id}/status": { body: ChangeUserStatusDto; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /users/{id}/restore": { body: unknown; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /persons/lookup": { body: PersonLookupDto; response: PersonLookupEnvelopeDto; query: {  }; params: {  } };
-  "GET /health": { body: unknown; response: HealthResponseDto; query: {  }; params: {  } };
-  "POST /cities": { body: CreateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /cities": { body: unknown; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /cities/all": { body: unknown; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /cities/{id}": { body: unknown; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /cities/{id}": { body: UpdateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /cities/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /units": { body: CreateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /units": { body: unknown; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /units/all": { body: unknown; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /units/{id}": { body: unknown; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /units/{id}": { body: UpdateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /units/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /positions": { body: CreateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /positions": { body: unknown; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /positions/all": { body: unknown; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /positions/{id}": { body: unknown; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /positions/{id}": { body: UpdateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /positions/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /fields": { body: CreateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
-  "GET /fields": { body: unknown; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /fields/all": { body: unknown; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /fields/{id}": { body: unknown; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /fields/{id}": { body: UpdateReferenceDto; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /fields/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /companies": { body: CreateCompanyDto; response: CompanyEnvelopeDto; query: {  }; params: {  } };
-  "GET /companies": { body: unknown; response: CompanyListEnvelopeDto; query: { "search"?: string; "type"?: "TYPE_1" | "TYPE_2" | "TYPE_3" | "TYPE_4"; "status"?: boolean; "parentId"?: string; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /companies/all": { body: unknown; response: CompanyAllEnvelopeDto; query: { "search"?: string; "type"?: "TYPE_1" | "TYPE_2" | "TYPE_3" | "TYPE_4"; "status"?: boolean; "parentId"?: string; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /companies/type-based": { body: unknown; response: CompanyTypeBasedEnvelopeDto; query: { "search"?: string; "type"?: "TYPE_1" | "TYPE_2" | "TYPE_3" | "TYPE_4"; "status"?: boolean; "parentId"?: string; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /companies/{id}": { body: unknown; response: CompanyEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /companies/{id}": { body: UpdateCompanyDto; response: CompanyEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /companies/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /personnel": { body: (CreateUnifiedPersonnelDto | CreatePersonnelDto); response: PersonnelEnvelopeDto; query: {  }; params: {  } };
-  "GET /personnel": { body: unknown; response: PersonnelListEnvelopeDto; query: { "search"?: string; "personId"?: string; "companyId"?: string; "cityId"?: string; "unitId"?: string; "positionId"?: string; "fieldId"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "personnelCode"?: string; "status"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "organizationalStatus"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "sortBy"?: "createdAt" | "updatedAt" | "personnelCode" | "firstName" | "lastName" | "nationalCode"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /personnel/all": { body: unknown; response: PersonnelAllEnvelopeDto; query: { "search"?: string; "personId"?: string; "companyId"?: string; "cityId"?: string; "unitId"?: string; "positionId"?: string; "fieldId"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "personnelCode"?: string; "status"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "organizationalStatus"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "sortBy"?: "createdAt" | "updatedAt" | "personnelCode" | "firstName" | "lastName" | "nationalCode"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
-  "GET /personnel/{id}": { body: unknown; response: PersonnelEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /personnel/{id}": { body: (UpdateUnifiedPersonnelDto | UpdatePersonnelDto); response: PersonnelEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /personnel/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
-  "POST /personnel-companions": { body: (CreateUnifiedCompanionDto | CreateCompanionDto); response: CompanionEnvelopeDto; query: {  }; params: {  } };
-  "GET /personnel-companions": { body: unknown; response: CompanionListEnvelopeDto; query: { "personId"?: string; "cityId"?: string; "relationship"?: "CHILD" | "FATHER" | "MOTHER" | "SPOUSE"; "search"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "sortBy"?: "createdAt" | "updatedAt" | "firstName" | "lastName" | "nationalCode" | "relationship"; "sortOrder"?: "asc" | "desc"; "parentId"?: string; "page"?: number; "limit"?: number; }; params: {  } };
-  "GET /personnel-companions/all": { body: unknown; response: CompanionAllEnvelopeDto; query: { "personId"?: string; "cityId"?: string; "relationship"?: "CHILD" | "FATHER" | "MOTHER" | "SPOUSE"; "search"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "sortBy"?: "createdAt" | "updatedAt" | "firstName" | "lastName" | "nationalCode" | "relationship"; "sortOrder"?: "asc" | "desc"; "parentId": string; }; params: {  } };
-  "GET /personnel-companions/{id}": { body: unknown; response: CompanionEnvelopeDto; query: {  }; params: { "id": string; } };
-  "PATCH /personnel-companions/{id}": { body: (UpdateUnifiedCompanionDto | UpdateCompanionDto); response: CompanionEnvelopeDto; query: {  }; params: { "id": string; } };
-  "DELETE /personnel-companions/{id}": { body: unknown; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /auth/identify": { body: IdentifyDto; multipart: never; response: IdentifyEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/identify": { body: IdentifyDto; multipart: never; response: IdentifyEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/first-login/request-otp": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/first-login/request-otp": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/first-login/verify-otp": { body: VerifyOtpDto; multipart: never; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/first-login/verify-otp": { body: VerifyOtpDto; multipart: never; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/first-login/set-password": { body: SetPasswordDto; multipart: never; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/first-login/set-password": { body: SetPasswordDto; multipart: never; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/login/password": { body: PasswordLoginDto; multipart: never; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/login/password": { body: PasswordLoginDto; multipart: never; response: RoleSelectionEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/forgot-password/request-otp": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/forgot-password/request-otp": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/forgot-password/verify-otp": { body: VerifyOtpDto; multipart: never; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/forgot-password/verify-otp": { body: VerifyOtpDto; multipart: never; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/forgot-password/reset": { body: SetPasswordDto; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/forgot-password/reset": { body: SetPasswordDto; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/refresh": { body: RefreshDto; multipart: never; response: (RoleSelectionEnvelopeDto | TokenEnvelopeDto); query: {  }; params: {  } };
+  "POST /admin/auth/refresh": { body: RefreshDto; multipart: never; response: (RoleSelectionEnvelopeDto | TokenEnvelopeDto); query: {  }; params: {  } };
+  "POST /auth/login/otp/request": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/login/otp/request": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/login/otp/verify": { body: VerifyOtpDto; multipart: never; response: (RoleSelectionEnvelopeDto | ChallengeEnvelopeDto); query: {  }; params: {  } };
+  "POST /admin/auth/login/otp/verify": { body: VerifyOtpDto; multipart: never; response: (RoleSelectionEnvelopeDto | ChallengeEnvelopeDto); query: {  }; params: {  } };
+  "POST /auth/logout": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/logout": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/logout-all": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/logout-all": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "GET /auth/me": { body: never; multipart: never; response: MeEnvelopeDto; query: {  }; params: {  } };
+  "GET /admin/auth/me": { body: never; multipart: never; response: MeEnvelopeDto; query: {  }; params: {  } };
+  "GET /website/auth/me": { body: never; multipart: never; response: WebsiteMeEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/identify": { body: IdentifyDto; multipart: never; response: IdentifyEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/first-login/request-otp": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/first-login/verify-otp": { body: VerifyOtpDto; multipart: never; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/first-login/set-password": { body: SetPasswordDto; multipart: never; response: TokenEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/login/password": { body: PasswordLoginDto; multipart: never; response: TokenEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/forgot-password/request-otp": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/forgot-password/verify-otp": { body: VerifyOtpDto; multipart: never; response: ChallengeEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/forgot-password/reset": { body: SetPasswordDto; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/refresh": { body: RefreshDto; multipart: never; response: TokenEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/login/otp/request": { body: IdentifyDto; multipart: never; response: OtpRequestEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/login/otp/verify": { body: VerifyOtpDto; multipart: never; response: (TokenEnvelopeDto | ChallengeEnvelopeDto); query: {  }; params: {  } };
+  "POST /website/auth/logout": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /website/auth/logout-all": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/select-role": { body: SelectRoleDto; multipart: never; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/select-role": { body: SelectRoleDto; multipart: never; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
+  "GET /auth/available-roles": { body: never; multipart: never; response: AvailableRolesEnvelopeDto; query: {  }; params: {  } };
+  "GET /admin/auth/available-roles": { body: never; multipart: never; response: AvailableRolesEnvelopeDto; query: {  }; params: {  } };
+  "POST /auth/switch-role": { body: SwitchRoleDto; multipart: never; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
+  "POST /admin/auth/switch-role": { body: SwitchRoleDto; multipart: never; response: AuthenticatedEnvelopeDto; query: {  }; params: {  } };
+  "POST /files": { body: { "file": Blob; "visibility"?: "PUBLIC" | "PRIVATE"; }; multipart: never; response: FileResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /files/public/{filename}": { body: never; multipart: never; response: Blob; query: {  }; params: { "filename": string; } };
+  "GET /files/private/{id}": { body: never; multipart: never; response: Blob; query: {  }; params: { "id": string; } };
+  "DELETE /files/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /roles": { body: CreateRoleDto; multipart: never; response: RoleResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /roles": { body: never; multipart: never; response: RoleListResponseEnvelopeDto; query: { "page"?: number; "limit"?: number; "status"?: boolean; "search"?: string; "sortBy"?: "name" | "slug" | "createdAt" | "updatedAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /roles/{id}": { body: never; multipart: never; response: RoleDetailResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /roles/{id}": { body: UpdateRoleDto; multipart: never; response: RoleDetailResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /roles/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "GET /roles/{id}/permissions": { body: never; multipart: never; response: RolePermissionsResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /roles/{id}/permissions": { body: AssignPermissionsDto; multipart: never; response: RolePermissionsResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /roles/{id}/permissions/{permissionId}": { body: never; multipart: never; response: RolePermissionsResponseEnvelopeDto; query: {  }; params: { "id": string; "permissionId": string; } };
+  "GET /permissions": { body: never; multipart: never; response: PermissionListResponseEnvelopeDto; query: { "search"?: string; }; params: {  } };
+  "POST /users": { body: (CreateUnifiedUserDto | CreateUserDto & { "avatar"?: Blob; }); multipart: { "roleIds"?: Array<string>; "roleId"?: string; "firstName": string; "lastName": string; "nationalCode": string; "phone": string; "status"?: "ACTIVE" | "INACTIVE"; "avatar"?: Blob; }; response: UserResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /users": { body: never; multipart: never; response: UserListResponseEnvelopeDto; query: { "page"?: number; "limit"?: number; "search"?: string; "status"?: "ACTIVE" | "INACTIVE"; "roleId"?: string; "deleted"?: "exclude" | "include" | "only"; "sortBy"?: "createdAt" | "firstName" | "lastName" | "status"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /users/{id}": { body: never; multipart: never; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /users/{id}": { body: (UpdateUnifiedUserDto | UpdateUserDto); multipart: { "roleIds"?: Array<string>; "roleId"?: string; "removeAvatar"?: boolean; "firstName"?: string; "lastName"?: string; "nationalCode"?: string; "phone"?: string; "avatar"?: Blob; }; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /users/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /users/{id}/status": { body: ChangeUserStatusDto; multipart: never; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /users/{id}/restore": { body: never; multipart: never; response: UserResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /persons/lookup": { body: PersonLookupDto; multipart: never; response: PersonLookupEnvelopeDto; query: {  }; params: {  } };
+  "GET /health": { body: never; multipart: never; response: HealthResponseDto; query: {  }; params: {  } };
+  "POST /cities": { body: CreateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /cities": { body: never; multipart: never; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /cities/all": { body: never; multipart: never; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /cities/{id}": { body: never; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /cities/{id}": { body: UpdateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /cities/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /units": { body: CreateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /units": { body: never; multipart: never; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /units/all": { body: never; multipart: never; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /units/{id}": { body: never; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /units/{id}": { body: UpdateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /units/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /positions": { body: CreateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /positions": { body: never; multipart: never; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /positions/all": { body: never; multipart: never; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /positions/{id}": { body: never; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /positions/{id}": { body: UpdateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /positions/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /fields": { body: CreateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: {  } };
+  "GET /fields": { body: never; multipart: never; response: ReferenceListResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /fields/all": { body: never; multipart: never; response: ReferenceAllResponseEnvelopeDto; query: { "search"?: string; "status"?: boolean; "parentId"?: string; "hierarchical"?: boolean; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /fields/{id}": { body: never; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /fields/{id}": { body: UpdateReferenceDto; multipart: never; response: ReferenceResponseEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /fields/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /companies": { body: CreateCompanyDto; multipart: never; response: CompanyEnvelopeDto; query: {  }; params: {  } };
+  "GET /companies": { body: never; multipart: never; response: CompanyListEnvelopeDto; query: { "search"?: string; "type"?: "TYPE_1" | "TYPE_2" | "TYPE_3" | "TYPE_4"; "status"?: boolean; "parentId"?: string; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /companies/all": { body: never; multipart: never; response: CompanyAllEnvelopeDto; query: { "search"?: string; "type"?: "TYPE_1" | "TYPE_2" | "TYPE_3" | "TYPE_4"; "status"?: boolean; "parentId"?: string; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /companies/type-based": { body: never; multipart: never; response: CompanyTypeBasedEnvelopeDto; query: { "search"?: string; "type"?: "TYPE_1" | "TYPE_2" | "TYPE_3" | "TYPE_4"; "status"?: boolean; "parentId"?: string; "sortBy"?: "name" | "createdAt"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /companies/{id}": { body: never; multipart: never; response: CompanyEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /companies/{id}": { body: UpdateCompanyDto; multipart: never; response: CompanyEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /companies/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /personnel": { body: (CreateUnifiedPersonnelDto | CreatePersonnelDto); multipart: never; response: PersonnelEnvelopeDto; query: {  }; params: {  } };
+  "GET /personnel": { body: never; multipart: never; response: PersonnelListEnvelopeDto; query: { "search"?: string; "personId"?: string; "companyId"?: string; "cityId"?: string; "unitId"?: string; "positionId"?: string; "fieldId"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "personnelCode"?: string; "status"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "organizationalStatus"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "sortBy"?: "createdAt" | "updatedAt" | "personnelCode" | "firstName" | "lastName" | "nationalCode"; "sortOrder"?: "asc" | "desc"; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /personnel/all": { body: never; multipart: never; response: PersonnelAllEnvelopeDto; query: { "search"?: string; "personId"?: string; "companyId"?: string; "cityId"?: string; "unitId"?: string; "positionId"?: string; "fieldId"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "personnelCode"?: string; "status"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "organizationalStatus"?: "UNDER_REVIEW" | "APPROVED" | "REJECTED"; "sortBy"?: "createdAt" | "updatedAt" | "personnelCode" | "firstName" | "lastName" | "nationalCode"; "sortOrder"?: "asc" | "desc"; }; params: {  } };
+  "GET /personnel/{id}": { body: never; multipart: never; response: PersonnelEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /personnel/{id}": { body: (UpdateUnifiedPersonnelDto | UpdatePersonnelDto); multipart: never; response: PersonnelEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /personnel/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
+  "POST /personnel-companions": { body: (CreateUnifiedCompanionDto | CreateCompanionDto); multipart: never; response: CompanionEnvelopeDto; query: {  }; params: {  } };
+  "GET /personnel-companions": { body: never; multipart: never; response: CompanionListEnvelopeDto; query: { "personId"?: string; "cityId"?: string; "relationship"?: "CHILD" | "FATHER" | "MOTHER" | "SPOUSE"; "search"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "sortBy"?: "createdAt" | "updatedAt" | "firstName" | "lastName" | "nationalCode" | "relationship"; "sortOrder"?: "asc" | "desc"; "parentId"?: string; "page"?: number; "limit"?: number; }; params: {  } };
+  "GET /personnel-companions/all": { body: never; multipart: never; response: CompanionAllEnvelopeDto; query: { "personId"?: string; "cityId"?: string; "relationship"?: "CHILD" | "FATHER" | "MOTHER" | "SPOUSE"; "search"?: string; "nationalCode"?: string; "firstName"?: string; "lastName"?: string; "sortBy"?: "createdAt" | "updatedAt" | "firstName" | "lastName" | "nationalCode" | "relationship"; "sortOrder"?: "asc" | "desc"; "parentId": string; }; params: {  } };
+  "GET /personnel-companions/{id}": { body: never; multipart: never; response: CompanionEnvelopeDto; query: {  }; params: { "id": string; } };
+  "PATCH /personnel-companions/{id}": { body: (UpdateUnifiedCompanionDto | UpdateCompanionDto); multipart: never; response: CompanionEnvelopeDto; query: {  }; params: { "id": string; } };
+  "DELETE /personnel-companions/{id}": { body: never; multipart: never; response: MessageEnvelopeDto; query: {  }; params: { "id": string; } };
 }
 export const API_ENDPOINTS = {
   "POST /auth/identify": {
     "method": "POST",
     "path": "/auth/identify",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/identify": {
     "method": "POST",
     "path": "/admin/auth/identify",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/first-login/request-otp": {
     "method": "POST",
     "path": "/auth/first-login/request-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/first-login/request-otp": {
     "method": "POST",
     "path": "/admin/auth/first-login/request-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/first-login/verify-otp": {
     "method": "POST",
     "path": "/auth/first-login/verify-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/first-login/verify-otp": {
     "method": "POST",
     "path": "/admin/auth/first-login/verify-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/first-login/set-password": {
     "method": "POST",
     "path": "/auth/first-login/set-password",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/first-login/set-password": {
     "method": "POST",
     "path": "/admin/auth/first-login/set-password",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/login/password": {
     "method": "POST",
     "path": "/auth/login/password",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/login/password": {
     "method": "POST",
     "path": "/admin/auth/login/password",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/forgot-password/request-otp": {
     "method": "POST",
     "path": "/auth/forgot-password/request-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/forgot-password/request-otp": {
     "method": "POST",
     "path": "/admin/auth/forgot-password/request-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/forgot-password/verify-otp": {
     "method": "POST",
     "path": "/auth/forgot-password/verify-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/forgot-password/verify-otp": {
     "method": "POST",
     "path": "/admin/auth/forgot-password/verify-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/forgot-password/reset": {
     "method": "POST",
     "path": "/auth/forgot-password/reset",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/forgot-password/reset": {
     "method": "POST",
     "path": "/admin/auth/forgot-password/reset",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/refresh": {
     "method": "POST",
     "path": "/auth/refresh",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/refresh": {
     "method": "POST",
     "path": "/admin/auth/refresh",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/login/otp/request": {
     "method": "POST",
     "path": "/auth/login/otp/request",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/login/otp/request": {
     "method": "POST",
     "path": "/admin/auth/login/otp/request",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/login/otp/verify": {
     "method": "POST",
     "path": "/auth/login/otp/verify",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/login/otp/verify": {
     "method": "POST",
     "path": "/admin/auth/login/otp/verify",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/logout": {
     "method": "POST",
     "path": "/auth/logout",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/logout": {
     "method": "POST",
     "path": "/admin/auth/logout",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/logout-all": {
     "method": "POST",
     "path": "/auth/logout-all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/logout-all": {
     "method": "POST",
     "path": "/admin/auth/logout-all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "GET /auth/me": {
     "method": "GET",
     "path": "/auth/me",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "GET /admin/auth/me": {
     "method": "GET",
     "path": "/admin/auth/me",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "GET /website/auth/me": {
     "method": "GET",
     "path": "/website/auth/me",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/identify": {
     "method": "POST",
     "path": "/website/auth/identify",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/first-login/request-otp": {
     "method": "POST",
     "path": "/website/auth/first-login/request-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/first-login/verify-otp": {
     "method": "POST",
     "path": "/website/auth/first-login/verify-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/first-login/set-password": {
     "method": "POST",
     "path": "/website/auth/first-login/set-password",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/login/password": {
     "method": "POST",
     "path": "/website/auth/login/password",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/forgot-password/request-otp": {
     "method": "POST",
     "path": "/website/auth/forgot-password/request-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/forgot-password/verify-otp": {
     "method": "POST",
     "path": "/website/auth/forgot-password/verify-otp",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/forgot-password/reset": {
     "method": "POST",
     "path": "/website/auth/forgot-password/reset",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/refresh": {
     "method": "POST",
     "path": "/website/auth/refresh",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/login/otp/request": {
     "method": "POST",
     "path": "/website/auth/login/otp/request",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/login/otp/verify": {
     "method": "POST",
     "path": "/website/auth/login/otp/verify",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/logout": {
     "method": "POST",
     "path": "/website/auth/logout",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /website/auth/logout-all": {
     "method": "POST",
     "path": "/website/auth/logout-all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/select-role": {
     "method": "POST",
     "path": "/auth/select-role",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/select-role": {
     "method": "POST",
     "path": "/admin/auth/select-role",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "GET /auth/available-roles": {
     "method": "GET",
     "path": "/auth/available-roles",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "GET /admin/auth/available-roles": {
     "method": "GET",
     "path": "/admin/auth/available-roles",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /auth/switch-role": {
     "method": "POST",
     "path": "/auth/switch-role",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /admin/auth/switch-role": {
     "method": "POST",
     "path": "/admin/auth/switch-role",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /files": {
     "method": "POST",
     "path": "/files",
+    "bodyEncoding": "multipart",
+    "responseType": "json",
     "permissions": [
       "files.upload"
     ]
@@ -476,16 +574,22 @@ export const API_ENDPOINTS = {
   "GET /files/public/{filename}": {
     "method": "GET",
     "path": "/files/public/{filename}",
+    "bodyEncoding": "json",
+    "responseType": "blob",
     "permissions": []
   },
   "GET /files/private/{id}": {
     "method": "GET",
     "path": "/files/private/{id}",
+    "bodyEncoding": "json",
+    "responseType": "blob",
     "permissions": []
   },
   "DELETE /files/{id}": {
     "method": "DELETE",
     "path": "/files/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "files.delete"
     ]
@@ -493,6 +597,8 @@ export const API_ENDPOINTS = {
   "POST /roles": {
     "method": "POST",
     "path": "/roles",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "roles.create"
     ]
@@ -500,6 +606,8 @@ export const API_ENDPOINTS = {
   "GET /roles": {
     "method": "GET",
     "path": "/roles",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "roles.read"
     ]
@@ -507,6 +615,8 @@ export const API_ENDPOINTS = {
   "GET /roles/{id}": {
     "method": "GET",
     "path": "/roles/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "roles.read"
     ]
@@ -514,6 +624,8 @@ export const API_ENDPOINTS = {
   "PATCH /roles/{id}": {
     "method": "PATCH",
     "path": "/roles/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "roles.update"
     ]
@@ -521,6 +633,8 @@ export const API_ENDPOINTS = {
   "DELETE /roles/{id}": {
     "method": "DELETE",
     "path": "/roles/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "roles.delete"
     ]
@@ -528,6 +642,8 @@ export const API_ENDPOINTS = {
   "GET /roles/{id}/permissions": {
     "method": "GET",
     "path": "/roles/{id}/permissions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "roles.read"
     ]
@@ -535,6 +651,8 @@ export const API_ENDPOINTS = {
   "POST /roles/{id}/permissions": {
     "method": "POST",
     "path": "/roles/{id}/permissions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "permissions.assign"
     ]
@@ -542,6 +660,8 @@ export const API_ENDPOINTS = {
   "DELETE /roles/{id}/permissions/{permissionId}": {
     "method": "DELETE",
     "path": "/roles/{id}/permissions/{permissionId}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "permissions.assign"
     ]
@@ -549,6 +669,8 @@ export const API_ENDPOINTS = {
   "GET /permissions": {
     "method": "GET",
     "path": "/permissions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "permissions.read"
     ]
@@ -556,6 +678,8 @@ export const API_ENDPOINTS = {
   "POST /users": {
     "method": "POST",
     "path": "/users",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.create"
     ]
@@ -563,6 +687,8 @@ export const API_ENDPOINTS = {
   "GET /users": {
     "method": "GET",
     "path": "/users",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.read"
     ]
@@ -570,6 +696,8 @@ export const API_ENDPOINTS = {
   "GET /users/{id}": {
     "method": "GET",
     "path": "/users/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.read"
     ]
@@ -577,6 +705,8 @@ export const API_ENDPOINTS = {
   "PATCH /users/{id}": {
     "method": "PATCH",
     "path": "/users/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.update"
     ]
@@ -584,6 +714,8 @@ export const API_ENDPOINTS = {
   "DELETE /users/{id}": {
     "method": "DELETE",
     "path": "/users/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.delete"
     ]
@@ -591,6 +723,8 @@ export const API_ENDPOINTS = {
   "PATCH /users/{id}/status": {
     "method": "PATCH",
     "path": "/users/{id}/status",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.change-status"
     ]
@@ -598,6 +732,8 @@ export const API_ENDPOINTS = {
   "POST /users/{id}/restore": {
     "method": "POST",
     "path": "/users/{id}/restore",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "users.restore"
     ]
@@ -605,6 +741,8 @@ export const API_ENDPOINTS = {
   "POST /persons/lookup": {
     "method": "POST",
     "path": "/persons/lookup",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "persons.read"
     ]
@@ -612,11 +750,15 @@ export const API_ENDPOINTS = {
   "GET /health": {
     "method": "GET",
     "path": "/health",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": []
   },
   "POST /cities": {
     "method": "POST",
     "path": "/cities",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "cities.create"
     ]
@@ -624,6 +766,8 @@ export const API_ENDPOINTS = {
   "GET /cities": {
     "method": "GET",
     "path": "/cities",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "cities.read"
     ]
@@ -631,6 +775,8 @@ export const API_ENDPOINTS = {
   "GET /cities/all": {
     "method": "GET",
     "path": "/cities/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "cities.read"
     ]
@@ -638,6 +784,8 @@ export const API_ENDPOINTS = {
   "GET /cities/{id}": {
     "method": "GET",
     "path": "/cities/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "cities.read"
     ]
@@ -645,6 +793,8 @@ export const API_ENDPOINTS = {
   "PATCH /cities/{id}": {
     "method": "PATCH",
     "path": "/cities/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "cities.update"
     ]
@@ -652,6 +802,8 @@ export const API_ENDPOINTS = {
   "DELETE /cities/{id}": {
     "method": "DELETE",
     "path": "/cities/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "cities.delete"
     ]
@@ -659,6 +811,8 @@ export const API_ENDPOINTS = {
   "POST /units": {
     "method": "POST",
     "path": "/units",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "units.create"
     ]
@@ -666,6 +820,8 @@ export const API_ENDPOINTS = {
   "GET /units": {
     "method": "GET",
     "path": "/units",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "units.read"
     ]
@@ -673,6 +829,8 @@ export const API_ENDPOINTS = {
   "GET /units/all": {
     "method": "GET",
     "path": "/units/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "units.read"
     ]
@@ -680,6 +838,8 @@ export const API_ENDPOINTS = {
   "GET /units/{id}": {
     "method": "GET",
     "path": "/units/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "units.read"
     ]
@@ -687,6 +847,8 @@ export const API_ENDPOINTS = {
   "PATCH /units/{id}": {
     "method": "PATCH",
     "path": "/units/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "units.update"
     ]
@@ -694,6 +856,8 @@ export const API_ENDPOINTS = {
   "DELETE /units/{id}": {
     "method": "DELETE",
     "path": "/units/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "units.delete"
     ]
@@ -701,6 +865,8 @@ export const API_ENDPOINTS = {
   "POST /positions": {
     "method": "POST",
     "path": "/positions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "positions.create"
     ]
@@ -708,6 +874,8 @@ export const API_ENDPOINTS = {
   "GET /positions": {
     "method": "GET",
     "path": "/positions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "positions.read"
     ]
@@ -715,6 +883,8 @@ export const API_ENDPOINTS = {
   "GET /positions/all": {
     "method": "GET",
     "path": "/positions/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "positions.read"
     ]
@@ -722,6 +892,8 @@ export const API_ENDPOINTS = {
   "GET /positions/{id}": {
     "method": "GET",
     "path": "/positions/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "positions.read"
     ]
@@ -729,6 +901,8 @@ export const API_ENDPOINTS = {
   "PATCH /positions/{id}": {
     "method": "PATCH",
     "path": "/positions/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "positions.update"
     ]
@@ -736,6 +910,8 @@ export const API_ENDPOINTS = {
   "DELETE /positions/{id}": {
     "method": "DELETE",
     "path": "/positions/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "positions.delete"
     ]
@@ -743,6 +919,8 @@ export const API_ENDPOINTS = {
   "POST /fields": {
     "method": "POST",
     "path": "/fields",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "fields.create"
     ]
@@ -750,6 +928,8 @@ export const API_ENDPOINTS = {
   "GET /fields": {
     "method": "GET",
     "path": "/fields",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "fields.read"
     ]
@@ -757,6 +937,8 @@ export const API_ENDPOINTS = {
   "GET /fields/all": {
     "method": "GET",
     "path": "/fields/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "fields.read"
     ]
@@ -764,6 +946,8 @@ export const API_ENDPOINTS = {
   "GET /fields/{id}": {
     "method": "GET",
     "path": "/fields/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "fields.read"
     ]
@@ -771,6 +955,8 @@ export const API_ENDPOINTS = {
   "PATCH /fields/{id}": {
     "method": "PATCH",
     "path": "/fields/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "fields.update"
     ]
@@ -778,6 +964,8 @@ export const API_ENDPOINTS = {
   "DELETE /fields/{id}": {
     "method": "DELETE",
     "path": "/fields/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "fields.delete"
     ]
@@ -785,6 +973,8 @@ export const API_ENDPOINTS = {
   "POST /companies": {
     "method": "POST",
     "path": "/companies",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.create"
     ]
@@ -792,6 +982,8 @@ export const API_ENDPOINTS = {
   "GET /companies": {
     "method": "GET",
     "path": "/companies",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.read"
     ]
@@ -799,6 +991,8 @@ export const API_ENDPOINTS = {
   "GET /companies/all": {
     "method": "GET",
     "path": "/companies/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.read"
     ]
@@ -806,6 +1000,8 @@ export const API_ENDPOINTS = {
   "GET /companies/type-based": {
     "method": "GET",
     "path": "/companies/type-based",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.read"
     ]
@@ -813,6 +1009,8 @@ export const API_ENDPOINTS = {
   "GET /companies/{id}": {
     "method": "GET",
     "path": "/companies/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.read"
     ]
@@ -820,6 +1018,8 @@ export const API_ENDPOINTS = {
   "PATCH /companies/{id}": {
     "method": "PATCH",
     "path": "/companies/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.update"
     ]
@@ -827,6 +1027,8 @@ export const API_ENDPOINTS = {
   "DELETE /companies/{id}": {
     "method": "DELETE",
     "path": "/companies/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "companies.delete"
     ]
@@ -834,6 +1036,8 @@ export const API_ENDPOINTS = {
   "POST /personnel": {
     "method": "POST",
     "path": "/personnel",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel.create"
     ]
@@ -841,6 +1045,8 @@ export const API_ENDPOINTS = {
   "GET /personnel": {
     "method": "GET",
     "path": "/personnel",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel.read"
     ]
@@ -848,6 +1054,8 @@ export const API_ENDPOINTS = {
   "GET /personnel/all": {
     "method": "GET",
     "path": "/personnel/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel.read"
     ]
@@ -855,6 +1063,8 @@ export const API_ENDPOINTS = {
   "GET /personnel/{id}": {
     "method": "GET",
     "path": "/personnel/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel.read"
     ]
@@ -862,6 +1072,8 @@ export const API_ENDPOINTS = {
   "PATCH /personnel/{id}": {
     "method": "PATCH",
     "path": "/personnel/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel.update"
     ]
@@ -869,6 +1081,8 @@ export const API_ENDPOINTS = {
   "DELETE /personnel/{id}": {
     "method": "DELETE",
     "path": "/personnel/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel.delete"
     ]
@@ -876,6 +1090,8 @@ export const API_ENDPOINTS = {
   "POST /personnel-companions": {
     "method": "POST",
     "path": "/personnel-companions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel-companions.create"
     ]
@@ -883,6 +1099,8 @@ export const API_ENDPOINTS = {
   "GET /personnel-companions": {
     "method": "GET",
     "path": "/personnel-companions",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel-companions.read"
     ]
@@ -890,6 +1108,8 @@ export const API_ENDPOINTS = {
   "GET /personnel-companions/all": {
     "method": "GET",
     "path": "/personnel-companions/all",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel-companions.read"
     ]
@@ -897,6 +1117,8 @@ export const API_ENDPOINTS = {
   "GET /personnel-companions/{id}": {
     "method": "GET",
     "path": "/personnel-companions/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel-companions.read"
     ]
@@ -904,6 +1126,8 @@ export const API_ENDPOINTS = {
   "PATCH /personnel-companions/{id}": {
     "method": "PATCH",
     "path": "/personnel-companions/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel-companions.update"
     ]
@@ -911,6 +1135,8 @@ export const API_ENDPOINTS = {
   "DELETE /personnel-companions/{id}": {
     "method": "DELETE",
     "path": "/personnel-companions/{id}",
+    "bodyEncoding": "json",
+    "responseType": "json",
     "permissions": [
       "personnel-companions.delete"
     ]

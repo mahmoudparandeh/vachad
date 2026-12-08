@@ -3,12 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { HttpParams } from '@angular/common/http';
 import { buildUser, buildPage, buildPerson, buildPersonnel, buildCompanion, fixtureIds } from '../../../core/testing/business.factory';
-import { buildEnvelope } from '../../../core/testing/reference.factory';
+import { buildEnvelope, buildReference } from '../../../core/testing/reference.factory';
 import { UserService } from './user';
 import { PersonnelService } from './personnel';
 import { RelatedPersonnelService } from './related-personnel';
 import { SessionService } from '../../../core/service/session.service';
-import { PersonnelStatus, OrganizationStatus } from '../model/personnel.enum';
 import { identityInput, originalPerson } from './original-person-adapter';
 
 describe('original user presentation adapter', () => {
@@ -46,7 +45,7 @@ describe('original user presentation adapter', () => {
   });
   it('changes only the personnel review state and deliberately clears a nullable city reference', () => {
     const original = buildPersonnel({ cityId: fixtureIds.company });
-    TestBed.inject(PersonnelService).update(original.id, { id: original.id, name: original.person.firstName, lastName: original.person.lastName, nationalId: original.person.nationalCode, mobileNumber: original.person.phone ?? '', personnelCode: original.personnelCode, companyId: original.companyId, cityId: null, unitId: null, positionId: null, fieldId: null, fatherName: original.person.fatherName, gender: null, birthDate: original.person.birthDate, status: PersonnelStatus.Rejected, orgStatus: OrganizationStatus.Approved, avatar: null }).subscribe();
+    TestBed.inject(PersonnelService).update(original.id, { id: original.id, name: original.person.firstName, lastName: original.person.lastName, nationalId: original.person.nationalCode, mobileNumber: original.person.phone ?? '', personnelCode: original.personnelCode, companyId: original.companyId, cityId: null, unitId: null, positionId: null, fieldId: null, fatherName: original.person.fatherName, gender: null, birthDate: original.person.birthDate, status: 'REJECTED', orgStatus: 'APPROVED', avatar: null }).subscribe();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(request => request.method === 'GET').flush(buildEnvelope(original));
     const patch = http.expectOne(request => request.method === 'PATCH');
@@ -88,5 +87,47 @@ describe('original user presentation adapter', () => {
     expect(request.request.params.get('roleId')).toBe(fixtureIds.role);
     expect(request.request.params.has('roleIds')).toBe(false);
     request.flush(buildEnvelope(buildPage([buildUser()])));
+  });
+  it('preserves inactive users and generated sorting from the table query', () => {
+    TestBed.inject(UserService).list({ page: 2, limit: 10, isAdmin: false, sortBy: 'lastName', order: 'acs' }).subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/users'));
+    expect(request.request.params.get('status')).toBe('INACTIVE');
+    expect(request.request.params.get('sortBy')).toBe('lastName');
+    expect(request.request.params.get('sortOrder')).toBe('asc');
+    request.flush(buildEnvelope(buildPage([])));
+  });
+  it('preserves the two independent personnel review filters and supported reference and sort fields', () => {
+    TestBed.inject(PersonnelService).list({ page: 2, limit: 10, status: 'REJECTED', orgStatus: 'APPROVED', companyId: fixtureIds.company, cityId: buildReference().id, sortBy: 'personnelCode', order: 'acs' }).subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/personnel'));
+    expect(request.request.params.get('status')).toBe('REJECTED');
+    expect(request.request.params.get('organizationalStatus')).toBe('APPROVED');
+    expect(request.request.params.get('companyId')).toBe(fixtureIds.company);
+    expect(request.request.params.get('cityId')).toBe(buildReference().id);
+    expect(request.request.params.get('sortBy')).toBe('personnelCode');
+    expect(request.request.params.get('sortOrder')).toBe('asc');
+    request.flush(buildEnvelope(buildPage([])));
+  });
+  it('keeps backend personnel review statuses unchanged in the original view model', () => {
+    const item = buildPersonnel({ status: 'REJECTED', organizationalStatus: 'APPROVED' });
+    let result: { data: Array<{ status: string | null; orgStatus: string | null }> } | undefined;
+
+    TestBed.inject(PersonnelService).list({ page: 1, limit: 20 }).subscribe(value => result = value);
+    TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/personnel')).flush(buildEnvelope(buildPage([item])));
+
+    expect(result?.data[0]).toMatchObject({ status: 'REJECTED', orgStatus: 'APPROVED' });
+  });
+  it('passes generated review status values from the original personnel filters through to the API query', () => {
+    TestBed.inject(PersonnelService).list({ page: 1, limit: 20, status: 'UNDER_REVIEW', orgStatus: 'REJECTED' }).subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/personnel'));
+    expect(request.request.params.get('status')).toBe('UNDER_REVIEW');
+    expect(request.request.params.get('organizationalStatus')).toBe('REJECTED');
+    request.flush(buildEnvelope(buildPage([])));
+  });
+  it('does not translate legacy numeric personnel status filters into backend statuses', () => {
+    TestBed.inject(PersonnelService).list({ page: 1, limit: 20, status: '1' }).subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne(request => request.url.endsWith('/personnel'));
+
+    expect(request.request.params.has('status')).toBe(false);
+    request.flush(buildEnvelope(buildPage([])));
   });
 });

@@ -1,82 +1,34 @@
 import { inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { RoleDto } from '../../feature/configuration/model/role.model';
-import { AuthUser } from '../auth/model/auth';
-import { DateInfo } from '../model/general';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { catchError, EMPTY, finalize, pipe, switchMap, takeUntil, tap } from 'rxjs';
+import { AccessControlService } from '../access-control/access-control.service';
+import { mapApiError } from '../api/api-error';
+import type { RoleResponseDto } from '../api/generated-contracts';
+import type { DateInfo } from '../model/general';
 import { DeviceService } from '../service/device.service';
-import { GeneralService } from '../service/general';
+import { SessionService } from '../service/session.service';
 import { clearOnSessionChange } from '../util/session-scope';
 
-export interface ConfigState {
-  isMobile: boolean | undefined;
-  isTablet: boolean | undefined;
-  currentDate: DateInfo | undefined;
-  currentUser: AuthUser | undefined;
-  roles: RoleDto[] | undefined;
-  adminRoles: RoleDto[] | undefined;
-  siteRoles: RoleDto[] | undefined;
-}
-
-const initialState: ConfigState = {
-  isMobile: undefined,
-  isTablet: undefined,
-  currentDate: undefined,
-  currentUser: undefined,
-  roles: undefined,
-  adminRoles: undefined,
-  siteRoles: undefined,
-};
-
+const initial = { currentDate: undefined as DateInfo | undefined, roles: undefined as RoleResponseDto[] | undefined, adminRoles: undefined as RoleResponseDto[] | undefined, siteRoles: undefined as RoleResponseDto[] | undefined, rolesLoading: false, rolesError: '' };
 export const ConfigStore = signalStore(
-  { providedIn: 'root' },
-  withState(initialState),
-  withMethods(
-    (store, deviceService = inject(DeviceService), generalService = inject(GeneralService)) => {
-      clearOnSessionChange(() => patchState(store, { currentUser: undefined, roles: undefined, adminRoles: undefined, siteRoles: undefined }));
-      return ({
-      initDevice() {
-        deviceService.isMobile().subscribe((isMobile) => {
-          patchState(store, (state: ConfigState) => ({
-            ...state,
-            isMobile,
-          }));
-        });
-        deviceService.isTablet().subscribe((isTablet) => {
-          patchState(store, (state: ConfigState) => ({
-            ...state,
-            isTablet,
-          }));
-        });
-      },
-      getCurrentDate() {
-        generalService.getCurrentData().subscribe((currentDate) => {
-          patchState(store, (state: ConfigState) => ({
-            ...state,
-            currentDate,
-          }));
-        });
-      },
-      getCurrentUser() {
-        generalService.getCurrentUser().subscribe((currentUser) => {
-          patchState(store, (state: ConfigState) => ({
-            ...state,
-            currentUser: currentUser.user,
-          }));
-        });
-      },
-      getRoles() {
-        generalService.getAllRoles().subscribe((roles) => {
-          const adminRoles = roles.filter((role) => role.adminPanelLoginAllowed);
-          const siteRoles = roles.filter((role) => role.frontendLoginAllowed);
-          patchState(store, (state: ConfigState) => ({
-            ...state,
-            adminRoles,
-            siteRoles,
-            roles,
-          }));
-        });
-      },
-      });
-    },
-  ),
+  { providedIn: 'root' }, withState(initial),
+  withComputed(() => ({ isMobile: toSignal(inject(DeviceService).isMobile()), isTablet: toSignal(inject(DeviceService).isTablet()) })),
+  withMethods((store, access = inject(AccessControlService), session = inject(SessionService)) => {
+    clearOnSessionChange(() => patchState(store, initial));
+    return {
+      // Device observables are attached to the root injector when this store is created.
+      initDevice() {},
+      getRoles: rxMethod<void>(pipe(switchMap(() => {
+        patchState(store, { rolesLoading: true, rolesError: '' });
+        return access.all().pipe(takeUntil(session.requestsCancelled$),
+          // These two legacy UI capabilities have no backend contract; preserve their empty catalogs.
+          tap(roles => patchState(store, { roles, adminRoles: [], siteRoles: [] })),
+          catchError((error: unknown) => { patchState(store, { rolesError: mapApiError(error).message }); return EMPTY; }),
+          finalize(() => patchState(store, { rolesLoading: false })),
+        );
+      }))),
+    };
+  }),
 );

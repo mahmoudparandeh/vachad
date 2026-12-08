@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ErrorHandler,
   inject,
   Injector,
   OnInit,
@@ -14,7 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
-import { filter, takeUntil } from 'rxjs';
+import { defer, filter, finalize, switchMap, takeUntil, tap } from 'rxjs';
 import { SessionService } from '../../../../../core/service/session.service';
 import { mapApiError } from '../../../../../core/api/api-error';
 import { ModeType } from '../../../../../core/model/crud-mode';
@@ -27,8 +28,8 @@ import {
 } from '../../../../../pattern/export/model/import-export.model';
 import {
   CompanyActionEvent,
-  CompanyColumnDto,
-  CompanyDto,
+  CompanyColumnView,
+  CompanyView,
   CompanyFormValue,
   CompanyRequest,
 } from '../../../model/company.model';
@@ -56,7 +57,7 @@ export class CompanyContainer implements OnInit {
 
   companyAction = signal<CompanyActionEvent | null>(null);
 
-  selectedCompanies = signal<CompanyDto[]>([]);
+  selectedCompanies = signal<CompanyView[]>([]);
   selectedCompany = signal<CompanyFormValue | undefined>(undefined);
   readonly importedCompanies = signal<CompanySpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -75,6 +76,8 @@ export class CompanyContainer implements OnInit {
   private readonly companyStore = inject(CompanyStore);
   private readonly modalService = inject(NzModalService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
+  private readonly deleting = signal(false);
   private readonly injector = inject(Injector);
   private readonly session = inject(SessionService);
   private readonly companyFileTitle =
@@ -85,12 +88,13 @@ export class CompanyContainer implements OnInit {
   >;
 
   readonly companiesLoading = this.companyStore.isListLoading(this.storeId);
+  readonly listError = this.companyStore.selectListError(this.storeId);
   private readonly employerOptionsData = this.companyStore.selectCatalogData(this.storeId);
   readonly employerOptionsLoading = computed(
     () => !this.employerOptionsData() && this.companiesLoading(),
   );
 
-  readonly flatCompanies = computed<CompanyDto[]>(() => {
+  readonly flatCompanies = computed<CompanyView[]>(() => {
     const data = this.employerOptionsData();
     if (!data) return [];
 
@@ -146,7 +150,7 @@ export class CompanyContainer implements OnInit {
             total: data[4]?.length ?? 0,
             companies: data[4] ?? [],
           },
-        ] as CompanyColumnDto[])
+        ] as CompanyColumnView[])
       : [];
   });
 
@@ -206,8 +210,8 @@ export class CompanyContainer implements OnInit {
     this.getData();
   }
 
-  onCompanySaved(company: CompanyDto): void {
-    this.companyStore.upsertCatalogCompany(this.storeId, company);
+  onCompanySaved(company: CompanyView): void {
+    this.companyStore.upsertCatalogItem(this.storeId, company);
     this.getData();
   }
 
@@ -236,28 +240,34 @@ export class CompanyContainer implements OnInit {
     this.companyAction.set($event);
     switch ($event.action) {
       case 'delete': {
+        if (this.deleting()) return;
         this.confirmService
           .confirm({
             title: 'حذف شرکت',
             message: `آیا از حذف شرکت "${$event.company.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
-          .subscribe(() => {
-            this.companyService.delete($event.company.id).subscribe({
-              next: () => {
-                this.messageService.success('شرکت باموفقیت حذف شد.');
-                this.companyStore.removeCatalogCompany(this.storeId, $event.company.id);
-                this.getData();
-              },
-            });
+          .pipe(
+            filter(Boolean),
+            tap(() => this.deleting.set(true)),
+            switchMap(() => defer(() => this.companyService.delete($event.company.id))),
+            takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef),
+            finalize(() => this.deleting.set(false)),
+          )
+          .subscribe({
+            next: () => {
+              this.messageService.success('شرکت باموفقیت حذف شد.');
+              this.companyStore.removeCatalogItem(this.storeId, $event.company.id);
+              this.getData();
+            },
+            error: (error: unknown) => this.errors.handleError(error),
           });
         break;
       }
     }
   }
 
-  onSelection(selected: CompanyDto[]) {
+  onSelection(selected: CompanyView[]) {
     this.selectedCompanies.set(selected);
   }
 

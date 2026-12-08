@@ -1,8 +1,26 @@
 import { toEnglishDigits } from '../../../../core/util/auth.helper';
 import { persianDate } from '../../../../core/util/general-methods';
 import { ImportExportData } from '../../../../pattern/export/model/import-export.model';
-import { OrganizationStatus, PersonnelStatus } from '../../model/personnel.enum';
-import { PersonnelDto } from '../../model/personnel.model';
+import type { OrganizationStatus, PersonnelStatus } from '../../model/personnel-status';
+import { PersonnelView } from '../../model/personnel.model';
+
+const personnelStatusLabels: Record<PersonnelStatus, string> = {
+  UNDER_REVIEW: 'در حال بررسی',
+  APPROVED: 'تأیید شده',
+  REJECTED: 'رد شده',
+};
+
+function isPersonnelStatus(value: unknown): value is PersonnelStatus {
+  return value === 'UNDER_REVIEW' || value === 'APPROVED' || value === 'REJECTED';
+}
+
+function importPersonnelStatus(value: unknown): PersonnelStatus | null {
+  if (isPersonnelStatus(value)) return value;
+  if (value === 'در حال بررسی') return 'UNDER_REVIEW';
+  if (value === 'تأیید شده' || value === 'تایید شده') return 'APPROVED';
+  if (value === 'رد شده') return 'REJECTED';
+  return null;
+}
 
 export interface PersonnelSpreadsheetRow {
   id: string | number | null;
@@ -17,7 +35,7 @@ export interface PersonnelSpreadsheetRow {
 }
 
 export function personnelImportExportData(
-  rows: readonly PersonnelDto[],
+  rows: readonly PersonnelView[],
 ): ImportExportData<PersonnelSpreadsheetRow> {
   return {
     rows: rows.map((person) => ({
@@ -77,15 +95,10 @@ export function personnelImportExportData(
         header: 'وضعیت',
         type: 'string',
         required: true,
-        exportFn: (value: unknown) => (value === 1 ? 'فعال' : value === 2 ? 'غیرفعال' : ''),
-        importFn: (value: unknown) =>
-          value === 'فعال'
-            ? 1
-            : value === 'غیرفعال' || value === 'غیر فعال'
-              ? 2
-              : Number(toEnglishDigits(String(value))),
+        exportFn: (value: unknown) => isPersonnelStatus(value) ? personnelStatusLabels[value] : '',
+        importFn: importPersonnelStatus,
         validate: (value: unknown) =>
-          value === 1 || value === 2 ? null : 'وضعیت باید فعال، غیرفعال یا عدد ۱ یا ۲ باشد.',
+          importPersonnelStatus(value) ? null : 'وضعیت باید در حال بررسی، تأیید شده یا رد شده باشد.',
       },
       { key: 'avatar', header: 'تصویر نمایه', type: 'string' },
     ],
@@ -96,7 +109,7 @@ export function personnelImportExportData(
       includeRowNumber: false,
     },
     importInstructions: [
-      'نام، نام خانوادگی، کد پرسنلی، شماره موبایل و کد ملی الزامی هستند. وضعیت: ۱ فعال و ۲ غیرفعال.',
+      'نام، نام خانوادگی، کد پرسنلی، شماره موبایل و کد ملی الزامی هستند. وضعیت فقط در حال بررسی، تأیید شده یا رد شده است.',
       'مانند کاربران، درون‌ریزی فقط در این صفحه بررسی می‌شود؛ API ذخیره‌سازی گروهی در دسترس نیست.',
     ],
     importConfirmationNotice:

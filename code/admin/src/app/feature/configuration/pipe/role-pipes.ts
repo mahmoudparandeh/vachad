@@ -54,21 +54,23 @@ const NORMALIZED_RESOURCES = new Map(
  *   {{ 'gymsReviews.create' | permissionName }}   -> ایجاد نظرات باشگاه
  *   {{ permission | permissionName }}             -> accepts { name } objects too
  *
- * Unknown resources or actions fall back to the raw text, so a new backend
- * permission still shows something readable instead of an empty string.
+ * Prefer the canonical Persian API name. Legacy slug-only values use Persian
+ * mappings; future resources/actions must never expose raw English labels.
  */
 @Pipe({ name: 'permissionName' })
 export class PermissionNamePipe implements PipeTransform {
-  transform(value: string | { name: string } | null | undefined): string {
+  transform(value: string | { name: string; slug?: string } | null | undefined): string {
     const name = typeof value === 'string' ? value : value?.name;
     if (!name) return '';
 
-    const [resource, action] = name.split('.');
-    if (!action) return name;
+    if (/[\u0600-\u06ff]/.test(name) && !/[a-z]/i.test(name)) return name;
+    const slug = typeof value === 'string' ? value : value?.slug ?? name;
+    const [resource, action] = slug.split('.');
+    if (!action) return 'دسترسی';
 
     const resourceLabel =
-      RESOURCE_LABELS[resource] ?? NORMALIZED_RESOURCES.get(normalize(resource)) ?? resource;
-    const actionLabel = ACTION_LABELS[action] ?? action;
+      RESOURCE_LABELS[resource] ?? NORMALIZED_RESOURCES.get(normalize(resource)) ?? 'سایر بخش‌ها';
+    const actionLabel = ACTION_LABELS[action] ?? 'دسترسی';
 
     return `${actionLabel} ${resourceLabel}`;
   }

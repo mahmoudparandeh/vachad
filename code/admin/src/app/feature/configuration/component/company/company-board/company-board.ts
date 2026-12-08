@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { SelectionToggleEvent } from '../../../../../core/model/action';
-import { CompanyActionEvent, CompanyColumnDto, CompanyDto } from '../../../model/company.model';
+import { CompanyActionEvent, CompanyColumnView, CompanyView } from '../../../model/company.model';
 import { CompanyColumn } from '../company-column/company-column';
 
 @Component({
@@ -9,9 +9,9 @@ import { CompanyColumn } from '../company-column/company-column';
   templateUrl: './company-board.html',
 })
 export class CompanyBoard {
-  readonly columns = input.required<CompanyColumnDto[]>();
+  readonly columns = input.required<CompanyColumnView[]>();
   readonly actionSelected = output<CompanyActionEvent>();
-  readonly selectionChange = output<CompanyDto[]>();
+  readonly selectionChange = output<CompanyView[]>();
 
   protected readonly selectedIds = signal<ReadonlySet<string | number>>(new Set());
 
@@ -21,7 +21,7 @@ export class CompanyBoard {
       .filter((company) => this.selectedIds().has(company.id)),
   );
 
-  protected onToggle({ data, selected }: SelectionToggleEvent<CompanyDto>): void {
+  protected onToggle({ data, selected }: SelectionToggleEvent<CompanyView>): void {
     const next = new Set(this.selectedIds());
     for (const { id } of data) {
       selected ? next.add(id) : next.delete(id);

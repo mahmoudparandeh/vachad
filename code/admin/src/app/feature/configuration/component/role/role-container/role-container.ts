@@ -17,7 +17,7 @@ import {
   ImportExportResult,
 } from '../../../../../pattern/export/model/import-export.model';
 import { RoleStatus } from '../../../model/role.enum';
-import { RoleActionEvent, RoleDto, RoleFormValue, RoleRequest } from '../../../model/role.model';
+import { RoleActionEvent, RoleView, RoleFormValue, RoleRequest } from '../../../model/role.model';
 import {
   hierarchicalImportExportData,
   RoleSpreadsheetRow,
@@ -40,7 +40,7 @@ export class RoleContainer {
   roleAction = signal<RoleActionEvent | null>(null);
   request: Partial<RoleRequest> = {};
 
-  selectedRoles = signal<RoleDto[]>([]);
+  selectedRoles = signal<RoleView[]>([]);
   selectedRole = signal<RoleFormValue | undefined>(undefined);
   readonly importedRoles = signal<RoleSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -113,7 +113,7 @@ export class RoleContainer {
             message: `آیا از حذف نقش "${$event.role.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
+          .pipe(filter(Boolean), takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
             this.roleListRef()?.delete($event.role);
           });
@@ -122,7 +122,7 @@ export class RoleContainer {
     }
   }
 
-  onSelection(selected: RoleDto[]) {
+  onSelection(selected: RoleView[]) {
     this.selectedRoles.set(selected);
   }
 

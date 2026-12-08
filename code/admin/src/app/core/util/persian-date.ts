@@ -66,7 +66,7 @@ class PersianDateAdapter extends DateFnsDateAdapter {
     return moment(date).locale('fa').format(displayFormat).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
   }
 
-  override parse(text: string, format: string): Date {
+  override parse(text: string, _format: string): Date {
     return parsePersianDate(text) ?? new Date(NaN);
   }
 }

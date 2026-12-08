@@ -1,7 +1,8 @@
 import { FilterResult } from './filter-result.interface';
+import type { FilterValue } from './filter-value';
 
 export interface FilterRemove {
   filter: FilterResult;
-  value: any;
+  value: FilterValue;
   type?: string;
 }

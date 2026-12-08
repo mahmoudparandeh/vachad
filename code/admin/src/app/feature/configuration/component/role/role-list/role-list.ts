@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  DestroyRef,
+  ErrorHandler,
   inject,
   input,
   OnChanges,
@@ -9,16 +11,17 @@ import {
   signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
-import { finalize } from 'rxjs';
+import { defer, finalize, takeUntil } from 'rxjs';
 import { SessionService } from '../../../../../core/service/session.service';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { RoleActionEvent, RoleDto, RoleRequest } from '../../../model/role.model';
+import { RoleActionEvent, RoleView, RoleRequest } from '../../../model/role.model';
 import { RoleStatusColorPipe, RoleStatusPipe } from '../../../pipe/role-pipes';
 import { RoleService } from '../../../service/role';
 import { RoleStore } from '../../../store/role.store';
@@ -32,7 +35,7 @@ export class RoleList implements OnChanges {
   readonly filters = input<Partial<RoleRequest>>();
 
   readonly actionSelected = output<RoleActionEvent>();
-  readonly selectionChange = output<RoleDto[]>();
+  readonly selectionChange = output<RoleView[]>();
 
   storeId = 'configurationn-unit';
   pageIndex = 1;
@@ -47,9 +50,12 @@ export class RoleList implements OnChanges {
   private readonly roleService = inject(RoleService);
   private readonly messageService = inject(NzMessageService);
   private readonly roleStore = inject(RoleStore);
-  data: Signal<RoleDto[] | undefined> = this.roleStore.selectListData(this.storeId);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
+  data: Signal<RoleView[] | undefined> = this.roleStore.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.roleStore.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.roleStore.isListLoading(this.storeId);
+  readonly listError = this.roleStore.selectListError(this.storeId);
   deleteLoading = signal(false);
 
   private readonly selectedIds = signal<ReadonlySet<string | number>>(new Set());
@@ -123,17 +129,18 @@ export class RoleList implements OnChanges {
     }
   }
 
-  delete(data: RoleDto): void {
+  delete(data: RoleView): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.roleService
-      .delete(data.id)
-      .pipe(finalize(() => this.deleteLoading.set(false)))
+    defer(() => this.roleService.delete(data.id))
+      .pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef), finalize(() => this.deleteLoading.set(false)))
       .subscribe({
         next: () => {
           this.messageService.success('نقش باموفقیت حذف شد');
           this.configStore.getRoles();
           this.refreshList('delete');
         },
+        error: (error: unknown) => this.errors.handleError(error),
       });
   }
 

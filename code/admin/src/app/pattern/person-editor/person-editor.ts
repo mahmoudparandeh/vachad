@@ -4,7 +4,7 @@ import { disabled, form, maxLength, readonly as readonlyField, required, validat
 import { finalize, Subscription, takeUntil } from 'rxjs';
 import { mapApiError } from '../../core/api/api-error';
 import type { PersonInputDto, PersonResponseDto, UpdatePersonInputDto } from '../../core/api/generated-contracts';
-import { PersonService } from '../../core/service/person.service';
+import { PersonService } from '../../core/people/person.service';
 import { SessionService } from '../../core/service/session.service';
 import { isValidMobile, toEnglishDigits } from '../../core/util/auth.helper';
 import { dateFromApi } from '../../core/util/persian-date';

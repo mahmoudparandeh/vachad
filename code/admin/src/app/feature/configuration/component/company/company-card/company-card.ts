@@ -7,7 +7,7 @@ import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { Action } from '../../../../../core/model/action';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { IconName } from '../../../../../ui/icon/icon.types';
-import { CompanyActionEvent, CompanyDto } from '../../../model/company.model';
+import { CompanyActionEvent, CompanyView } from '../../../model/company.model';
 import { CompanyStatusIconColorPipe, CompanyStatusPipe } from '../../../pipe/company-pipes';
 
 @Component({
@@ -27,7 +27,7 @@ import { CompanyStatusIconColorPipe, CompanyStatusPipe } from '../../../pipe/com
 export class CompanyCard {
   readonly selected = input(false);
   readonly selectedChange = output<boolean>();
-  readonly company = input.required<CompanyDto>();
+  readonly company = input.required<CompanyView>();
   readonly actionSelected = output<CompanyActionEvent>();
 
   protected readonly actions = [

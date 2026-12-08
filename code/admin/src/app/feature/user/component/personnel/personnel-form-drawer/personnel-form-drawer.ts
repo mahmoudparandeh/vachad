@@ -1,5 +1,4 @@
 import { SessionService } from '../../../../../core/service/session.service';
-import { mapApiError } from '../../../../../core/api/api-error';
 import {
   Component,
   DestroyRef,

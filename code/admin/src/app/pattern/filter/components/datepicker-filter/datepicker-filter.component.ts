@@ -3,19 +3,18 @@ import { FormsModule } from '@angular/forms';
 import { NzDatePickerComponent, NzRangePickerComponent } from 'ng-zorro-antd/date-picker';
 import { convertToUTC } from '../../../../core/util/general-methods';
 import { DateRange } from '../../models/date-range.interface';
-import { IFilter } from '../../models/filter.interface';
 
 @Component({
   selector: 'app-datepicker-filter',
   imports: [NzRangePickerComponent, NzDatePickerComponent, FormsModule],
   templateUrl: './datepicker-filter.component.html',
 })
-export class DatepickerFilterComponent implements Partial<IFilter>, OnChanges {
+export class DatepickerFilterComponent implements OnChanges {
   title = input<string>();
   ranges = input<DateRange>();
   showTime = input(true);
-  selectedOptions = input<any>();
-  selectedOptionsChanged = output<any>();
+  selectedOptions = input<Array<string | Date>>();
+  selectedOptionsChanged = output<string[]>();
 
   currentSelectedOptions?: Date[];
 

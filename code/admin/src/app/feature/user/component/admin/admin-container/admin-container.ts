@@ -24,13 +24,12 @@ import {
   ImportExportData,
   ImportExportResult,
 } from '../../../../../pattern/export/model/import-export.model';
-import { UserActionEvent, UserDto, UserFormValue, UserRequest } from '../../../model/user.model';
+import { UserActionEvent, UserView, UserFormValue, UserRequest } from '../../../model/user.model';
 import {
   hierarchicalImportExportData,
   localImportConfirmationMessage,
   UserSpreadsheetRow,
 } from '../../user-import-export';
-import { UserList } from '../../user/user-list/user-list';
 import { AdminActionBar } from '../admin-action-bar/admin-action-bar';
 import { AdminFormDrawer } from '../admin-form-drawer/admin-form-drawer';
 import { AdminInfoDrawer } from '../admin-info-drawer/admin-info-drawer';
@@ -55,7 +54,7 @@ export class AdminContainer {
 
   userAction = signal<UserActionEvent | null>(null);
 
-  selectedUsers = signal<UserDto[]>([]);
+  selectedUsers = signal<UserView[]>([]);
   selectedUser = signal<UserFormValue | undefined>(undefined);
   readonly importedUsers = signal<UserSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -175,7 +174,7 @@ export class AdminContainer {
     }
   }
 
-  onSelection(selected: UserDto[]) {
+  onSelection(selected: UserView[]) {
     this.selectedUsers.set(selected);
   }
 

@@ -7,7 +7,7 @@ import { FilterService } from '../../../../../pattern/filter/services/filter.ser
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
 import { CityStatus } from '../../../model/city.enum';
-import { CityDto, CityRequest } from '../../../model/city.model';
+import { CityView, CityRequest } from '../../../model/city.model';
 import { buildFilterConfig } from './city-filter-config';
 
 @Component({
@@ -23,7 +23,7 @@ import { buildFilterConfig } from './city-filter-config';
 })
 export class CityActionBar {
   newDrawerOpen = model<boolean>();
-  selectedCities = input<CityDto[]>();
+  selectedCities = input<CityView[]>();
   clearAllSelected = output();
   filterChanged = output<Partial<CityRequest>>();
   onNewCity = output();
@@ -39,7 +39,7 @@ export class CityActionBar {
   }
 
   showFilterContainer(): void {
-    this.showFilter.update((value) => (value = true));
+    this.showFilter.set(true);
   }
 
   filterApplied($event: FilterResult[]): void {

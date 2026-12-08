@@ -23,7 +23,7 @@ import {
   ImportExportData,
   ImportExportResult,
 } from '../../../../../pattern/export/model/import-export.model';
-import { PostActionEvent, PostDto, PostFormValue, PostRequest } from '../../../model/post.model';
+import { PostActionEvent, PositionView, PostFormValue, PostRequest } from '../../../model/post.model';
 import {
   hierarchicalImportExportData,
   HierarchicalSpreadsheetRow,
@@ -50,7 +50,7 @@ export class PostContainer {
 
   postAction = signal<PostActionEvent | null>(null);
 
-  selectedPosts = signal<PostDto[]>([]);
+  selectedPosts = signal<PositionView[]>([]);
   selectedPost = signal<PostFormValue | undefined>(undefined);
   readonly importedPosts = signal<HierarchicalSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -135,7 +135,7 @@ export class PostContainer {
             message: `آیا از حذف سمت "${$event.post.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
+          .pipe(filter(Boolean), takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
             this.postListRef()?.delete($event.post);
           });
@@ -144,7 +144,7 @@ export class PostContainer {
     }
   }
 
-  onSelection(selected: PostDto[]) {
+  onSelection(selected: PositionView[]) {
     this.selectedPosts.set(selected);
   }
 

@@ -1,9 +1,9 @@
 import { Component, input, model } from '@angular/core';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { PersianDatePipe } from '../../../../../core/pipe/persian-date-pipe';
+import { PersianDatePipe } from '../../../../../pattern/date/persian-date-pipe';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { CompanyDto } from '../../../model/company.model';
+import { CompanyView } from '../../../model/company.model';
 import { CompanyStatusIconColorPipe, CompanyStatusPipe } from '../../../pipe/company-pipes';
 
 @Component({
@@ -20,5 +20,5 @@ import { CompanyStatusIconColorPipe, CompanyStatusPipe } from '../../../pipe/com
 })
 export class CompanyInfoDrawer {
   readonly open = model(false);
-  readonly company = input<CompanyDto>();
+  readonly company = input<CompanyView>();
 }

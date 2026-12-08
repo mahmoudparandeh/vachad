@@ -19,7 +19,7 @@ import { FilterType } from '../../../../../pattern/filter/models/filter-type.enu
 import { FilterService } from '../../../../../pattern/filter/services/filter.service';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
-import { UserDto, UserRequest } from '../../../model/user.model';
+import { UserView, UserRequest } from '../../../model/user.model';
 import { buildFilterConfig } from './user-filter-config';
 
 @Component({
@@ -36,7 +36,7 @@ import { buildFilterConfig } from './user-filter-config';
 })
 export class UserActionBar {
   newDrawerOpen = model<boolean>();
-  selectedUsers = input<UserDto[]>();
+  selectedUsers = input<UserView[]>();
   clearAllSelected = output();
   filterChanged = output<Partial<UserRequest>>();
   onNewUser = output();

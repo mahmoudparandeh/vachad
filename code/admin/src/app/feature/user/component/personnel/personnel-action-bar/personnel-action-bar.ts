@@ -1,5 +1,4 @@
 import { SessionService } from '../../../../../core/service/session.service';
-import { mapApiError } from '../../../../../core/api/api-error';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { NzBadgeComponent } from 'ng-zorro-antd/badge';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
@@ -11,8 +10,14 @@ import { FilterType } from '../../../../../pattern/filter/models/filter-type.enu
 import { FilterService } from '../../../../../pattern/filter/services/filter.service';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
-import { PersonnelStatus } from '../../../model/personnel.enum';
-import { PersonnelDto, PersonnelRequest } from '../../../model/personnel.model';
+import type { ApiOperations } from '../../../../../core/api/generated-contracts';
+import { PersonnelView, PersonnelRequest } from '../../../model/personnel.model';
+
+type PersonnelReviewStatus = NonNullable<ApiOperations['GET /personnel']['query']['status']>;
+
+function isReviewStatus(value: unknown): value is PersonnelReviewStatus {
+  return value === 'UNDER_REVIEW' || value === 'APPROVED' || value === 'REJECTED';
+}
 
 @Component({
   selector: 'app-personnel-action-bar',
@@ -29,7 +34,7 @@ import { PersonnelDto, PersonnelRequest } from '../../../model/personnel.model';
 export class PersonnelActionBar {
   protected readonly session = inject(SessionService);
   protected can(permission: string): boolean { return this.session.hasPermission(permission); }
-  readonly selectedPersonnel = input<PersonnelDto[]>([]);
+  readonly selectedPersonnel = input<PersonnelView[]>([]);
   readonly clearAllSelected = output();
   readonly filterChanged = output<Partial<PersonnelRequest>>();
   readonly newPersonnel = output();
@@ -43,8 +48,9 @@ export class PersonnelActionBar {
       query: 'status',
       type: FilterType.Select,
       options: [
-        { label: 'فعال', value: 'Active' },
-        { label: 'غیرفعال', value: 'Inactive' },
+        { label: 'در حال بررسی', value: 'UNDER_REVIEW' },
+        { label: 'تأیید شده', value: 'APPROVED' },
+        { label: 'رد شده', value: 'REJECTED' },
       ],
       selectedOptions: [],
     },
@@ -69,9 +75,11 @@ export class PersonnelActionBar {
       return Array.isArray(value) ? value[0] : value;
     };
     const status = valueFor('status');
+    const orgStatus = valueFor('orgStatus');
     const personnelCode = valueFor('personnelCode');
     this.filterChanged.emit({
-      status: status as PersonnelStatus,
+      status: isReviewStatus(status) ? status : undefined,
+      orgStatus: isReviewStatus(orgStatus) ? orgStatus : undefined,
       personnelCode:
         typeof personnelCode === 'string' ? personnelCode.trim() || undefined : undefined,
     });

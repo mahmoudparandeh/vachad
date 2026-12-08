@@ -7,7 +7,7 @@ import { FilterService } from '../../../../../pattern/filter/services/filter.ser
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
 import { RoleStatus } from '../../../model/role.enum';
-import { RoleDto, RoleRequest } from '../../../model/role.model';
+import { RoleView, RoleRequest } from '../../../model/role.model';
 import { buildFilterConfig } from './role-filter-config';
 
 @Component({
@@ -23,7 +23,7 @@ import { buildFilterConfig } from './role-filter-config';
 })
 export class RoleActionBar {
   newDrawerOpen = model<boolean>();
-  selectedRoles = input<RoleDto[]>();
+  selectedRoles = input<RoleView[]>();
   clearAllSelected = output();
   onNewRole = output();
   readonly importExportRequested = output();
@@ -39,7 +39,7 @@ export class RoleActionBar {
   }
 
   showFilterContainer(): void {
-    this.showFilter.update((value) => (value = true));
+    this.showFilter.set(true);
   }
 
   filterApplied($event: FilterResult[]): void {

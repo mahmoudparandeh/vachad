@@ -6,7 +6,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   Component,
-  effect,
   computed,
   ElementRef,
   inject,
@@ -23,7 +22,6 @@ import {
   form,
   FormField,
   maxLength,
-  minLength,
   required,
   submit,
   validate,
@@ -38,11 +36,10 @@ import { SelectOption } from '../../../../../core/model/select-option';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import {
   isValidMobile,
-  isValidNationalId,
   toEnglishDigits,
 } from '../../../../../core/util/auth.helper';
 import { firstError } from '../../../../../core/util/form.helper';
-import { UploadFileComponent } from '../../../../../ui/upload-file/upload-file.component';
+import { UploadFileComponent } from '../../../../../pattern/upload-file/upload-file.component';
 import { EMPTY_VALUE } from '../../../model/user.const';
 import { UserFormValue } from '../../../model/user.model';
 

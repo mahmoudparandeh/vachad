@@ -4,12 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { buildCompany, buildCompanion, buildCompanionCreate, buildPage, buildPerson, buildPersonnel, buildPersonnelCreate, buildUser, buildUserCreate, fixtureIds } from '../testing/business.factory';
 import { buildEnvelope } from '../testing/reference.factory';
-import { CompaniesApiService } from './companies-api.service';
-import { CompanionsApiService } from './companions-api.service';
-import { FilesApiService } from './files-api.service';
-import { PersonService } from './person.service';
-import { PersonnelApiService } from './personnel-api.service';
-import { UsersApiService } from './users-api.service';
+import { CompaniesApiService } from '../companies/companies-api.service';
+import { CompanionsApiService } from '../people/companions-api.service';
+import { FilesApiService } from '../files/files-api.service';
+import { PersonService } from '../people/person.service';
+import { PersonnelApiService } from '../people/personnel-api.service';
+import { UsersApiService } from '../people/users-api.service';
 
 describe('Generated business API adapters', () => {
   let http: HttpTestingController;

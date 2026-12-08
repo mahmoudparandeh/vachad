@@ -26,7 +26,7 @@ import {
 } from '../../../../../pattern/export/model/import-export.model';
 import {
   FieldActionEvent,
-  FieldDto,
+  FieldView,
   FieldFormValue,
   FieldRequest,
 } from '../../../model/field.model';
@@ -52,7 +52,7 @@ export class FieldContainer {
 
   fieldAction = signal<FieldActionEvent | null>(null);
 
-  selectedFields = signal<FieldDto[]>([]);
+  selectedFields = signal<FieldView[]>([]);
   selectedField = signal<FieldFormValue | undefined>(undefined);
   readonly importedFields = signal<HierarchicalSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -138,7 +138,7 @@ export class FieldContainer {
             message: `آیا از حذف رشته "${$event.field.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
+          .pipe(filter(Boolean), takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
             this.fieldListRef()?.delete($event.field);
           });
@@ -147,7 +147,7 @@ export class FieldContainer {
     }
   }
 
-  onSelection(selected: FieldDto[]) {
+  onSelection(selected: FieldView[]) {
     this.selectedFields.set(selected);
   }
 

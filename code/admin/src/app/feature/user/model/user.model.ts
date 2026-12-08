@@ -1,14 +1,10 @@
-import type { PersonInputDto, PersonResponseDto } from '../../../core/api/generated-contracts';
+import type { PersonResponseDto, ReferenceResponseDto, CompanyResponseDto, UserRoleSummaryDto } from '../../../core/api/generated-contracts';
+export type { UserFormValue } from '../../../core/people/user-form.model';
 import type { BaseSearchRequest } from '../../../core/model/base';
-import { CityDto } from '../../configuration/model/city.model';
-import { CompanyDto } from '../../configuration/model/company.model';
-import { PostDto } from '../../configuration/model/post.model';
-import { RoleDto } from '../../configuration/model/role.model';
-import { UnitDto } from '../../configuration/model/unit.model';
-import { OrganizationStatus, PersonnelStatus } from './personnel.enum';
+import type { OrganizationStatus, PersonnelStatus } from './personnel-status';
 
-/** User record returned by the existing admin users API, including its preloaded relations. */
-export interface UserDto {
+/** Flattened presentation fields required by the original tables; never an API payload. */
+export interface UserView {
   id: string | number;
   person?: PersonResponseDto;
   avatarFileId?: string | null;
@@ -34,38 +30,23 @@ export interface UserDto {
   parentId: string | number | null;
   relationWithParent: string | null;
   whitedUntil: string | null;
-  company: Pick<CompanyDto, 'id' | 'name'> | null;
-  roles: RoleDto[];
+  company: Pick<CompanyResponseDto, 'id' | 'name'> | null;
+  roles: UserRoleSummaryDto[];
   relativesCount: number;
   isAdmin: boolean | null;
-  city: Pick<CityDto, 'id' | 'name'> | null;
-  unit: Pick<UnitDto, 'id' | 'name'> | null;
-  position: Pick<PostDto, 'id' | 'name'> | null;
+  city: Pick<ReferenceResponseDto, 'id' | 'name'> | null;
+  unit: Pick<ReferenceResponseDto, 'id' | 'name'> | null;
+  position: Pick<ReferenceResponseDto, 'id' | 'name'> | null;
 }
 
 export interface UserRequest extends BaseSearchRequest {
   isAdmin?: boolean;
   mobileNumber?: string;
   nationalId?: string;
-  roleIds?: RoleDto['id'][];
+  roleIds?: Array<string | number>;
 }
 
 export interface UserActionEvent {
   action: 'edit' | 'view' | 'delete';
-  user: UserDto;
-}
-
-/** Local form data; persistence belongs to the consuming user container. */
-export interface UserFormValue {
-  person?: PersonResponseDto;
-  identity?: PersonInputDto;
-  avatarFileId?: string | null;
-  id?: UserDto['id'];
-  name: UserDto['name'];
-  lastName: UserDto['lastName'];
-  mobileNumber: UserDto['mobileNumber'];
-  avatar: UserDto['avatar'];
-  nationalId: NonNullable<UserDto['nationalId']>;
-  isAdmin: UserDto['isAdmin'];
-  roleIds: RoleDto['id'][];
+  user: UserView;
 }

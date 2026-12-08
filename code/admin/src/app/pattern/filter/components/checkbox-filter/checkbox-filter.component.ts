@@ -2,24 +2,25 @@ import { Component, input, OnChanges, OnInit, output, SimpleChanges } from '@ang
 import { IFilter, Option } from '../../models/filter.interface';
 import { NzCheckboxComponent } from 'ng-zorro-antd/checkbox';
 import { FormsModule } from '@angular/forms';
+import type { FilterScalar } from '../../models/filter-value';
 
 @Component({
     selector: 'app-checkbox-filter',
     imports: [NzCheckboxComponent, FormsModule],
     templateUrl: './checkbox-filter.component.html'
 })
-export class CheckboxFilterComponent implements IFilter, OnInit, OnChanges {
+export class CheckboxFilterComponent implements IFilter<FilterScalar[], FilterScalar>, OnInit, OnChanges {
   options = input<Option[]>([]);
-  selectedOptions = input<any[]>([]);
+  selectedOptions = input<FilterScalar[]>([]);
   hasSelectAll = input<boolean>(false);
   selectAllTitle = input<string>();
-  selectedOptionsChanged = output<any[]>();
-  currentSelectedOptions: any[] = [];
-  checkedOptions: { value: any; isChecked: boolean, disabled?: boolean }[] = [];
+  selectedOptionsChanged = output<FilterScalar[]>();
+  currentSelectedOptions: FilterScalar[] = [];
+  checkedOptions: { value: FilterScalar; isChecked: boolean, disabled?: boolean }[] = [];
   isAllChecked = false;
 
   ngOnInit(): void {
-    this.currentSelectedOptions = this.selectedOptions();
+    this.currentSelectedOptions = [...this.selectedOptions()];
     this.checkedOptions = [];
     this.options()?.forEach(option => {
       this.checkedOptions.push({
@@ -52,8 +53,8 @@ export class CheckboxFilterComponent implements IFilter, OnInit, OnChanges {
     });
   }
 
-  setFilter(value: any): void {
-    const findIndex = this.currentSelectedOptions?.findIndex((item: any) => item === value);
+  setFilter(value: FilterScalar): void {
+    const findIndex = this.currentSelectedOptions?.findIndex(item => item === value);
     if (findIndex !== -1) {
       this.currentSelectedOptions?.splice(findIndex, 1);
     } else {

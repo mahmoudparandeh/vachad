@@ -7,7 +7,7 @@ import { FilterService } from '../../../../../pattern/filter/services/filter.ser
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
 import { FieldStatus } from '../../../model/field.enum';
-import { FieldDto, FieldRequest } from '../../../model/field.model';
+import { FieldView, FieldRequest } from '../../../model/field.model';
 import { buildFilterConfig } from './field-filter-config';
 
 @Component({
@@ -23,7 +23,7 @@ import { buildFilterConfig } from './field-filter-config';
 })
 export class FieldActionBar {
   newDrawerOpen = model<boolean>();
-  selectedFields = input<FieldDto[]>();
+  selectedFields = input<FieldView[]>();
   clearAllSelected = output();
   filterChanged = output<Partial<FieldRequest>>();
   onNewField = output();
@@ -39,7 +39,7 @@ export class FieldActionBar {
   }
 
   showFilterContainer(): void {
-    this.showFilter.update((value) => (value = true));
+    this.showFilter.set(true);
   }
 
   filterApplied($event: FilterResult[]): void {

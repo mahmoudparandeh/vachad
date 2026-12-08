@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 import type { PersonLookupResponseDto, PersonResponseDto } from '../../core/api/generated-contracts';
-import { PersonService } from '../../core/service/person.service';
+import { PersonService } from '../../core/people/person.service';
 import { SessionService } from '../../core/service/session.service';
 import { PersonEditor } from './person-editor';
 

@@ -18,7 +18,7 @@ import { FilterService } from '../../../../../pattern/filter/services/filter.ser
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
 import { CompanyStatus } from '../../../model/company.enum';
-import { CompanyDto, CompanyRequest } from '../../../model/company.model';
+import { CompanyView, CompanyRequest } from '../../../model/company.model';
 import { buildFilterConfig } from './company-filter-config';
 
 @Component({
@@ -35,7 +35,7 @@ import { buildFilterConfig } from './company-filter-config';
 })
 export class CompanyActionBar implements OnChanges {
   newDrawerOpen = model<boolean>();
-  selectedCompanies = input<CompanyDto[]>();
+  selectedCompanies = input<CompanyView[]>();
   employerOptions = input<Option[]>([]);
   employerOptionsLoading = input(false);
   clearAllSelected = output();
@@ -59,7 +59,7 @@ export class CompanyActionBar implements OnChanges {
   }
 
   showFilterContainer(): void {
-    this.showFilter.update((value) => (value = true));
+    this.showFilter.set(true);
   }
 
   filterApplied($event: FilterResult[]): void {

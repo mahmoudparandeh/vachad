@@ -1,4 +1,5 @@
-import { FieldStore } from '../../../../configuration/store/field.store';
+import { CityOptionsStore, FieldOptionsStore, PositionOptionsStore, UnitOptionsStore } from '../../../../../core/references/reference-options.store';
+import { CompanyOptionsStore } from '../../../../../core/companies/company-options.store';
 import { PersonEditor } from '../../../../../pattern/person-editor/person-editor';
 import { OriginalIdentity } from '../../../service/original-identity';
 import {
@@ -32,18 +33,13 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { environment } from '../../../../../../environments/environment';
 import {
   isValidMobile,
-  isValidNationalId,
   toEnglishDigits,
 } from '../../../../../core/util/auth.helper';
 import { firstError } from '../../../../../core/util/form.helper';
-import { PersianDatePicker } from '../../../../../ui/persian-date-picker/persian-date-picker';
-import { UploadFileComponent } from '../../../../../ui/upload-file/upload-file.component';
-import { CityStore } from '../../../../configuration/store/city.store';
-import { CompanyStore } from '../../../../configuration/store/company.store';
-import { PostStore } from '../../../../configuration/store/post.store';
-import { UnitStore } from '../../../../configuration/store/unit.store';
+import { PersianDatePicker } from '../../../../../pattern/date-picker/persian-date-picker';
+import { UploadFileComponent } from '../../../../../pattern/upload-file/upload-file.component';
 import { EMPTY_PERSONNEL } from '../../../model/personnel.const';
-import { OrganizationStatus, PersonnelStatus } from '../../../model/personnel.enum';
+import type { OrganizationStatus, PersonnelStatus } from '../../../model/personnel-status';
 import { PersonnelFormValue } from '../../../model/personnel.model';
 
 const LOOKUP_STORE_ID = 'personnel-form';
@@ -61,7 +57,7 @@ const LOOKUP_PARAMS = { page: 1, limit: 100 };
     PersianDatePicker,
   ],
   // Each form owns its lookup queries; configuration tables and other open forms keep their state.
-  providers: [OriginalIdentity, PersonEditor, PostStore, UnitStore, CityStore, CompanyStore, FieldStore],
+  providers: [OriginalIdentity, PersonEditor, PositionOptionsStore, UnitOptionsStore, CityOptionsStore, CompanyOptionsStore, FieldOptionsStore],
   templateUrl: './personnel-form.html',
 })
 export class PersonnelForm {
@@ -73,11 +69,11 @@ export class PersonnelForm {
   private readonly profileUpload = viewChild(UploadFileComponent);
   readonly uploading = computed(() => this.profileUpload()?.uploading() ?? false);
   protected readonly firstError = firstError;
-  private readonly fieldStore = inject(FieldStore);
-  private readonly postStore = inject(PostStore);
-  private readonly unitStore = inject(UnitStore);
-  private readonly cityStore = inject(CityStore);
-  private readonly companyStore = inject(CompanyStore);
+  private readonly fieldStore = inject(FieldOptionsStore);
+  private readonly postStore = inject(PositionOptionsStore);
+  private readonly unitStore = inject(UnitOptionsStore);
+  private readonly cityStore = inject(CityOptionsStore);
+  private readonly companyStore = inject(CompanyOptionsStore);
   private readonly companies = this.companyStore.selectListData(LOOKUP_STORE_ID);
   private readonly accessibleSelects = viewChildren('accessibleSelect', {
     read: ElementRef<HTMLElement>,
@@ -145,14 +141,14 @@ export class PersonnelForm {
     { label: 'نامشخص', value: 'NotSpecified' },
   ];
   protected readonly statusOptions = [
-    { label: 'درحال بررسی', value: PersonnelStatus.UnderReview },
-    { label: 'تایید شده', value: PersonnelStatus.Approved },
-    { label: 'رد شده', value: PersonnelStatus.Rejected },
+    { label: 'درحال بررسی', value: 'UNDER_REVIEW' satisfies PersonnelStatus },
+    { label: 'تایید شده', value: 'APPROVED' satisfies PersonnelStatus },
+    { label: 'رد شده', value: 'REJECTED' satisfies PersonnelStatus },
   ];
   protected readonly organizationStatusOption = [
-    { label: 'درحال بررسی', value: OrganizationStatus.UnderReview },
-    { label: 'تایید شده', value: OrganizationStatus.Approved },
-    { label: 'رد شده', value: OrganizationStatus.Rejected },
+    { label: 'درحال بررسی', value: 'UNDER_REVIEW' satisfies OrganizationStatus },
+    { label: 'تایید شده', value: 'APPROVED' satisfies OrganizationStatus },
+    { label: 'رد شده', value: 'REJECTED' satisfies OrganizationStatus },
   ];
   protected readonly fields = [
     {

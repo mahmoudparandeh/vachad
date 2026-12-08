@@ -8,16 +8,16 @@ import { IFilter } from '../../models/filter.interface';
   imports: [NzSwitchComponent, FormsModule],
   templateUrl: './switch-filter.component.html',
 })
-export class SwitchFilterComponent implements Partial<IFilter>, OnChanges {
+export class SwitchFilterComponent implements Partial<IFilter<boolean>>, OnChanges {
   text = input.required<string>();
-  selectedOptions = input<any>();
-  selectedOptionsChanged = output<any>();
-  currentSelectedOptions?: any;
+  selectedOptions = input<boolean>();
+  selectedOptionsChanged = output<boolean>();
+  currentSelectedOptions?: boolean;
   clearFilter(): void {
     this.currentSelectedOptions = undefined;
   }
 
-  setFilter(value: any): void {
+  setFilter(value: boolean): void {
     this.currentSelectedOptions = value;
     this.selectedOptionsChanged.emit(value);
   }

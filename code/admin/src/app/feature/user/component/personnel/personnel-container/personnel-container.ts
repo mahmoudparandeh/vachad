@@ -27,13 +27,13 @@ import {
 import { FilterService } from '../../../../../pattern/filter/services/filter.service';
 import {
   PersonnelActionEvent,
-  PersonnelDto,
+  PersonnelView,
   PersonnelFormValue,
   PersonnelRequest,
 } from '../../../model/personnel.model';
 import {
   RelatedPersonnelActionEvent,
-  RelatedPersonnelDto,
+  CompanionView,
   RelatedPersonnelFormValue,
 } from '../../../model/related-personnel.model';
 import { localImportConfirmationMessage } from '../../user-import-export';
@@ -72,12 +72,12 @@ export class PersonnelContainer {
   readonly infoDrawerOpen = signal(false);
   readonly relatedInfoDrawerOpen = signal(false);
   readonly relationDrawerOpen = signal(false);
-  readonly selectedPersonnel = signal<PersonnelDto[]>([]);
+  readonly selectedPersonnel = signal<PersonnelView[]>([]);
   readonly selectedPerson = signal<PersonnelFormValue | undefined>(undefined);
   readonly selectedRelatedPerson = signal<RelatedPersonnelFormValue | undefined>(undefined);
   readonly parentId = signal<string | number | undefined>(undefined);
-  readonly viewedPerson = signal<PersonnelDto | undefined>(undefined);
-  readonly viewedRelatedPerson = signal<RelatedPersonnelDto | undefined>(undefined);
+  readonly viewedPerson = signal<PersonnelView | undefined>(undefined);
+  readonly viewedRelatedPerson = signal<CompanionView | undefined>(undefined);
   readonly importedPersonnel = signal<PersonnelSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
   request: Partial<PersonnelRequest> = {};

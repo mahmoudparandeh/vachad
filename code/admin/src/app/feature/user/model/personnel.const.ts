@@ -1,4 +1,3 @@
-import { OrganizationStatus, PersonnelStatus } from './personnel.enum';
 import { PersonnelFormValue } from './personnel.model';
 
 export const EMPTY_PERSONNEL: PersonnelFormValue = {
@@ -14,7 +13,7 @@ export const EMPTY_PERSONNEL: PersonnelFormValue = {
   cityId: null,
   companyId: null,
   birthDate: '',
-  orgStatus: OrganizationStatus.UnderReview,
+  orgStatus: 'UNDER_REVIEW',
   avatar: null,
-  status: PersonnelStatus.UnderReview,
+  status: 'UNDER_REVIEW',
 };

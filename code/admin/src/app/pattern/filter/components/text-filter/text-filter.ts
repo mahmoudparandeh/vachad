@@ -8,7 +8,7 @@ import { IFilter } from '../../models/filter.interface';
   selector: 'app-text-filter',
   templateUrl: './text-filter.html',
 })
-export class TextFilter implements Partial<IFilter>, OnChanges {
+export class TextFilter implements Partial<IFilter<string>>, OnChanges {
   text = input.required<string>();
   selectedOptions = input<string>();
   selectedOptionsChanged = output<string>();

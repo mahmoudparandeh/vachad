@@ -2,6 +2,8 @@
 
 An Angular admin application. The UI is built with **NG-ZORRO** components, styled with **Tailwind CSS utilities**, and the interface is **Persian / RTL** by default.
 
+Current architecture and development guides (Persian): [Architecture](docs/ARCHITECTURE.md), [API guidelines](docs/API-GUIDELINES.md), [Feature development](docs/FEATURE-DEVELOPMENT.md). OpenAPI generates both the contract types and client. Run `npm run lint`, `npm run typecheck`, `npm run test:run`, `npm run test:architecture`, `npm run generate:api:check`, and `npm run build:production` from this directory. Current validation evidence and remaining debt are recorded in the architecture guide; older snapshots below are historical.
+
 ## Stack and versions
 
 | Technology                             | Version (declared in `package.json`) |
@@ -26,7 +28,7 @@ Unit tests run with **Vitest** via the `@angular/build:unit-test` builder — no
 npm start
 ```
 
-This runs `ng serve --port 4400`. Navigate to `http://localhost:4400/`. The app reloads automatically when you change a source file.
+This runs `ng serve --port 4500`. Navigate to `http://localhost:4500/`. The app reloads automatically when you change a source file.
 
 ## Division of responsibility
 

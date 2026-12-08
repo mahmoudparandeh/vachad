@@ -10,9 +10,10 @@ import {
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzCollapseComponent, NzCollapsePanelComponent } from 'ng-zorro-antd/collapse';
 import { NzDrawerComponent, NzDrawerContentDirective } from 'ng-zorro-antd/drawer';
-import { IsArrayPipe } from '../../../../core/pipe/is-array.pipe';
+import { IsArrayPipe } from '../../../../ui/pipe/is-array.pipe';
 import { ConfigStore } from '../../../../core/store/config.store';
-import { buildOtherQueries } from '../../../../core/util/general-methods';
+import { buildOtherQueries } from '../../filter-helpers';
+import { arrayValue, booleanValue, currencyValue, dateRangeValue, scalarValue, textValue } from '../../models/filter-value';
 import { IconComponent } from '../../../../ui/icon/icon.component';
 import { FilterConfig } from '../../models/filter-config.interface';
 import { FilterResult } from '../../models/filter-result.interface';
@@ -47,13 +48,19 @@ import { TextFilter } from '../text-filter/text-filter';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FilterComponent {
-  @ViewChildren('filter') filters!: QueryList<any>;
+  @ViewChildren('filter') filters!: QueryList<{ clearFilter(): void }>;
   filterConfigs = input<FilterConfig[]>([]);
   visible = input<boolean>(false);
   visibilityChanged = output<boolean>();
   filterApplied = output<FilterResult[]>();
   protected readonly FilterType = FilterType;
   protected readonly Array = Array;
+  protected readonly arrayValue = arrayValue;
+  protected readonly booleanValue = booleanValue;
+  protected readonly currencyValue = currencyValue;
+  protected readonly dateRangeValue = dateRangeValue;
+  protected readonly scalarValue = scalarValue;
+  protected readonly textValue = textValue;
 
   protected readonly configStore = inject(ConfigStore);
 
@@ -102,15 +109,13 @@ export class FilterComponent {
 
   hasValue(config?: FilterConfig): boolean {
     if (config?.type === FilterType.Currency) {
-      if (Array.isArray(config?.selectedOptions?.currency)) {
-        return config.selectedOptions.currency.length > 0;
+      const value = currencyValue(config.selectedOptions);
+      if (Array.isArray(value?.currency)) {
+        return value.currency.length > 0;
       } else {
         return (
-          !!config.selectedOptions?.minAmount ||
-          config.selectedOptions?.minAmount === 0 ||
-          !!config.selectedOptions?.maxAmount ||
-          config.selectedOptions?.maxAmount === 0 ||
-          !!config.selectedOptions?.currency
+          !!value?.minAmount || value?.minAmount === 0 ||
+          !!value?.maxAmount || value?.maxAmount === 0 || !!value?.currency
         );
       }
     } else if (Array.isArray(config?.selectedOptions)) {

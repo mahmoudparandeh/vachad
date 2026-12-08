@@ -1,10 +1,10 @@
-import { HttpParams } from '@angular/common/http';
+import { viewQuery } from '../../../core/state/view-query';
 import { inject, Service } from '@angular/core';
 import { map, Observable, of, switchMap, throwError } from 'rxjs';
 import type { CompanyBasicDto, CompanyResponseDto, CreateCompanyDto, UpdateCompanyDto } from '../../../core/api/generated-contracts';
-import { CompaniesApiService } from '../../../core/service/companies-api.service';
-import { UsersApiService } from '../../../core/service/users-api.service';
-import { CompanyDto, CompanyFormValue, CompanyLevelType, CompanyRepresentative } from '../model/company.model';
+import { CompaniesApiService } from '../../../core/companies/companies-api.service';
+import { UsersApiService } from '../../../core/people/users-api.service';
+import { CompanyView, CompanyFormValue, CompanyLevelType, CompanyRepresentative } from '../model/company.model';
 
 const level = { TYPE_1: 1, TYPE_2: 2, TYPE_3: 3, TYPE_4: 4 } as const;
 const type = { 1: 'TYPE_1', 2: 'TYPE_2', 3: 'TYPE_3', 4: 'TYPE_4' } as const;
@@ -14,7 +14,7 @@ export class CompanyService {
   private readonly api = inject(CompaniesApiService);
   private readonly users = inject(UsersApiService);
 
-  private view(item: CompanyResponseDto | CompanyBasicDto): CompanyDto {
+  private view(item: CompanyResponseDto | CompanyBasicDto): CompanyView {
     return {
       id: item.id, name: item.name, type: level[item.type], phoneNumber: item.phone ?? '', status: item.status ? 1 : 2,
       parentId: item.parentId, parent: 'parent' in item && item.parent ? this.view(item.parent) : null,
@@ -23,7 +23,7 @@ export class CompanyService {
     };
   }
 
-  list(params: HttpParams): Observable<Record<CompanyLevelType, CompanyDto[]>> {
+  list(query: object): Observable<Record<CompanyLevelType, CompanyView[]>> { const params = viewQuery(query);
     const status = params.get('status');
     return this.api.typeBased({ search: params.get('search') || undefined, status: status === '1' ? true : status === '2' ? false : undefined }).pipe(map(groups => {
       const parents = params.getAll('parentId') ?? params.getAll('parentId[]') ?? [];

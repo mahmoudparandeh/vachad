@@ -296,18 +296,18 @@ describe('FilterService', () => {
     expect(service.buildFiltersText()).toEqual('Amount - Currency: USD');
   });
 
-  it.skip('should build filters texts from filterResults for datepicker', () => {
+  it('should build filters texts from filterResults for datepicker', () => {
     const filters: FilterResult[] = [
       {
         query: 'filter1',
         type: FilterType.DatePicker,
         label: 'Created At',
-        value: ['2025-01-01', '2025-01-31'],
+        value: ['2025-01-01T00:00:00', '2025-01-31T00:00:00'],
         otherQueries: [],
       },
     ];
     service.filterResults.set(filters);
-    expect(service.buildFiltersText()).toEqual('Created At 01/01/2025 - 31/01/2025');
+    expect(service.buildFiltersText()).toEqual('Created At 01/01/2025 00:00 - 31/01/2025 00:00');
   });
 
   it('should build filter from queryParams', () => {

@@ -24,7 +24,7 @@ import {
   ImportExportData,
   ImportExportResult,
 } from '../../../../../pattern/export/model/import-export.model';
-import { CityActionEvent, CityDto, CityFormValue, CityRequest } from '../../../model/city.model';
+import { CityActionEvent, CityView, CityFormValue, CityRequest } from '../../../model/city.model';
 import {
   hierarchicalImportExportData,
   HierarchicalSpreadsheetRow,
@@ -47,7 +47,7 @@ export class CityContainer {
 
   cityAction = signal<CityActionEvent | null>(null);
 
-  selectedCities = signal<CityDto[]>([]);
+  selectedCities = signal<CityView[]>([]);
   selectedCity = signal<CityFormValue | undefined>(undefined);
   readonly importedCities = signal<HierarchicalSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -134,7 +134,7 @@ export class CityContainer {
             message: `آیا از حذف شهر "${$event.city.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
+          .pipe(filter(Boolean), takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
             this.cityListRef()?.delete($event.city);
           });
@@ -143,7 +143,7 @@ export class CityContainer {
     }
   }
 
-  onSelection(selected: CityDto[]) {
+  onSelection(selected: CityView[]) {
     this.selectedCities.set(selected);
   }
 

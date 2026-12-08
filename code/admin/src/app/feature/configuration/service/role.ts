@@ -1,11 +1,11 @@
-import { HttpParams } from '@angular/common/http';
+import { viewQuery } from '../../../core/state/view-query';
 import { inject, Service } from '@angular/core';
 import { from, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import type { RoleDetailResponseDto, RoleResponseDto, UpdateRoleDto } from '../../../core/api/generated-contracts';
 import { Pagination } from '../../../core/model/pagination';
-import { AccessControlService } from '../../../core/service/access-control.service';
+import { AccessControlService } from '../../../core/access-control/access-control.service';
 import { SessionService } from '../../../core/service/session.service';
-import { RoleDto, RoleFormValue } from '../model/role.model';
+import { RoleView, RoleFormValue } from '../model/role.model';
 import { RoleStatus } from '../model/role.enum';
 import { clearOnSessionChange } from '../../../core/util/session-scope';
 
@@ -13,30 +13,34 @@ import { clearOnSessionChange } from '../../../core/util/session-scope';
 export class RoleService {
   private readonly api = inject(AccessControlService);
   private readonly session = inject(SessionService);
-  private readonly pendingCreates = new Map<string, RoleDto>();
+  private readonly pendingCreates = new Map<string, RoleView>();
 
   constructor() { clearOnSessionChange(() => this.pendingCreates.clear()); }
 
-  private view(role: RoleResponseDto | RoleDetailResponseDto): RoleDto {
+  private view(role: RoleResponseDto | RoleDetailResponseDto): RoleView {
     return {
       ...role, description: typeof role.description === 'string' ? role.description : '',
       status: role.status ? RoleStatus.Active : RoleStatus.Deactive, frontendLoginAllowed: undefined, adminPanelLoginAllowed: undefined,
-      permissions: 'permissions' in role ? role.permissions.map(permission => ({ id: permission.id, name: permission.slug, description: typeof permission.description === 'string' ? permission.description : permission.name })) : [],
+      permissions: 'permissions' in role ? role.permissions.map(permission => ({ ...permission, description: typeof permission.description === 'string' ? permission.description : '' })) : [],
     };
   }
 
-  list(params: HttpParams): Observable<Pagination<RoleDto>> {
-    return this.api.list({ page: Number(params.get('page') ?? 1), limit: Number(params.get('limit') ?? 20), search: params.get('search') || undefined }).pipe(map(response => ({
+  list(query: object): Observable<Pagination<RoleView>> { const params = viewQuery(query);
+    const status = params.get('status');
+    const sortBy = params.get('sortBy');
+    return this.api.list({
+      page: Number(params.get('page') ?? 1), limit: Number(params.get('limit') ?? 20), search: params.get('search') || undefined,
+      status: status === String(RoleStatus.Active) ? true : status === String(RoleStatus.Deactive) ? false : undefined,
+      sortBy: sortBy === 'name' || sortBy === 'slug' || sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : undefined,
+      sortOrder: params.has('order') ? params.get('order') === 'acs' ? 'asc' : 'desc' : undefined,
+    }).pipe(map(response => ({
       data: response.items.map(role => this.view(role)),
       meta: { total: response.meta.total, perPage: response.meta.limit, currentPage: response.meta.page, lastPage: response.meta.totalPages, firstPage: 1, firstPageUrl: '', lastPageUrl: '', nextPageUrl: '', previousPageUrl: null },
     })));
   }
 
-  all(page = 1): Observable<RoleDto[]> {
-    return this.api.list({ page, limit: 100 }).pipe(switchMap(response => {
-      const rows = response.items.map(role => this.view(role));
-      return page < response.meta.totalPages ? this.all(page + 1).pipe(map(next => [...rows, ...next])) : of(rows);
-    }));
+  all(page = 1): Observable<RoleView[]> {
+    return this.api.all(page).pipe(map(roles => roles.map(role => this.view(role))));
   }
 
   get(id: string | number) {
@@ -69,14 +73,14 @@ export class RoleService {
     }));
   }
 
-  private assign(role: RoleDto, requested: Array<string | number>): Observable<RoleDto> {
+  private assign(role: RoleView, requested: Array<string | number>): Observable<RoleView> {
     const current = role.permissions.map(permission => String(permission.id)).sort();
     const ids = [...new Set(requested.map(String))].sort();
     if (JSON.stringify(current) === JSON.stringify(ids)) return of(role);
     if (!this.session.hasPermission('permissions.assign')) return throwError(() => new Error('مجوز تخصیص دسترسی ندارید.'));
     if (typeof role.id !== 'string') return throwError(() => new Error('شناسهٔ نقش باید UUID باشد.'));
     return this.api.replacePermissions(role.id, ids).pipe(
-      map(result => ({ ...role, permissions: result.permissions.map(permission => ({ id: permission.id, name: permission.slug, description: permission.name })) })),
+      map(result => ({ ...role, permissions: result.permissions.map(permission => ({ ...permission, description: typeof permission.description === 'string' ? permission.description : '' })) })),
       switchMap(result => result.id === this.session.activeRole()?.id ? from(this.session.refreshAuthority()).pipe(map(() => result)) : of(result)),
     );
   }

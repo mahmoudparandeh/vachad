@@ -1,4 +1,4 @@
-import type { PermissionResponseDto, RoleDetailResponseDto } from '../api/generated-contracts';
+import type { PermissionResponseDto, RoleDetailResponseDto, RoleListResponseDto } from '../api/generated-contracts';
 import { EMPTY_VALUE } from '../../feature/configuration/model/role.const';
 import type { RoleFormValue } from '../../feature/configuration/model/role.model';
 
@@ -12,4 +12,8 @@ export const buildManagedRole = (overrides: Partial<RoleDetailResponseDto> = {})
 
 export const buildRoleForm = (overrides: Partial<RoleFormValue> = {}): RoleFormValue => ({
   ...EMPTY_VALUE, name: 'نقش نمونه', slug: 'sample-role', permissions: [], ...overrides,
+});
+
+export const buildRolePage = (items = [buildManagedRole()]): RoleListResponseDto => ({
+  items, meta: { page: 1, limit: 100, total: items.length, totalPages: 1 },
 });

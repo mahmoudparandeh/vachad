@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { SelectMode } from '../../models/currency-filter.type';
 import { GroupOption, IFilter, Option } from '../../models/filter.interface';
+import type { FilterScalar } from '../../models/filter-value';
 
 @Component({
   selector: 'app-select-filter',
@@ -17,17 +18,17 @@ import { GroupOption, IFilter, Option } from '../../models/filter.interface';
   templateUrl: './select-filter.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SelectFilterComponent implements IFilter, OnChanges {
+export class SelectFilterComponent implements IFilter<FilterScalar | FilterScalar[]>, OnChanges {
   title = input<string>();
   options = input<Option[]>([]);
   groupOptions = input<GroupOption[]>([]);
-  selectedOptions = input<any>();
+  selectedOptions = input<FilterScalar | FilterScalar[]>();
   mode = input<SelectMode | undefined>('default');
   isGroup = input<boolean>(false);
   loading = input(false);
   notFoundContent = input('گزینه‌ای یافت نشد');
-  selectedOptionsChanged = output<any>();
-  value?: any;
+  selectedOptionsChanged = output<FilterScalar | FilterScalar[] | undefined>();
+  value?: FilterScalar | FilterScalar[];
 
   clearFilter() {
     this.value = undefined;
@@ -39,7 +40,7 @@ export class SelectFilterComponent implements IFilter, OnChanges {
     }
   }
 
-  setFilter(value: any): void {
+  setFilter(value: FilterScalar | FilterScalar[]): void {
     this.value = value;
     this.selectedOptionsChanged.emit(this.value);
   }

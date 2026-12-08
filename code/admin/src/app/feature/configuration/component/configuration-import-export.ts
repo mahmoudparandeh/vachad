@@ -1,12 +1,12 @@
 import { persianDate } from '../../../core/util/general-methods';
 import type { ImportExportData } from '../../../pattern/export/model/import-export.model';
 import type { ExcelColumn } from '../../../pattern/export/service/export';
-import type { CityDto } from '../model/city.model';
-import type { CompanyDto, CompanyLevelType } from '../model/company.model';
-import type { FieldDto } from '../model/field.model';
-import type { PostDto } from '../model/post.model';
-import type { RoleDto } from '../model/role.model';
-import type { UnitDto } from '../model/unit.model';
+import type { CityView } from '../model/city.model';
+import type { CompanyView, CompanyLevelType } from '../model/company.model';
+import type { FieldView } from '../model/field.model';
+import type { PositionView } from '../model/post.model';
+import type { RoleView } from '../model/role.model';
+import type { UnitView } from '../model/unit.model';
 
 export interface HierarchicalSpreadsheetRow {
   name: string;
@@ -34,7 +34,7 @@ export interface RoleSpreadsheetRow {
 type HierarchicalEntity = 'city' | 'unit' | 'post' | 'field';
 
 type HierarchicalDto = Pick<
-  CityDto | UnitDto | PostDto | FieldDto,
+  CityView | UnitView | PositionView | FieldView,
   'id' | 'name' | 'status' | 'parentId' | 'parent'
 >;
 
@@ -180,11 +180,11 @@ function parentColumn<T extends { parentId: string | number | null; parent?: { n
 
 export function hierarchicalImportExportData(
   entity: 'company',
-  rows: readonly CompanyDto[],
+  rows: readonly CompanyView[],
 ): ImportExportData<CompanySpreadsheetRow>;
 export function hierarchicalImportExportData(
   entity: 'role',
-  rows: readonly RoleDto[],
+  rows: readonly RoleView[],
 ): ImportExportData<RoleSpreadsheetRow>;
 export function hierarchicalImportExportData(
   entity: HierarchicalEntity,
@@ -192,8 +192,8 @@ export function hierarchicalImportExportData(
 ): ImportExportData<HierarchicalSpreadsheetRow>;
 export function hierarchicalImportExportData(
   ...[entity, rows]:
-    | [entity: 'company', rows: readonly CompanyDto[]]
-    | [entity: 'role', rows: readonly RoleDto[]]
+    | [entity: 'company', rows: readonly CompanyView[]]
+    | [entity: 'role', rows: readonly RoleView[]]
     | [entity: HierarchicalEntity, rows: readonly HierarchicalDto[]]
 ):
   | ImportExportData<CompanySpreadsheetRow>

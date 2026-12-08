@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  DestroyRef,
+  ErrorHandler,
   inject,
   input,
   OnChanges,
@@ -9,15 +11,17 @@ import {
   signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
-import { finalize } from 'rxjs';
+import { defer, finalize, takeUntil } from 'rxjs';
+import { SessionService } from '../../../../../core/service/session.service';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { CityActionEvent, CityDto, CityRequest } from '../../../model/city.model';
+import { CityActionEvent, CityView, CityRequest } from '../../../model/city.model';
 import { CityStatusColorPipe, CityStatusPipe } from '../../../pipe/city-pipes';
 import { CityService } from '../../../service/city';
 import { CityStore } from '../../../store/city.store';
@@ -31,7 +35,7 @@ export class CityList implements OnChanges {
   readonly filters = input<Partial<CityRequest>>();
 
   readonly actionSelected = output<CityActionEvent>();
-  readonly selectionChange = output<CityDto[]>();
+  readonly selectionChange = output<CityView[]>();
 
   storeId = 'configurationn-city';
   pageIndex = 1;
@@ -45,9 +49,13 @@ export class CityList implements OnChanges {
   private readonly cityService = inject(CityService);
   private readonly messageService = inject(NzMessageService);
   private readonly cityStore = inject(CityStore);
-  data: Signal<CityDto[] | undefined> = this.cityStore.selectListData(this.storeId);
+  private readonly session = inject(SessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
+  data: Signal<CityView[] | undefined> = this.cityStore.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.cityStore.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.cityStore.isListLoading(this.storeId);
+  readonly listError = this.cityStore.selectListError(this.storeId);
   deleteLoading = signal(false);
 
   private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
@@ -121,16 +129,17 @@ export class CityList implements OnChanges {
     }
   }
 
-  delete(data: CityDto): void {
+  delete(data: CityView): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.cityService
-      .delete(data.id)
-      .pipe(finalize(() => this.deleteLoading.set(false)))
+    defer(() => this.cityService.delete(data.id))
+      .pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef), finalize(() => this.deleteLoading.set(false)))
       .subscribe({
         next: () => {
           this.messageService.success('واحد باموفقیت حذف شد');
           this.refreshList('delete');
         },
+        error: (error: unknown) => this.errors.handleError(error),
       });
   }
 

@@ -1,14 +1,15 @@
-import { InputSignal } from '@angular/core';
+import { Signal } from '@angular/core';
+import type { FilterScalar, FilterValue } from './filter-value';
 
-export interface IFilter {
-  options: InputSignal<Option[]>;
-  selectedOptions: InputSignal<any>;
+export interface IFilter<T = FilterValue, V = T> {
+  options: Signal<Option[]>;
+  selectedOptions: Signal<T | undefined>;
   clearFilter?(): void;
-  setFilter(value: any): void;
+  setFilter(value: V): void;
 }
 
 export interface Option {
-  value: any;
+  value: FilterScalar;
   label: string;
   secondaryLabel?: string;
   disabled?: boolean;

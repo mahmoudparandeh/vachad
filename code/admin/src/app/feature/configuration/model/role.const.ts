@@ -13,6 +13,10 @@ export const EMPTY_VALUE: RoleFormValue = {
 
 /** Action suffix ("gymsReviews.read" -> "read") -> Persian verb. */
 export const ACTION_LABELS: Record<string, string> = {
+  assign: 'تخصیص',
+  upload: 'بارگذاری',
+  restore: 'بازیابی',
+  'change-status': 'تغییر وضعیت',
   read: 'خواندن',
   view: 'خواندن', // older backend naming
   create: 'ایجاد',
@@ -23,6 +27,10 @@ export const ACTION_LABELS: Record<string, string> = {
 
 /** Resource prefix as the API sends it ("gymsReviews") -> Persian label. */
 export const RESOURCE_LABELS: Record<string, string> = {
+  files: 'فایل‌ها',
+  personnel: 'پرسنل',
+  'personnel-companions': 'همراهان پرسنل',
+  persons: 'هویت اشخاص',
   // base
   cities: 'شهرها',
   companies: 'شرکت‌ها',

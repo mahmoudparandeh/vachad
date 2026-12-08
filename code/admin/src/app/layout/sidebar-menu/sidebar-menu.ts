@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { filter, map } from 'rxjs';
-import { isNavVisible, isRouteActive, sidebarMenuItems } from '../../core/model/nav-item';
+import { isNavVisible, isRouteActive, sidebarMenuItems } from '../nav-item';
 import { SessionService } from '../../core/service/session.service';
 import { ConfigStore } from '../../core/store/config.store';
 import { IconComponent } from '../../ui/icon/icon.component';

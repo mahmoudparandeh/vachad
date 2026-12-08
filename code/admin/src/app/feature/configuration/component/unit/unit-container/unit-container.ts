@@ -24,7 +24,7 @@ import {
   ImportExportData,
   ImportExportResult,
 } from '../../../../../pattern/export/model/import-export.model';
-import { UnitActionEvent, UnitDto, UnitFormValue, UnitRequest } from '../../../model/unit.model';
+import { UnitActionEvent, UnitView, UnitFormValue, UnitRequest } from '../../../model/unit.model';
 import {
   hierarchicalImportExportData,
   HierarchicalSpreadsheetRow,
@@ -49,7 +49,7 @@ export class UnitContainer {
 
   unitAction = signal<UnitActionEvent | null>(null);
 
-  selectedUnits = signal<UnitDto[]>([]);
+  selectedUnits = signal<UnitView[]>([]);
   selectedUnit = signal<UnitFormValue | undefined>(undefined);
   readonly importedUnits = signal<HierarchicalSpreadsheetRow[]>([]);
   readonly importExportOpen = signal(false);
@@ -134,7 +134,7 @@ export class UnitContainer {
             message: `آیا از حذف واحد "${$event.unit.name}" اطمینان دارید؟`,
             variant: 'danger',
           })
-          .pipe(filter(Boolean))
+          .pipe(filter(Boolean), takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
             this.unitListRef()?.delete($event.unit);
           });
@@ -143,7 +143,7 @@ export class UnitContainer {
     }
   }
 
-  onSelection(selected: UnitDto[]) {
+  onSelection(selected: UnitView[]) {
     this.selectedUnits.set(selected);
   }
 

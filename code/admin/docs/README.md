@@ -1,8 +1,14 @@
-# Sports Admin documentation
+# مستندات پنل مدیریت
 
-This directory documents the Angular admin application as it exists in the repository. Statements marked **Verified** are based on inspected source/configuration. Statements marked **Guidance** are recommended conventions and are not claims about behavior that currently exists.
+مرجع جاری پس از مهاجرت معماری، سه راهنمای فارسی زیر است. گزارش‌های قبلی که نبود کلاینت/lint را بیان می‌کردند به‌روز شده‌اند؛ بخش‌های تاریخی اتصال بک‌اند به‌عنوان سابقه مشخص‌اند.
 
 ## Contents
+
+- [معماری، فهرست و جدول مهاجرت](./ARCHITECTURE.md)
+- [تولید قرارداد و توسعهٔ سرویس API](./API-GUIDELINES.md)
+- [توسعهٔ ویژگی با نمونهٔ واقعی](./FEATURE-DEVELOPMENT.md)
+- [فهرست AST همهٔ فایل‌ها، storeها، سرویس‌ها و وابستگی‌ها](./architecture-inventory.json)
+- [نام‌های فارسی مجوزها](./08-permission-labels.md)
 
 1. [Project map](./01-project-map.md)
 2. [Adding a feature](./02-new-feature.md)
@@ -22,5 +28,5 @@ This directory documents the Angular admin application as it exists in the repos
 
 ## Important scope note
 
-The admin currently has no discovered `src/app/shared/` directory and no discovered generated API client. Reusable generic UI is under `src/app/ui`; reusable business patterns are under `src/app/pattern`. The backend exposes OpenAPI metadata under `code/api/config/openapi.ts`, but the admin currently calls `HttpClient` directly from feature services.
+پوشهٔ shared عمومی نداریم. سرویس‌های core بر اساس دامنه سازمان یافته‌اند؛ ui کنترل عمومی و pattern تعامل مشترک است. generator از `../api/openapi.json`، قرارداد و ApiClient را تولید می‌کند؛ تنها HttpTransport به HttpClient دسترسی دارد. lint، typecheck، architecture و generation check در package.json موجودند.
 

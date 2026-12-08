@@ -40,6 +40,3 @@ export function uuid(value: string | number | null | undefined): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)) throw new Error('شناسه باید UUID معتبر باشد.');
   return value;
 }
-
-export const reviewStatus = (value: number | null | undefined) => value === 1 ? 'APPROVED' as const : value === 2 ? 'REJECTED' as const : 'UNDER_REVIEW' as const;
-export const originalReviewStatus = (value: string) => value === 'APPROVED' ? 1 : value === 'REJECTED' ? 2 : 0;

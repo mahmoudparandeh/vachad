@@ -8,6 +8,18 @@ import { RoleService } from './role';
 import { RoleStatus } from '../model/role.enum';
 
 describe('اتصال نقش به رابط اصلی', () => {
+  it('preserves inactive filtering, sort, search and pagination from the original table', () => {
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(RoleService).list({ page: 3, limit: 10, status: RoleStatus.Deactive, search: 'role', sortBy: 'slug', order: 'acs' }).subscribe();
+    const request = http.expectOne(request => request.url.endsWith('/roles'));
+    expect(request.request.params.get('status')).toBe('false');
+    expect(request.request.params.get('sortBy')).toBe('slug');
+    expect(request.request.params.get('sortOrder')).toBe('asc');
+    expect(request.request.params.get('page')).toBe('3');
+    expect(request.request.params.get('search')).toBe('role');
+    request.flush(buildEnvelope({ items: [], meta: { page: 3, limit: 10, total: 0, totalPages: 1 } }));
+    http.verify();
+  });
   it('envelope واقعی را برای جدول اصلی با UUID و بدون وضعیت ساختگی تبدیل می‌کند', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);

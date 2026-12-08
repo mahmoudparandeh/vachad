@@ -4,9 +4,9 @@
     <div class="flex flex-wrap items-center gap-2">
       @for (filter of filterService.filterResults(); track filter) {
         @if (filter.type === FilterType.Currency) {
-          @if (filter.value?.currency) {
-            @if (filter.value?.currency | isArray) {
-              @for (currency of filter.value?.currency; track currency) {
+          @if (currencyValue(filter.value)?.currency) {
+            @if (currencyValue(filter.value)?.currency | isArray) {
+              @for (currency of arrayValue(currencyValue(filter.value)?.currency); track currency) {
                 <nz-tag
                   class="!m-0"
                   nzMode="closeable"
@@ -25,36 +25,36 @@
                 class="!m-0"
                 nzMode="closeable"
                 (nzOnClose)="
-                  removeFilter.emit({ filter, value: filter.value?.currency, type: 'currency' })
+                  removeFilter.emit({ filter, value: currencyValue(filter.value)?.currency, type: 'currency' })
                 "
               >
                 {{
                   filter.label !== 'Currency' ? filter.label + ' - Currency: ' : filter.label + ': '
                 }}
-                {{ filter.value?.currency }}
+                {{ currencyValue(filter.value)?.currency }}
               </nz-tag>
             }
           }
-          @if (filter.value?.minAmount || filter.value?.minAmount === 0) {
+          @if (currencyValue(filter.value)?.minAmount || currencyValue(filter.value)?.minAmount === 0) {
             <nz-tag
               class="!m-0"
               nzMode="closeable"
               (nzOnClose)="
-                removeFilter.emit({ filter, value: filter.value?.minAmount, type: 'minAmount' })
+                removeFilter.emit({ filter, value: currencyValue(filter.value)?.minAmount, type: 'minAmount' })
               "
             >
-              {{ filter.label + ' - Min: ' }} {{ filter.value?.minAmount | number: '1.2-2' }}
+              {{ filter.label + ' - Min: ' }} {{ currencyValue(filter.value)?.minAmount | number: '1.2-2' }}
             </nz-tag>
           }
-          @if (filter.value?.maxAmount || filter.value?.maxAmount === 0) {
+          @if (currencyValue(filter.value)?.maxAmount || currencyValue(filter.value)?.maxAmount === 0) {
             <nz-tag
               class="!m-0"
               nzMode="closeable"
               (nzOnClose)="
-                removeFilter.emit({ filter, value: filter.value?.maxAmount, type: 'maxAmount' })
+                removeFilter.emit({ filter, value: currencyValue(filter.value)?.maxAmount, type: 'maxAmount' })
               "
             >
-              {{ filter.label + ' - Max: ' }} {{ filter.value?.maxAmount | number: '1.2-2' }}
+              {{ filter.label + ' - Max: ' }} {{ currencyValue(filter.value)?.maxAmount | number: '1.2-2' }}
             </nz-tag>
           }
         } @else if (
@@ -72,9 +72,9 @@
               {{ getKeyByValue(filter.options!, filter.value) }}
             }
           </nz-tag>
-        } @else if (filter.type === FilterType.DatePicker && filter.value?.length) {
+        } @else if (filter.type === FilterType.DatePicker && dateRangeValue(filter.value)?.length) {
           @if (isMobile()) {
-            @if (filter.value?.length) {
+            @if (dateRangeValue(filter.value)?.length) {
               <nz-tag
                 class="!m-0"
                 nzMode="closeable"
@@ -82,10 +82,10 @@
               >
                 <div class="flex flex-col">
                   <span class="whitespace-normal break-word">
-                    {{ filter.label + ' From ' + (filter.value?.[0] | date: 'dd/MM/yyyy HH:mm') }}
+                    {{ filter.label + ' From ' + (dateRangeValue(filter.value)?.[0] | date: 'dd/MM/yyyy HH:mm') }}
                   </span>
                   <span class="whitespace-normal break-word">
-                    {{ filter.label + ' To ' + (filter.value?.[1] | date: 'dd/MM/yyyy HH:mm') }}
+                    {{ filter.label + ' To ' + (dateRangeValue(filter.value)?.[1] | date: 'dd/MM/yyyy HH:mm') }}
                   </span>
                 </div>
               </nz-tag>
@@ -100,7 +100,7 @@
             </nz-tag>
           }
         } @else if (filter.value | isArray) {
-          @for (value of filter.value; track value) {
+          @for (value of arrayValue(filter.value); track value) {
             <nz-tag
               class="!m-0"
               nzMode="closeable"

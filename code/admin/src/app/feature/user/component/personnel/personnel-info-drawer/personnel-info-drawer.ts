@@ -1,9 +1,9 @@
 import { Component, input, model } from '@angular/core';
 import { NzDividerComponent } from 'ng-zorro-antd/divider';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { PersianDatePipe } from '../../../../../core/pipe/persian-date-pipe';
+import { PersianDatePipe } from '../../../../../pattern/date/persian-date-pipe';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { PersonnelDto } from '../../../model/personnel.model';
+import { PersonnelView } from '../../../model/personnel.model';
 import {
   OrgStatusColorPipe,
   OrgStatusPipe,
@@ -27,5 +27,5 @@ import {
 })
 export class PersonnelInfoDrawer {
   readonly open = model(false);
-  readonly personnel = input<PersonnelDto>();
+  readonly personnel = input<PersonnelView>();
 }

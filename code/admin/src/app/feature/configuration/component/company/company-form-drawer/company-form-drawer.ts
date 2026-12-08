@@ -6,7 +6,7 @@ import { ModeType } from '../../../../../core/model/crud-mode';
 import { SelectOption } from '../../../../../core/model/select-option';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { COMPANY_FORM_ID } from '../../../model/company.const';
-import { CompanyDto, CompanyFormValue } from '../../../model/company.model';
+import { CompanyView, CompanyFormValue } from '../../../model/company.model';
 import { CompanyService } from '../../../service/company';
 import { CompanyForm } from '../company-form/company-form';
 import { originalDrawerSave } from '../../../service/original-drawer-save';
@@ -25,7 +25,7 @@ export class CompanyFormDrawer {
   readonly personOptions = input<SelectOption[]>([]);
   readonly save = originalDrawerSave();
 
-  readonly upsert = output<CompanyDto>();
+  readonly upsert = output<CompanyView>();
 
   private readonly companyService = inject(CompanyService);
   private readonly messageService = inject(NzMessageService);

@@ -1,11 +1,13 @@
-import type { PersonInputDto, PersonResponseDto } from '../../../core/api/generated-contracts';
+import type { ApiOperations, PersonInputDto, PersonResponseDto } from '../../../core/api/generated-contracts';
 import type { BaseSearchRequest } from '../../../core/model/base';
-import { PersonnelStatus } from './personnel.enum';
-import type { UserDto } from './user.model';
+import type { OrganizationStatus, PersonnelStatus } from './personnel-status';
+import type { UserView } from './user.model';
 
-/** The personnel controller returns the shared user record without user-role preloads. */
-export type PersonnelDto = Pick<
-  UserDto,
+type PersonnelQuery = ApiOperations['GET /personnel']['query'];
+
+/** Original personnel table fields, mapped from generated PersonnelResponseDto in the service. */
+export type PersonnelView = Pick<
+  UserView,
   | 'id'
   | 'name'
   | 'lastName'
@@ -31,8 +33,9 @@ export type PersonnelDto = Pick<
 > & { gender: 'Male' | 'Female' | 'Other' | 'NotSpecified' | null; person?: PersonResponseDto; fieldId?: string | number | null };
 
 export interface PersonnelRequest extends BaseSearchRequest {
-  status?: PersonnelStatus;
-  personnelCode?: string;
+  status?: NonNullable<PersonnelQuery['status']>;
+  orgStatus?: NonNullable<PersonnelQuery['organizationalStatus']>;
+  personnelCode?: PersonnelQuery['personnelCode'];
 }
 
 export interface PersonnelFormValue {
@@ -48,18 +51,18 @@ export interface PersonnelFormValue {
   fatherName: string | null;
   positionId: string | number | null;
   unitId: string | number | null;
-  gender: PersonnelDto['gender'];
+  gender: PersonnelView['gender'];
   cityId: string | number | null;
   companyId: string | number | null;
   birthDate: string | null;
-  orgStatus: number | null;
+  orgStatus: OrganizationStatus | null;
   avatar: string | null;
   status: PersonnelStatus | null;
 }
 
 export interface PersonnelActionEvent {
   action: 'edit' | 'view' | 'delete' | 'relation';
-  personnel: PersonnelDto;
+  personnel: PersonnelView;
 }
 
 export const PERSONNEL_PAGE_SIZE = 20;

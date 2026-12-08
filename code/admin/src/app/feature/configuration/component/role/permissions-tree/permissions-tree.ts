@@ -3,12 +3,9 @@ import { Component, computed, DestroyRef, inject, input, model, signal, viewChil
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormValueControl } from '@angular/forms/signals';
 import { NzTreeComponent, NzTreeModule, NzTreeNode, NzTreeNodeOptions } from 'ng-zorro-antd/tree';
-import {
-  buildTree,
-  PERMISSION_GROUPS,
-} from '../../../../../core/model/permission-tree.config';
-import { PermissionDto } from '../../../model/role.model';
-import { AccessControlService } from '../../../../../core/service/access-control.service';
+import { buildTree } from '../../../model/permission-tree.config';
+import { PermissionView } from '../../../model/role.model';
+import { AccessControlService } from '../../../../../core/access-control/access-control.service';
 import { SessionService } from '../../../../../core/service/session.service';
 import { mapApiError } from '../../../../../core/api/api-error';
 import { finalize, takeUntil } from 'rxjs';
@@ -20,7 +17,7 @@ import { finalize, takeUntil } from 'rxjs';
   templateUrl: './permissions-tree.html',
 })
 export class PermissionsTree implements FormValueControl<Array<string | number>> {
-  readonly permissions = signal<PermissionDto[]>([]);
+  readonly permissions = signal<PermissionView[]>([]);
   readonly disabled = input(false);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -59,7 +56,7 @@ export class PermissionsTree implements FormValueControl<Array<string | number>>
     if (!this.session.hasPermission('permissions.read') || this.loading()) return;
     this.loading.set(true); this.error.set('');
     this.service.permissions().pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))).subscribe({
-      next: permissions => this.permissions.set(permissions.map(permission => ({ id: permission.id, name: permission.slug, description: permission.name }))),
+      next: permissions => this.permissions.set(permissions.map(permission => ({ ...permission, description: typeof permission.description === 'string' ? permission.description : '' }))),
       error: (error: unknown) => this.error.set(mapApiError(error).message),
     });
   }

@@ -6,13 +6,14 @@ import { formatterNumber, parserNumber } from '../../../../core/util/general-met
 import { SelectMode } from '../../models/currency-filter.type';
 import { CurrencyFilterValue } from '../../models/currency-value';
 import { IFilter, Option } from '../../models/filter.interface';
+import type { FilterScalar } from '../../models/filter-value';
 
 @Component({
   selector: 'app-currency-filter',
   imports: [NzSelectModule, FormsModule, NzInputNumberModule, ReactiveFormsModule],
   templateUrl: './currency-filter.component.html',
 })
-export class CurrencyFilterComponent implements IFilter, OnChanges {
+export class CurrencyFilterComponent implements IFilter<CurrencyFilterValue, FilterScalar | FilterScalar[]>, OnChanges {
   title = input<string>();
   description = input<string>('');
   options = input<Option[]>([]);
@@ -20,12 +21,12 @@ export class CurrencyFilterComponent implements IFilter, OnChanges {
   mode = input<SelectMode | undefined>('default');
   showCurrency = input<boolean>();
   hasMinMax = input<boolean>();
-  selectedOptionsChanged = output<any>();
+  selectedOptionsChanged = output<CurrencyFilterValue | undefined>();
 
   currentSelectedOptions: CurrencyFilterValue | undefined;
   minAmount?: number;
   maxAmount?: number;
-  currency?: string[] | string;
+  currency?: FilterScalar[] | FilterScalar;
 
   protected readonly formatterNumber = formatterNumber;
   protected readonly parserNumber = parserNumber;
@@ -33,7 +34,7 @@ export class CurrencyFilterComponent implements IFilter, OnChanges {
     this.currentSelectedOptions = undefined;
   }
 
-  setFilter(value: any): void {
+  setFilter(value: FilterScalar | FilterScalar[]): void {
     this.currentSelectedOptions = {
       currency: value,
       minAmount: this.minAmount,

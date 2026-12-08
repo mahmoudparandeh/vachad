@@ -1,51 +1,20 @@
-# Lessons learned and future-agent checklist
+# چک‌لیست توسعه و درس‌ها
 
-## Lessons learned
+۱. مرجع را از OpenAPI و UI اصلی بخوانید؛ خروجی تولیدی و نمونهٔ شبکه جای حدس را می‌گیرند. نام/slug/شناسه و false مجوزها مستقل‌اند.
 
-1. **Read the model before wiring edit behavior.** Company `id` and hierarchy `type` are different fields; using the wrong one creates a valid-looking but incorrect update request.
-2. **A confirmation dialog is not a completed delete.** Verify the post-confirmation service/store call and list refresh for every entity.
-3. **Local import is not server import.** The current Excel flow validates and previews rows in the browser; it deliberately does not persist them.
-4. **Nested representative drafts need a clear lifecycle.** Company forms reject duplicate mobile/national IDs and hold new representatives locally until the draft workflow is explicitly resolved.
-5. **Latest-request-wins matters for admin filters.** Search, pagination, and filter changes can overlap; avoid stale responses replacing current data.
-6. **Modern Angular APIs do not replace boundary discipline.** Signals, Signal Forms, and SignalStore are useful, but feature/core direction, typed errors, and contract ownership still need explicit enforcement.
-7. **A large test count is not enough.** The repository has broad specs, but stale auth tests and a missing Vitest setup file must be repaired before relying on the suite as a gate.
+۲. تفاوت «هنوز خوانده نشده»، «خواندن موفق خالی» و خطا را در store حفظ کنید. آرایهٔ fallback تازه در هر بار template می‌تواند چرخهٔ render ایجاد کند؛ fallback باید ثابت باشد. برای تصمیم load از snapshot استفاده کنید، نه truthy بودن آرایه.
 
-## Checklist before changing the admin
+۳. اشتراک داده از core دامنه و اشتراک تعامل از pattern انجام می‌شود. فرانت‌اند کاربران نباید store پیکربندی را import کند. حذف dead code فقط بعد از بررسی import، route، template، آزمون و file replacement مجاز است؛ اجزای اصلی حفظ‌شدهٔ غیرفعال را با صفحهٔ جایگزین اشتباه نگیرید.
 
-### Understand the boundary
+۴. store فقط وضعیت و cancellation است؛ API در سرویس مرکزی، تبدیل فرم در adapter ویژگی، رفتار modal در مالک تعامل. لایهٔ مشترک نباید به feature وابسته شود. گزارش AST و lint این قواعد را اجرا می‌کنند.
 
-- [ ] Identify the owning `feature/<name>` folder.
-- [ ] Check whether the route is lazy-loaded.
-- [ ] Reuse `ui` for generic controls and `pattern` for reusable business interactions.
-- [ ] Do not make `core` import a feature.
-- [ ] Confirm whether a generated API client exists before adding a new service; currently none was found.
+۵. آزمون مفید race همان key، استقلال keyها، لغو نقش، UUID خارج صفحه، false، GET مستقل، PATCH تغییرها، retry و crop بدون آپلود را می‌سنجد. تعداد زیاد آزمون بدون این رفتارها تضمین نیست.
 
-### Implement safely
+پیش از تحویل:
 
-- [ ] Define typed request/response/form/action models.
-- [ ] Use the existing Signal Forms pattern for new complex forms.
-- [ ] Keep view state local and server state in an intentionally scoped store.
-- [ ] Use latest-request-wins behavior for search/filter/pagination.
-- [ ] Preserve actual entity IDs through edit flows.
-- [ ] Implement and test the real delete call after confirmation.
-- [ ] Represent loading, empty, error, and success states explicitly.
-- [ ] Do not add empty catches, raw server-message rendering, or sensitive logging.
-
-### Verify the UI
-
-- [ ] Use native links/buttons for navigation/actions.
-- [ ] Give every input a visible label and every icon-only action an accessible name.
-- [ ] Preserve RTL logical spacing and existing NG-ZORRO/Tailwind conventions.
-- [ ] Check desktop and mobile shell behavior.
-- [ ] For tables, provide mobile `data-label` values and preserve headers.
-- [ ] For modals/drawers, verify title, focus restoration, keyboard dismissal, and busy-state locking.
-- [ ] For uploads/imports, verify size/type limits, progress, cancellation, parse errors, and whether data is local-only or persisted.
-
-### Validate the change
-
-- [ ] Update or add behavior-focused component/service tests.
-- [ ] Use Testing Library roles/labels where practical.
-- [ ] Mock HTTP through Angular HTTP testing utilities.
-- [ ] Run the build and the relevant test commands from [`validation workflow`](./05-validation-workflow-and-debt.md).
-- [ ] Check route paths, imports, and links in this documentation after moving files.
-- [ ] Report known blockers instead of claiming a passing quality gate that was not verified.
+- مالکیت هر فایل و exception را در [ARCHITECTURE.md](./ARCHITECTURE.md) بررسی کنید.
+- برای API جدید [API-GUIDELINES.md](./API-GUIDELINES.md) و برای feature جدید [FEATURE-DEVELOPMENT.md](./FEATURE-DEVELOPMENT.md) را دنبال کنید.
+- الگوی UI اصلی، RTL، دسترسی با keyboard، focus و busy/validation را نگه دارید.
+- هیچ DTO/endpoint موازی، any، raw fetch، import همسایه، catch خالی یا log هویت/توکن نسازید.
+- دستورهای [بررسی](./05-validation-workflow-and-debt.md) را واقعاً اجرا و exit/result دقیق گزارش کنید؛ دادهٔ واقعی و SMS مجاز نیست.
+- تصاویر پس از تعامل و mobile/desktop را باز کنید؛ فایل ignored را tracked ننامید.

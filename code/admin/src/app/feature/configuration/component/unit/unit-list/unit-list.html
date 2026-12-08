@@ -1,3 +1,9 @@
+@if (listError()) {
+  <p role="alert" class="field-help">
+    {{ listError() }}
+    <button type="button" class="underline" (click)="getData()">تلاش دوباره</button>
+  </p>
+}
 <nz-table
   class="mobile-cards"
   #table

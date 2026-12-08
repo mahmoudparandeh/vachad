@@ -1,27 +1,16 @@
 import { Action } from '../../../core/model/action';
-import { BaseDto, BaseSearchRequest } from '../../../core/model/base';
+import { BaseSearchRequest } from '../../../core/model/base';
 import { CityStatus } from './city.enum';
+import type { ReferenceView, ReferenceFormValue } from './reference.model';
 
-export interface CityDto extends Omit<BaseDto, 'id'> {
-  id: string;
-  name: string;
-  status: CityStatus;
-  parent: CityDto | null;
-  parentId: string | null;
-}
+export type CityView = ReferenceView;
 
 export interface CityActionEvent {
   action: Action;
-  city: CityDto;
+  city: CityView;
 }
 
-export interface CityFormValue {
-  id?: string;
-  name: string;
-  status: CityStatus;
-  parentId: string | null;
-  parent: CityDto | null;
-}
+export type CityFormValue = ReferenceFormValue;
 
 export interface CityRequest extends BaseSearchRequest {
   status?: CityStatus;

@@ -24,10 +24,10 @@
                       @if (
                         (config.selectedOptions | isArray) && config.type !== FilterType.DatePicker
                       ) {
-                        {{ config.selectedOptions.length }}
+                        {{ arrayValue(config.selectedOptions).length }}
                       } @else if (config.type === FilterType.Currency) {
-                        @if (config.selectedOptions.currency) {
-                          {{ config.selectedOptions.currency?.length }}
+                        @if (currencyValue(config.selectedOptions)?.currency) {
+                          {{ arrayValue(currencyValue(config.selectedOptions)?.currency).length || 1 }}
                         } @else {
                           1
                         }
@@ -65,7 +65,7 @@
                   [options]="config.options!"
                   [hasSelectAll]="config?.checkboxConfig?.hasSelectAll!"
                   [selectAllTitle]="config?.checkboxConfig?.selectAllTitle"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="arrayValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -78,7 +78,7 @@
                   [mode]="config?.currencyConfig?.mode!"
                   [showCurrency]="config?.currencyConfig?.showCurrency!"
                   [hasMinMax]="config?.currencyConfig?.hasMinMax!"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="currencyValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -86,7 +86,7 @@
                 <app-radio-filter
                   #filter
                   [options]="config.options!"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="scalarValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -96,7 +96,7 @@
                   [title]="config?.datepickerConfig?.title"
                   [ranges]="config?.datepickerConfig?.ranges!"
                   [showTime]="config?.datepickerConfig?.showTime ?? true"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="dateRangeValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -104,7 +104,7 @@
                 <app-switch-filter
                   #filter
                   [text]="config.switchConfig?.label!"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="booleanValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -112,7 +112,7 @@
                 <app-text-filter
                   #filter
                   [text]="config.textConfig?.label!"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="textValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -126,7 +126,7 @@
                   [loading]="config.selectConfig?.loading ?? false"
                   [mode]="config?.selectConfig?.mode"
                   [notFoundContent]="config.selectConfig?.notFoundContent ?? 'گزینه‌ای یافت نشد'"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="Array.isArray(config.selectedOptions) ? arrayValue(config.selectedOptions) : scalarValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }
@@ -134,7 +134,7 @@
                 <app-checkbox-filter
                   #filter
                   [options]="config.options!"
-                  [selectedOptions]="config.selectedOptions"
+                  [selectedOptions]="arrayValue(config.selectedOptions)"
                   (selectedOptionsChanged)="config.selectedOptions = $event"
                 />
               }

@@ -1,13 +1,13 @@
 import { Action } from '../../../core/model/action';
-import { BaseDto, BaseSearchRequest } from '../../../core/model/base';
+import { BaseSearchRequest } from '../../../core/model/base';
 import { FieldStatus } from './field.enum';
-import { OriginalReferenceDto, OriginalReferenceFormValue } from '../service/original-reference-adapter';
+import { ReferenceView, OriginalReferenceFormValue } from '../service/original-reference-adapter';
 
-export interface FieldDto extends OriginalReferenceDto {}
+export interface FieldView extends ReferenceView {}
 
 export interface FieldActionEvent {
   action: Action;
-  field: FieldDto;
+  field: FieldView;
 }
 
 export interface FieldFormValue extends OriginalReferenceFormValue {}

@@ -1,4 +1,10 @@
 <section class="flex flex-col gap-[24px] w-full">
+  @if (listError()) {
+    <p role="alert" class="field-help">
+      {{ listError() }}
+      <button type="button" class="underline" (click)="getData()">تلاش دوباره</button>
+    </p>
+  }
   <app-company-action-bar
     [(newDrawerOpen)]="newDrawerOpen"
     [selectedCompanies]="selectedCompanies()"

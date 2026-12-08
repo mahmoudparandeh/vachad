@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  DestroyRef,
+  ErrorHandler,
   inject,
   input,
   output,
@@ -8,15 +10,17 @@ import {
   signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
-import { finalize } from 'rxjs';
+import { defer, finalize, takeUntil } from 'rxjs';
+import { SessionService } from '../../../../../core/service/session.service';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { FieldActionEvent, FieldDto, FieldRequest } from '../../../model/field.model';
+import { FieldActionEvent, FieldView, FieldRequest } from '../../../model/field.model';
 import { FieldStatusColorPipe, FieldStatusPipe } from '../../../pipe/field-pipe';
 import { FieldService } from '../../../service/field';
 import { FieldStore } from '../../../store/field.store';
@@ -30,7 +34,7 @@ export class FieldList {
   readonly filters = input<Partial<FieldRequest>>();
 
   readonly actionSelected = output<FieldActionEvent>();
-  readonly selectionChange = output<FieldDto[]>();
+  readonly selectionChange = output<FieldView[]>();
 
   storeId = 'configurationn-Field';
   pageIndex = 1;
@@ -44,9 +48,13 @@ export class FieldList {
   private readonly FieldService = inject(FieldService);
   private readonly messageService = inject(NzMessageService);
   private readonly fieldStore = inject(FieldStore);
-  data: Signal<FieldDto[] | undefined> = this.fieldStore.selectListData(this.storeId);
+  private readonly session = inject(SessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
+  data: Signal<FieldView[] | undefined> = this.fieldStore.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.fieldStore.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.fieldStore.isListLoading(this.storeId);
+  readonly listError = this.fieldStore.selectListError(this.storeId);
   deleteLoading = signal(false);
 
   private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
@@ -120,15 +128,17 @@ export class FieldList {
     }
   }
 
-  delete(data: FieldDto): void {
+  delete(data: FieldView): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.FieldService.delete(data.id)
-      .pipe(finalize(() => this.deleteLoading.set(false)))
+    defer(() => this.FieldService.delete(data.id))
+      .pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef), finalize(() => this.deleteLoading.set(false)))
       .subscribe({
         next: () => {
           this.messageService.success('واحد باموفقیت حذف شد');
           this.refreshList('delete');
         },
+        error: (error: unknown) => this.errors.handleError(error),
       });
   }
 

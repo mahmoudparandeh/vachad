@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ErrorHandler,
   effect,
   inject,
   input,
@@ -20,14 +21,15 @@ import { NzImageModule, NzImageService } from 'ng-zorro-antd/image';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
-import { finalize, take } from 'rxjs';
+import { defer, finalize, take, takeUntil } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
-import { BearerPipe } from '../../../../../core/pipe/bearer.pipe';
+import { BearerPipe } from '../../../../../pattern/file-preview/bearer.pipe';
 import { ConfigStore } from '../../../../../core/store/config.store';
+import { SessionService } from '../../../../../core/service/session.service';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { UserActionEvent, UserDto, UserRequest } from '../../../model/user.model';
+import { UserActionEvent, UserView, UserRequest } from '../../../model/user.model';
 import { UserStatusColorPipe, UserStatusPipe } from '../../../pipe/user-pipes';
 import { UserService } from '../../../service/user';
 import { UserStore } from '../../../store/user.store';
@@ -53,7 +55,7 @@ export class UserList implements OnChanges {
   readonly filters = input<Partial<UserRequest>>();
 
   readonly actionSelected = output<UserActionEvent>();
-  readonly selectionChange = output<UserDto[]>();
+  readonly selectionChange = output<UserView[]>();
 
   storeId = 'user-list';
   pageIndex = 1;
@@ -66,6 +68,8 @@ export class UserList implements OnChanges {
   protected readonly adminDownloadUrl = environment.adminDownloadUrl;
   protected readonly configStore = inject(ConfigStore);
   private readonly userService = inject(UserService);
+  private readonly session = inject(SessionService);
+  private readonly errors = inject(ErrorHandler);
   private readonly messageService = inject(NzMessageService);
   private readonly imageService = inject(NzImageService);
   private readonly bearerPipe = inject(BearerPipe);
@@ -73,9 +77,10 @@ export class UserList implements OnChanges {
   private readonly userStore = inject(UserStore);
 
   protected readonly unavailableAvatarUrls = signal<ReadonlySet<string>>(new Set());
-  data: Signal<UserDto[] | undefined> = this.userStore.selectListData(this.storeId);
+  data: Signal<UserView[] | undefined> = this.userStore.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.userStore.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.userStore.isListLoading(this.storeId);
+  readonly listError = this.userStore.selectListError(this.storeId);
   siteRoles = computed(() => this.configStore.siteRoles());
   deleteLoading = signal(false);
 
@@ -155,9 +160,7 @@ export class UserList implements OnChanges {
   }
 
   getData(): void {
-    if (!this.loading()) {
-      this.userStore.loadList({ storeId: this.storeId, params: this.request });
-    }
+    this.userStore.loadList({ storeId: this.storeId, params: this.request });
   }
 
   clearAllSelected(): void {
@@ -198,16 +201,21 @@ export class UserList implements OnChanges {
     }
   }
 
-  delete(data: UserDto): void {
+  delete(data: UserView): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.userService
-      .delete(data.id)
-      .pipe(finalize(() => this.deleteLoading.set(false)))
+    defer(() => this.userService.delete(data.id))
+      .pipe(
+        takeUntil(this.session.requestsCancelled$),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.deleteLoading.set(false)),
+      )
       .subscribe({
         next: () => {
           this.messageService.success('کاربر باموفقیت حذف شد');
           this.refreshList('delete');
         },
+        error: (error: unknown) => this.errors.handleError(error),
       });
   }
 

@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  DestroyRef,
+  ErrorHandler,
   inject,
   input,
   output,
@@ -8,15 +10,17 @@ import {
   signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
-import { finalize } from 'rxjs';
+import { defer, finalize, takeUntil } from 'rxjs';
+import { SessionService } from '../../../../../core/service/session.service';
 import { Action } from '../../../../../core/model/action';
 import { PaginationMeta } from '../../../../../core/model/pagination';
 import { ConfigStore } from '../../../../../core/store/config.store';
 import { IconComponent } from '../../../../../ui/icon/icon.component';
-import { PostActionEvent, PostDto, PostRequest } from '../../../model/post.model';
+import { PostActionEvent, PositionView, PostRequest } from '../../../model/post.model';
 import { PostStatusColorPipe, PostStatusPipe } from '../../../pipe/post-pipes';
 import { PostService } from '../../../service/post';
 import { PostStore } from '../../../store/post.store';
@@ -30,7 +34,7 @@ export class PostList {
   readonly filters = input<Partial<PostRequest>>();
 
   readonly actionSelected = output<PostActionEvent>();
-  readonly selectionChange = output<PostDto[]>();
+  readonly selectionChange = output<PositionView[]>();
 
   storeId = 'configurationn-unit';
   pageIndex = 1;
@@ -44,9 +48,13 @@ export class PostList {
   private readonly postService = inject(PostService);
   private readonly messageService = inject(NzMessageService);
   private readonly postStore = inject(PostStore);
-  data: Signal<PostDto[] | undefined> = this.postStore.selectListData(this.storeId);
+  private readonly session = inject(SessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
+  data: Signal<PositionView[] | undefined> = this.postStore.selectListData(this.storeId);
   meta: Signal<PaginationMeta | undefined> = this.postStore.selectListMeta(this.storeId);
   loading: Signal<boolean | undefined> = this.postStore.isListLoading(this.storeId);
+  readonly listError = this.postStore.selectListError(this.storeId);
   deleteLoading = signal(false);
 
   private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
@@ -120,16 +128,17 @@ export class PostList {
     }
   }
 
-  delete(data: PostDto): void {
+  delete(data: PositionView): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
-    this.postService
-      .delete(data.id)
-      .pipe(finalize(() => this.deleteLoading.set(false)))
+    defer(() => this.postService.delete(data.id))
+      .pipe(takeUntil(this.session.requestsCancelled$), takeUntilDestroyed(this.destroyRef), finalize(() => this.deleteLoading.set(false)))
       .subscribe({
         next: () => {
           this.messageService.success('سمت باموفقیت حذف شد');
           this.refreshList('delete');
         },
+        error: (error: unknown) => this.errors.handleError(error),
       });
   }
 

@@ -6,7 +6,8 @@ import { Injectable } from '@angular/core';
 
 export type ExcelCellType = 'string' | 'number' | 'boolean' | 'date';
 
-export interface ExcelColumn<T = any> {
+export type ExcelCellValue = string | number | boolean | Date | null | undefined;
+export interface ExcelColumn<T = unknown> {
   /** Property path on the row object. Dot notation supported: 'parent.name' */
   key: string;
   /** Header text shown in the Excel file (also used to match columns on import) */
@@ -18,11 +19,11 @@ export interface ExcelColumn<T = any> {
   /** Import: fail the row if the cell is empty */
   required?: boolean;
   /** Export: transform the value before it is written (e.g. enum -> label) */
-  exportFn?: (value: any, row: T) => string | number | boolean | Date | null | undefined;
+  exportFn?: (value: unknown, row: T) => ExcelCellValue;
   /** Import: transform the (already coerced) value (e.g. label -> enum) */
-  importFn?: (value: any, rawRow: Record<string, any>) => any;
+  importFn?: (value: ExcelCellValue, rawRow: Record<string, unknown>) => unknown;
   /** Import: return an error message, or null when valid */
-  validate?: (value: any, row: Partial<T>) => string | null;
+  validate?: (value: unknown, row: Partial<T>) => string | null;
   /** Static, user-facing guidance; never include imported values or exception details. */
   importErrorMessage?: string;
   /** Previously documented/exported header names accepted on import. */
@@ -143,7 +144,7 @@ export class ExcelService {
    * Read an Excel/CSV file and map it to typed objects using the column config.
    * Columns are matched by header text, so column order in the file doesn't matter.
    */
-  async importFromExcel<T = Record<string, any>>(
+  async importFromExcel<T = Record<string, unknown>>(
     file: File,
     columns: ExcelColumn<T>[],
     options: ExcelImportOptions = {},
@@ -179,7 +180,7 @@ export class ExcelService {
     if (!ws) throw new Error('Sheet not found in the file');
 
     // blankrows: true keeps Excel row numbers aligned with array indexes
-    const matrix = XLSX.utils.sheet_to_json<any[]>(ws, {
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, {
       header: 1,
       defval: null,
       blankrows: true,
@@ -212,8 +213,8 @@ export class ExcelService {
       }
 
       const excelRow = r + 1;
-      const item: any = {};
-      const rawRow: Record<string, any> = {};
+      const item: Record<string, unknown> = {};
+      const rawRow: Record<string, unknown> = {};
       let rowHasError = false;
 
       for (const col of columns) {
@@ -221,16 +222,16 @@ export class ExcelService {
         rawRow[col.header] = raw;
 
         try {
-          let value = this.coerce(raw, col.type ?? 'string');
+          let value: unknown = this.coerce(raw, col.type ?? 'string');
 
           if (col.required && (value === null || value === '')) {
             throw new Error('Required value is missing');
           }
-          if (col.importFn && value !== null) value = col.importFn(value, rawRow);
+          if (col.importFn && value !== null) value = col.importFn(this.coerce(raw, col.type ?? 'string'), rawRow);
 
           this.setByPath(item, col.key, value);
 
-          const validationError = col.validate?.(value, item);
+          const validationError = col.validate?.(value, item as Partial<T>);
           if (validationError) throw new Error(validationError);
         } catch (e) {
           rowHasError = true;
@@ -272,7 +273,7 @@ export class ExcelService {
     });
   }
 
-  private coerce(value: any, type: ExcelCellType): any {
+  private coerce(value: unknown, type: ExcelCellType): ExcelCellValue {
     if (value === null || value === undefined || value === '') return null;
 
     switch (type) {
@@ -322,15 +323,18 @@ export class ExcelService {
     return name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Sheet1';
   }
 
-  private getByPath(obj: any, path: string): any {
-    return path.split('.').reduce((acc, k) => (acc == null ? acc : acc[k]), obj);
+  private getByPath(obj: unknown, path: string): unknown {
+    return path.split('.').reduce<unknown>((value, key) =>
+      value !== null && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined, obj);
   }
 
-  private setByPath(obj: any, path: string, value: any): void {
+  private setByPath(obj: Record<string, unknown>, path: string, value: unknown): void {
     const keys = path.split('.');
     let cur = obj;
     for (let i = 0; i < keys.length - 1; i++) {
-      cur = cur[keys[i]] ??= {};
+      const child = cur[keys[i]] ??= {};
+      if (typeof child !== 'object' || child === null) throw new Error('Invalid nested column path');
+      cur = child as Record<string, unknown>;
     }
     cur[keys[keys.length - 1]] = value;
   }

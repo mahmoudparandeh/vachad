@@ -7,7 +7,7 @@ import { FilterService } from '../../../../../pattern/filter/services/filter.ser
 import { IconComponent } from '../../../../../ui/icon/icon.component';
 import { SearchInputComponent } from '../../../../../ui/search-input/search-input';
 import { PostStatus } from '../../../model/post.enum';
-import { PostDto, PostRequest } from '../../../model/post.model';
+import { PositionView, PostRequest } from '../../../model/post.model';
 import { buildFilterConfig } from '../../company/company-action-bar/company-filter-config';
 
 @Component({
@@ -23,7 +23,7 @@ import { buildFilterConfig } from '../../company/company-action-bar/company-filt
 })
 export class PostActionBar {
   newDrawerOpen = model<boolean>();
-  selectedPosts = input<PostDto[]>();
+  selectedPosts = input<PositionView[]>();
   clearAllSelected = output();
   filterChanged = output<Partial<PostRequest>>();
   onNewPost = output();
@@ -39,7 +39,7 @@ export class PostActionBar {
   }
 
   showFilterContainer(): void {
-    this.showFilter.update((value) => (value = true));
+    this.showFilter.set(true);
   }
 
   filterApplied($event: FilterResult[]): void {

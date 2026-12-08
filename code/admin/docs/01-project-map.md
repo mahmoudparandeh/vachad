@@ -1,58 +1,23 @@
-# Project map and boundaries
+# نقشهٔ پروژه و مرزها
 
-## Application shape
+مرجع تفصیلی و جدول مهاجرت در [ARCHITECTURE.md](./ARCHITECTURE.md) و فهرست واقعی همهٔ فایل‌ها/وابستگی‌ها در [architecture-inventory.json](./architecture-inventory.json) است. این سند جایگزین گزارش قدیمی «کلاینت تولیدی پیدا نشد» شده است.
 
-```text
-src/
-  main.ts
-  app/
-    app.ts, app.html, app.config.ts, app.routes.ts
-    core/
-    layout/
-    ui/
-    pattern/
-    feature/
-  environments/
-  assets/
-```
+| پوشه | مسئولیت جاری |
+| --- | --- |
+| app، main | راه‌اندازی، provider، guard و lazy route |
+| core/api | قرارداد/کلاینت تولیدی، انتقال خصوصی، خطای امن |
+| core/auth، service/session*، interceptor | احراز هویت، نشست معتبر، refresh و هماهنگی تب‌ها |
+| core/access-control، references، companies، people، files | پیاده‌سازی یکتای سرویس API هر دامنه |
+| core/state | چرخهٔ مشترک snapshotهای نمایشی و query رابط |
+| core/store | وضعیت عمومی دستگاه و cache نقش |
+| layout | پوسته و منوی رومیزی/موبایل، مستقل از ویژگی |
+| feature/auth | ورود، OTP، تعیین/بازیابی رمز و انتخاب نقش |
+| feature/configuration | City، Unit، Post، Field، Role، Company اصلی |
+| feature/user | Admin، Personnel و همراهان تودرتوی اصلی |
+| feature/dashboard | صفحهٔ داشبورد فعلی، بدون سرویس/آمار فرضی |
+| pattern | filter، confirm، Excel، person-editor، cropper، upload، user-form و تاریخ |
+| ui | icon، search-input و کنترل/pipe عمومی مستقل از سرویس برنامه |
 
-## Responsibility map
+جهت وابستگی از خاص به مشترک است: feature به همان feature/core/pattern/ui، pattern به core/ui/pattern، layout به core/pattern/ui، core به core و ui به ui. هیچ feature از پیاده‌سازی feature همسایه استفاده نمی‌کند. app فقط route ویژگی را lazy بارگذاری می‌کند. `environment.develop.ts` با file replacement CLI وارد می‌شود؛ نبود مسیر import در AST به معنی حذف آن نیست.
 
-| Area | Verified responsibility | Key paths |
-| --- | --- | --- |
-| `app` | Bootstrap-facing shell, root routes, and provider composition. | [`src/app/app.ts`](../src/app/app.ts), [`app.config.ts`](../src/app/app.config.ts), [`app.routes.ts`](../src/app/app.routes.ts) |
-| `core` | Cross-cutting guards, interceptor, session, device detection, pipes, models, stores, and utilities. | [`src/app/core`](../src/app/core) |
-| `layout` | Eager visual frame: desktop/mobile header, sidebar, main outlet, and footer. | [`src/app/layout`](../src/app/layout) |
-| `feature` | User-facing business flows. Current route features include auth, configuration, and dashboard. | [`src/app/feature`](../src/app/feature) |
-| `ui` | Generic reusable controls such as icon, upload, search, breadcrumb, and bottom sheet. | [`src/app/ui`](../src/app/ui) |
-| `pattern` | Reusable business interaction patterns: filtering, confirmation, and Excel import/export. | [`src/app/pattern`](../src/app/pattern) |
-| `environment` | Build-time API URL/version values. | [`src/environments`](../src/environments) |
-| `shared` | No directory with this name was found. Do not create a broad catch-all folder without a specific reuse case. | — |
-| generated API | No generated client was found in the admin. Current feature services call `HttpClient` directly. | [`feature/auth/service/auth.ts`](../src/app/feature/auth/service/auth.ts), [`feature/configuration/service/city.ts`](../src/app/feature/configuration/service/city.ts) |
-
-## Route boundaries
-
-The root route configuration lazy-loads:
-
-- [`feature/auth/auth.routes.ts`](../src/app/feature/auth/auth.routes.ts)
-- [`feature/configuration/configuration.routes.ts`](../src/app/feature/configuration/configuration.routes.ts)
-- [`feature/dashboard/dashboard.routes.ts`](../src/app/feature/dashboard/dashboard.routes.ts)
-
-The configuration feature currently places company, unit, post, city, field, and role containers in one tabbed page. Those containers are imported by [`configuration.ts`](../src/app/feature/configuration/page/configuration/configuration.ts), rather than being separate child routes.
-
-## Dependency direction
-
-**Verified strength:** features use `ui` and `pattern` building blocks, and the app has a recognizable core/layout/feature separation.
-
-**Verified limitation:** [`SessionService`](../src/app/core/service/session.service.ts) imports `AuthService` and auth models from `feature/auth`. This makes a core service depend on feature implementation and weakens lazy-feature isolation.
-
-**Guidance:** keep the dependency direction from specific to general:
-
-```text
-feature -> pattern/ui/core -> Angular or third-party libraries
-layout  -> ui/core
-app     -> layout/core/feature route declarations
-```
-
-Do not make `core` import feature implementation. A future boundary rule should enforce this direction.
-
+`npm run audit:architecture` همهٔ importهای ایستا، export و dynamic import را با resolution واقعی TypeScript ثبت می‌کند. `npm run lint` و `npm run check:architecture` جهت وابستگی، حمل‌ونقل، any و چرخه‌های type/runtime را کنترل می‌کنند. test factoryهای `testing/` و specها خارج از مرز تولید هستند.
