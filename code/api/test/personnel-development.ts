@@ -275,10 +275,10 @@ async function main() {
           path[method] ? [path[method]] : [],
         ),
       );
-      assert.equal(operations.length, COMPANIONS ? 106 : 100);
-      assert.equal(new Set(operations.map((op) => op.operationId)).size, COMPANIONS ? 106 : 100);
+      assert.equal(operations.length, 98);
+      assert.equal(new Set(operations.map((op) => op.operationId)).size, 98);
       await call('GET', '/api/v1/health', 200, undefined, false);
-      await call('GET', '/api/v1/personnel', 401, undefined, false);
+      await call('GET', '/api/v1/admin/personnel', 401, undefined, false);
       const login = await call(
         'POST',
         '/api/v1/admin/auth/login/password',
@@ -294,35 +294,35 @@ async function main() {
       try {
         const me = await call('GET', '/api/v1/admin/auth/me', 200);
         assert.ok((me.data as { permissions: string[] }).permissions.includes('personnel.read'));
-        const list = await call('GET', '/api/v1/personnel', 200);
-        const all = await call('GET', '/api/v1/personnel/all', 200);
+        const list = await call('GET', '/api/v1/admin/personnel', 200);
+        const all = await call('GET', '/api/v1/admin/personnel/all', 200);
         assert.equal(
           (list.data as { meta: { total: number } }).meta.total,
           evidence.afterSeed.tables.personnel_profiles!.count,
         );
         assert.ok(Array.isArray(all.data));
         if (COMPANIONS) {
-          const companions = await call('GET', '/api/v1/personnel-companions', 200);
+          const companions = await call('GET', '/api/v1/admin/personnel-companions', 200);
           assert.equal(
             (companions.data as { meta: { total: number } }).meta.total,
             evidence.afterSeed.tables.personnel_companions!.count,
           );
-          await call('GET', '/api/v1/personnel-companions/all', 400);
+          await call('GET', '/api/v1/admin/personnel-companions/all', 400);
           await call(
             'GET',
-            '/api/v1/personnel-companions/all?parentId=01900000-0000-4000-8000-000000000001',
+            '/api/v1/admin/personnel-companions/all?parentId=01900000-0000-4000-8000-000000000001',
             404,
           );
           await call(
             'GET',
-            '/api/v1/personnel-companions/01900000-0000-4000-8000-000000000001',
+            '/api/v1/admin/personnel-companions/01900000-0000-4000-8000-000000000001',
             404,
           );
         }
-        await call('GET', '/api/v1/personnel/01900000-0000-4000-8000-000000000001', 404);
+        await call('GET', '/api/v1/admin/personnel/01900000-0000-4000-8000-000000000001', 404);
         for (const route of ['companies', 'cities', 'units', 'positions', 'fields', 'permissions'])
-          await call('GET', `/api/v1/${route}`, 200);
-        const permissions = (await call('GET', '/api/v1/permissions', 200)).data as Array<{
+          await call('GET', `/api/v1/admin/${route}`, 200);
+        const permissions = (await call('GET', '/api/v1/admin/permissions', 200)).data as Array<{
           slug: string;
         }>;
         assert.equal(permissions.filter((p) => p.slug.startsWith(PREFIX)).length, 4);

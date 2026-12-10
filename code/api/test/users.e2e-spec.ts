@@ -76,7 +76,7 @@ describeWithDatabase('Users module (e2e)', () => {
     createdPhone = generatePhone();
 
     const response = await request(server())
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(adminToken))
       .field('firstName', 'علی')
       .field('lastName', 'رضایی')
@@ -99,7 +99,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('rejects a duplicate national code', async () => {
     const response = await request(server())
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(adminToken))
       .field('firstName', 'رضا')
       .field('lastName', 'کریمی')
@@ -113,7 +113,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('rejects an invalid national code before touching the database', async () => {
     const response = await request(server())
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(adminToken))
       .field('firstName', 'رضا')
       .field('lastName', 'کریمی')
@@ -127,7 +127,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('lists users with search, pagination metadata and filters', async () => {
     const response = await request(server())
-      .get('/api/v1/users')
+      .get('/api/v1/admin/users')
       .query({
         search: createdPhone,
         page: 1,
@@ -147,7 +147,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('returns a single user by id', async () => {
     const response = await request(server())
-      .get(`/api/v1/users/${createdUser.id}`)
+      .get(`/api/v1/admin/users/${createdUser.id}`)
       .set(bearer(adminToken))
       .expect(200);
 
@@ -156,7 +156,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('patches only allow-listed fields', async () => {
     const response = await request(server())
-      .patch(`/api/v1/users/${createdUser.id}`)
+      .patch(`/api/v1/admin/users/${createdUser.id}`)
       .set(bearer(adminToken))
       .send({ firstName: 'حسن' })
       .expect(200);
@@ -166,7 +166,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('rejects status changes through the generic PATCH route', async () => {
     const response = await request(server())
-      .patch(`/api/v1/users/${createdUser.id}`)
+      .patch(`/api/v1/admin/users/${createdUser.id}`)
       .set(bearer(adminToken))
       .send({ status: UserStatus.INACTIVE })
       .expect(400);
@@ -192,7 +192,7 @@ describeWithDatabase('Users module (e2e)', () => {
     });
 
     await request(server())
-      .patch(`/api/v1/users/${createdUser.id}/status`)
+      .patch(`/api/v1/admin/users/${createdUser.id}/status`)
       .set(bearer(adminToken))
       .send({ status: UserStatus.INACTIVE })
       .expect(200);
@@ -207,10 +207,10 @@ describeWithDatabase('Users module (e2e)', () => {
     expect(storedSession.revokedAt).not.toBeNull();
     expect(storedToken.revokedAt).not.toBeNull();
 
-    await request(server()).get(`/api/v1/users/${createdUser.id}`).set(bearer(token)).expect(401);
+    await request(server()).get(`/api/v1/admin/users/${createdUser.id}`).set(bearer(token)).expect(401);
 
     await request(server())
-      .patch(`/api/v1/users/${createdUser.id}/status`)
+      .patch(`/api/v1/admin/users/${createdUser.id}/status`)
       .set(bearer(adminToken))
       .send({ status: UserStatus.ACTIVE })
       .expect(200);
@@ -219,28 +219,28 @@ describeWithDatabase('Users module (e2e)', () => {
   it('soft deletes a user, hides it from reads and rejects its token', async () => {
     const token = await signAccessToken(app, createdUser.id);
     await request(server())
-      .delete(`/api/v1/users/${createdUser.id}`)
+      .delete(`/api/v1/admin/users/${createdUser.id}`)
       .set(bearer(adminToken))
       .expect(200);
 
     await request(server())
-      .get(`/api/v1/users/${createdUser.id}`)
+      .get(`/api/v1/admin/users/${createdUser.id}`)
       .set(bearer(adminToken))
       .expect(404);
 
-    await request(server()).get(`/api/v1/users/${createdUser.id}`).set(bearer(token)).expect(401);
+    await request(server()).get(`/api/v1/admin/users/${createdUser.id}`).set(bearer(token)).expect(401);
   });
 
   it('restores the soft-deleted user and rejects restoring twice', async () => {
     const restored = await request(server())
-      .post(`/api/v1/users/${createdUser.id}/restore`)
+      .post(`/api/v1/admin/users/${createdUser.id}/restore`)
       .set(bearer(adminToken))
       .expect(200);
 
     expect((restored.body as Envelope<UserResponse>).data.deletedAt).toBeNull();
 
     const response = await request(server())
-      .post(`/api/v1/users/${createdUser.id}/restore`)
+      .post(`/api/v1/admin/users/${createdUser.id}/restore`)
       .set(bearer(adminToken))
       .expect(400);
 
@@ -249,7 +249,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
   it('creates a user with an avatar and links the file to the owner', async () => {
     const response = await request(server())
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(adminToken))
       .field('firstName', 'سارا')
       .field('lastName', 'محمدی')
@@ -269,7 +269,7 @@ describeWithDatabase('Users module (e2e)', () => {
 
     const token = await signAccessToken(app, user.id);
     await request(server())
-      .get(`/api/v1/files/private/${user.avatar!.id}`)
+      .get(`/api/v1/admin/files/private/${user.avatar!.id}`)
       .set(bearer(token))
       .expect(200);
   });

@@ -33,7 +33,7 @@ import { CompaniesService } from './companies.service';
 @ApiTags('شرکت‌ها')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('companies')
+@Controller('admin/companies')
 export class CompaniesController {
   constructor(private readonly service: CompaniesService) {}
 

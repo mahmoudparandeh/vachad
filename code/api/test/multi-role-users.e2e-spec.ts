@@ -23,7 +23,7 @@ describe('Multi-role user administration', () => {
   async function actor() {
     const account = await multiRoleAccount(app, [Object.values(PERMISSIONS)]);
     const login = await http()
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const tokens = await completeAdminRole(
@@ -40,12 +40,12 @@ describe('Multi-role user administration', () => {
     const roleIds = target.roles.map((role) => role.id);
     const identity = personInput();
     await http()
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(admin.tokens.accessToken))
       .send({ person: identity, user: { roleIds: [roleIds[0], roleIds[0]] } })
       .expect(400);
     await http()
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(admin.tokens.accessToken))
       .send({ person: identity, user: { roleIds, roleId: roleIds[0] } })
       .expect(400);
@@ -53,7 +53,7 @@ describe('Multi-role user administration', () => {
       0,
     );
     const created = await http()
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(admin.tokens.accessToken))
       .send({ person: identity, user: { roleIds } })
       .expect(201);
@@ -72,7 +72,7 @@ describe('Multi-role user administration', () => {
     const where = { userId: target.user.id };
     const original = await prisma.base.userRole.findMany({ where, orderBy: { id: 'asc' } });
     await http()
-      .patch(`/api/v1/users/${target.user.id}`)
+      .patch(`/api/v1/admin/users/${target.user.id}`)
       .set(bearer(admin.tokens.accessToken))
       .send({ user: {} })
       .expect(200);
@@ -80,7 +80,7 @@ describe('Multi-role user administration', () => {
       original,
     );
     await http()
-      .patch(`/api/v1/users/${target.user.id}`)
+      .patch(`/api/v1/admin/users/${target.user.id}`)
       .set(bearer(admin.tokens.accessToken))
       .send({ user: { roleIds: target.roles.map((role) => role.id) } })
       .expect(200);
@@ -88,13 +88,13 @@ describe('Multi-role user administration', () => {
       original,
     );
     await http()
-      .patch(`/api/v1/users/${target.user.id}`)
+      .patch(`/api/v1/admin/users/${target.user.id}`)
       .set(bearer(admin.tokens.accessToken))
       .send({ user: { roleIds: [] } })
       .expect(200);
     expect(await prisma.base.userRole.count({ where: { ...where, deletedAt: null } })).toBe(0);
     await http()
-      .patch(`/api/v1/users/${target.user.id}`)
+      .patch(`/api/v1/admin/users/${target.user.id}`)
       .set(bearer(admin.tokens.accessToken))
       .send({ user: { roleIds: target.roles.map((role) => role.id) } })
       .expect(200);
@@ -117,7 +117,7 @@ describe('Multi-role user administration', () => {
     ]);
     const target = await multiRoleAccount(app, [['users.read']]);
     const login = await http()
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const tokens = await completeAdminRole(
@@ -126,7 +126,7 @@ describe('Multi-role user administration', () => {
       account.roles[0]!.id,
     );
     await http()
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(tokens.accessToken))
       .send({ person: personInput(), user: { roleIds: [target.roles[0]!.id] } })
       .expect(403);
@@ -139,7 +139,7 @@ describe('Multi-role user administration', () => {
       data: { deletedAt: new Date() },
     });
     const response = await http()
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(403);
     expect(response.body as unknown).toMatchObject({ code: 'NO_USABLE_ROLES' });

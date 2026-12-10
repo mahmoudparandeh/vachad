@@ -1,0 +1,18 @@
+<nz-table #table [nzData]="data()" [nzFrontPagination]="false" [nzShowPagination]="paginated()"
+  [nzTotal]="total()" [nzPageIndex]="pageIndex()" [nzPageSize]="pageSize()" [nzShowSizeChanger]="true"
+  [nzPageSizeOptions]="[20, 50, 100]" [nzScroll]="{ x: 'max-content' }" nzSize="middle"
+  (nzPageIndexChange)="pageChanged.emit($event)" (nzPageSizeChange)="pageSizeChanged.emit($event)">
+  <caption class="sr-only">{{ caption() }}</caption>
+  <thead><tr><th scope="col">ردیف</th>
+    @for (column of columns(); track column) { <th scope="col">{{ column }}</th> }
+    @if (actions()) { <th scope="col">عملیات</th> }
+  </tr></thead>
+  <tbody>
+    @for (row of table.data; track row.id; let i = $index) {
+      <tr><td class="muted">{{ i + 1 + (pageIndex() - 1) * pageSize() }}</td>
+        @for (cell of row.cells; track $index) { <td dir="rtl">@if (cell.status) { <nz-tag>{{ cell.text }}</nz-tag> } @else { <bdi [dir]="cell.direction ?? 'rtl'">{{ cell.text }}</bdi> }</td> }
+        @if (actions()) { <td><button nz-button nzType="link" type="button" (click)="selected.emit(row.id)">جزئیات و ویرایش ←</button></td> }
+      </tr>
+    }
+  </tbody>
+</nz-table>

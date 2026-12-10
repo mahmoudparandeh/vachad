@@ -209,7 +209,7 @@ export async function completeAdminRole(
   if (selection.requiresRoleSelection !== true || !selection.selectionToken || !selection.roles[0])
     throw new Error('Expected restricted admin role-selection response');
   const response = await request(app.getHttpServer() as Server)
-    .post('/api/v1/auth/select-role')
+    .post('/api/v1/admin/auth/select-role')
     .send({
       selectionToken: selection.selectionToken,
       roleId: selectedRoleId ?? selection.roles[0].id,

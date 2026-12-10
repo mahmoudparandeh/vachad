@@ -1,0 +1,87 @@
+<main class="auth-page">
+  <aside class="auth-story">
+    <a class="brand" routerLink="/auth/login"><span class="brand-mark">و</span><span>واچاد<small>سامانه یکپارچه مدیریت سازمان</small></span></a>
+    <div>
+      <span class="eyebrow">مدیریت روشن، ارتباط یکپارچه</span>
+      <h1>همهٔ سازمان،<br />در یک فضای منظم.</h1>
+      <p>پرسنل، شرکت‌ها و دسترسی‌ها را از یک محیط امن و یکپارچه مدیریت کنید.</p>
+      <div class="auth-visual">
+        <div><nz-icon nzType="team" /><strong>منابع انسانی</strong><small>اطلاعات یکپارچهٔ پرسنل و همراهان</small></div>
+        <div><nz-icon nzType="safety-certificate" /><strong>دسترسی هدفمند</strong><small>هر نشست، یک نقش فعال</small></div>
+        <div><nz-icon nzType="bank" /><strong>ساختار سازمانی</strong><small>شرکت‌ها و داده‌های پایه</small></div>
+      </div>
+    </div>
+    <small>دسترسی به اطلاعات بر اساس نقش فعال شما کنترل می‌شود.</small>
+  </aside>
+  <section class="auth-form-wrap">
+    <a class="mobile-brand brand" routerLink="/auth/login">واچاد</a>
+    <div class="auth-form">
+      <span class="eyebrow">پرتال مدیریت</span>
+      <h2>{{ heading() }}</h2>
+      <p>{{ subtitle() }}</p>
+      @if (store.error()) { <div class="alert error" role="alert">{{ store.error() }}</div> }
+      @if (store.notice()) { <div class="alert info" role="status">{{ store.notice() }}</div> }
+      <form (submit)="submit($event)" novalidate>
+        @if (store.step() === 'identify') {
+          <label for="nationalCode">کد ملی <span class="required">*</span></label>
+          <input nz-input id="nationalCode" inputmode="numeric" autocomplete="username" dir="ltr"
+            [formField]="form.nationalCode" [attr.aria-invalid]="submitted() && !nationalValid()"
+            aria-describedby="national-help" />
+          <small id="national-help">کد ملی ۱۰ رقمی حساب مدیریتی خود را وارد کنید.</small>
+          @if (submitted() && !nationalValid()) { <p class="field-error" role="alert">کد ملی ۱۰ رقمی معتبر با رقم کنترل درست وارد کنید.</p> }
+        } @else {
+          <div class="identity-summary"><span>کد ملی <b dir="ltr">{{ store.nationalCode() }}</b></span>
+            <button nz-button nzType="link" type="button" [disabled]="store.busy()" (click)="restart()">ویرایش کد ملی</button>
+          </div>
+        }
+        @if (store.step() === 'verify') {
+          <vc-otp-input [formField]="form.code" />
+          @if (submitted() && !validCode()) { <p id="otp-error" class="field-error" role="alert">کد تأیید ۶ رقمی را وارد کنید.</p> }
+          <p class="otp-expiry">{{ otpWait() > 0 ? 'اعتبار کد: ' + otpWait() + ' ثانیه' : 'اعتبار کد پایان یافته است. کد تازه دریافت کنید.' }}</p>
+        }
+        @if (store.step() === 'password' || store.step() === 'newPassword') {
+          <label for="password">{{ store.step() === 'newPassword' ? 'رمز عبور جدید' : 'رمز عبور' }} <span class="required">*</span></label>
+          <input nz-input id="password" type="password" [autocomplete]="store.step() === 'newPassword' ? 'new-password' : 'current-password'"
+            dir="ltr" [formField]="form.password"
+            [attr.aria-invalid]="submitted() && (!credentials().password || passwordTooLong() || (store.step() === 'newPassword' && passwordTooShort()))"
+            aria-describedby="password-help" />
+          @if (submitted() && !credentials().password) { <p class="field-error" role="alert">رمز عبور را وارد کنید.</p> }
+          @if (submitted() && passwordTooLong()) { <p class="field-error" role="alert">رمز عبور باید حداکثر ۷۲ بایت باشد.</p> }
+        }
+        @if (store.step() === 'newPassword') {
+          <label for="confirm">تکرار رمز عبور <span class="required">*</span></label>
+          <input nz-input id="confirm" type="password" autocomplete="new-password" [formField]="form.confirmation" dir="ltr"
+            [attr.aria-invalid]="submitted() && confirmation() !== credentials().password" />
+          <small id="password-help">حداقل {{ minimumPasswordLength }} نویسه و حداکثر ۷۲ بایت؛ سیاست نهایی سرویس نیز بررسی می‌شود.</small>
+          @if (submitted() && passwordTooShort()) { <p class="field-error" role="alert">رمز جدید باید حداقل {{ minimumPasswordLength }} نویسه باشد.</p> }
+          @if (store.passwordError()) { <p class="field-error" role="alert">{{ store.passwordError() }}</p> }
+          @if (submitted() && confirmation() !== credentials().password) { <p class="field-error" role="alert">تکرار رمز با رمز جدید یکسان نیست.</p> }
+        }
+        @if (store.step() === 'password') { <small id="password-help">رمز فعلی حساب را وارد کنید یا از ورود پیامکی استفاده کنید.</small> }
+        @if (store.step() !== 'otpUnavailable') {
+          <button nz-button nzType="primary" class="full-width" type="submit" [nzLoading]="store.busy()"
+            [disabled]="store.busy() || (store.step() === 'verify' && otpWait() === 0)">
+            {{ store.step() === 'identify' ? 'ادامه' : store.step() === 'verify' ? 'تأیید و ادامه' : store.step() === 'newPassword' ? 'ثبت رمز جدید' : store.step() === 'password' ? 'ورود به حساب' : 'دریافت کد تأیید' }}
+            <nz-icon nzType="arrow-left" aria-hidden="true" />
+          </button>
+        }
+      </form>
+      <div class="auth-actions">
+        @if (store.step() === 'password') {
+          <button type="button" class="text-button" [disabled]="store.busy()" (click)="mode('otp')">ورود با کد پیامکی</button>
+          <button type="button" class="text-button" [disabled]="store.busy()" (click)="mode('forgot')">فراموشی رمز عبور</button>
+          <button type="button" class="text-button" [disabled]="store.busy()" (click)="mode('first')">تنظیم رمز نخستین ورود</button>
+        } @else if (store.step() === 'verify') {
+          <button type="button" class="text-button" (click)="resend()" [disabled]="store.busy() || resendWait() > 0">{{ resendWait() > 0 ? 'ارسال دوباره تا ' + resendWait() + ' ثانیه' : 'ارسال دوباره کد' }}</button>
+          <button type="button" class="text-button" [disabled]="store.busy()" (click)="mode('password')">بازگشت به ورود</button>
+        } @else if (store.step() === 'otpUnavailable') {
+          <button nz-button type="button" (click)="mode('first')">تنظیم رمز نخستین ورود</button>
+          <button type="button" class="text-button" (click)="mode('password')">بازگشت به ورود</button>
+        } @else if (store.step() === 'newPassword') {
+          <button type="button" class="text-button" [disabled]="store.busy()" (click)="mode('password')">بازگشت به ورود</button>
+        }
+      </div>
+      <p class="auth-foot"><nz-icon nzType="safety-certificate" /> پس از تأیید هویت، نقش خود را انتخاب خواهید کرد.</p>
+    </div>
+  </section>
+</main>

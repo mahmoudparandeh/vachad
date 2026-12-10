@@ -38,7 +38,7 @@ import { UnitsService } from './units.service';
 @ApiTags('واحدها')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('units')
+@Controller('admin/units')
 export class UnitsController {
   constructor(private readonly service: UnitsService) {}
 

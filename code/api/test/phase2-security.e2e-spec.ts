@@ -47,7 +47,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
 
   it('rejects password in administrative user creation', async () => {
     await request(app.getHttpServer() as Server)
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(token))
       .send({
         firstName: 'کاربر',
@@ -65,11 +65,11 @@ describe('Phase 2 security boundaries (e2e)', () => {
     const reader = await createTestUser(prisma, { roleSlug: role.slug });
     const readerToken = await signAccessToken(app, reader.id);
     await request(app.getHttpServer() as Server)
-      .get('/api/v1/users?deleted=include')
+      .get('/api/v1/admin/users?deleted=include')
       .set(bearer(readerToken))
       .expect(403);
     await request(app.getHttpServer() as Server)
-      .get('/api/v1/users?deleted=only')
+      .get('/api/v1/admin/users?deleted=only')
       .set(bearer(readerToken))
       .expect(403);
   });
@@ -77,7 +77,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
   it('has no physical purge endpoint', async () => {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     await request(app.getHttpServer() as Server)
-      .delete(`/api/v1/files/${user.id}/purge`)
+      .delete(`/api/v1/admin/files/${user.id}/purge`)
       .set(bearer(token))
       .expect(404);
   });
@@ -85,7 +85,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
   it('identifies a passwordless user without returning identity data', async () => {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/auth/identify')
+      .post('/api/v1/admin/auth/identify')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     expect(response.body as unknown).toMatchObject({
@@ -99,7 +99,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
   it('replaces and removes an avatar while keeping previous bytes', async () => {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     const first = await request(app.getHttpServer() as Server)
-      .patch(`/api/v1/users/${user.id}`)
+      .patch(`/api/v1/admin/users/${user.id}`)
       .set(bearer(token))
       .attach('avatar', PNG_BUFFER, { filename: 'avatar.png', contentType: 'image/png' })
       .expect(200);
@@ -107,7 +107,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
       .avatar.id;
     const original = await prisma.base.file.findUniqueOrThrow({ where: { id: avatarId } });
     await request(app.getHttpServer() as Server)
-      .patch(`/api/v1/users/${user.id}`)
+      .patch(`/api/v1/admin/users/${user.id}`)
       .set(bearer(token))
       .send({ removeAvatar: true })
       .expect(200);
@@ -123,7 +123,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
     const replies = await Promise.all(
       Array.from({ length: 11 }, () =>
         request(app.getHttpServer() as Server)
-          .post('/api/v1/auth/identify')
+          .post('/api/v1/admin/auth/identify')
           .send({ nationalCode }),
       ),
     );
@@ -137,7 +137,7 @@ describe('Phase 2 security boundaries (e2e)', () => {
       where: { slug: SUPER_ADMIN_ROLE_SLUG },
     });
     await request(app.getHttpServer() as Server)
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(adminAccess))
       .field('firstName', 'کاربر')
       .field('lastName', 'آزمایشی')

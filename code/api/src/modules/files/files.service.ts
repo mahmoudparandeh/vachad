@@ -173,7 +173,7 @@ export class FilesService {
       // not by static middleware, so soft delete revokes the URL.
       url = `${base}/files/public/${file.filename}`;
     } else {
-      url = `${base}/files/private/${file.id}`;
+      url = `${base}/admin/files/private/${file.id}`;
     }
 
     return {

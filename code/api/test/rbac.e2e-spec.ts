@@ -74,7 +74,7 @@ describeWithDatabase('RBAC module (e2e)', () => {
 
   it('lists permissions for an administrator', async () => {
     const response = await request(server())
-      .get('/api/v1/permissions?search=users.read')
+      .get('/api/v1/admin/permissions?search=users.read')
       .set(bearer(adminToken))
       .expect(200);
 
@@ -83,13 +83,13 @@ describeWithDatabase('RBAC module (e2e)', () => {
   });
 
   it('denies permission listing to a regular user', async () => {
-    await request(server()).get('/api/v1/permissions').set(bearer(userToken)).expect(403);
+    await request(server()).get('/api/v1/admin/permissions').set(bearer(userToken)).expect(403);
   });
 
   it('creates a custom role', async () => {
     customRoleSlug = `e2e-role-${Date.now()}`;
     const response = await request(server())
-      .post('/api/v1/roles')
+      .post('/api/v1/admin/roles')
       .set(bearer(adminToken))
       .send({ name: `نقش ${customRoleSlug}`, slug: customRoleSlug, description: 'نقش آزمایشی' })
       .expect(201);
@@ -101,7 +101,7 @@ describeWithDatabase('RBAC module (e2e)', () => {
 
   it('finds the role in the paginated list', async () => {
     const response = await request(server())
-      .get('/api/v1/roles')
+      .get('/api/v1/admin/roles')
       .query({ search: customRoleSlug })
       .set(bearer(adminToken))
       .expect(200);
@@ -112,7 +112,7 @@ describeWithDatabase('RBAC module (e2e)', () => {
 
   it('updates a custom role', async () => {
     const response = await request(server())
-      .patch(`/api/v1/roles/${customRole.id}`)
+      .patch(`/api/v1/admin/roles/${customRole.id}`)
       .set(bearer(adminToken))
       .send({ name: `نقش ویرایش‌شده ${customRoleSlug}` })
       .expect(200);
@@ -122,7 +122,7 @@ describeWithDatabase('RBAC module (e2e)', () => {
 
   it('assigns a permission and grants access on the next request', async () => {
     const assigned = await request(server())
-      .post(`/api/v1/roles/${customRole.id}/permissions`)
+      .post(`/api/v1/admin/roles/${customRole.id}/permissions`)
       .set(bearer(adminToken))
       .send({ permissionIds: [usersReadPermissionId] })
       .expect(200);
@@ -132,23 +132,23 @@ describeWithDatabase('RBAC module (e2e)', () => {
     const member = await createTestUser(prisma, { roleSlug: customRoleSlug });
     const memberToken = await signAccessToken(app, member.id);
 
-    await request(server()).get('/api/v1/users').set(bearer(memberToken)).expect(200);
+    await request(server()).get('/api/v1/admin/users').set(bearer(memberToken)).expect(200);
 
     memberTokenForLater = memberToken;
   });
 
   it('revokes access immediately when the permission is removed', async () => {
     await request(server())
-      .delete(`/api/v1/roles/${customRole.id}/permissions/${usersReadPermissionId}`)
+      .delete(`/api/v1/admin/roles/${customRole.id}/permissions/${usersReadPermissionId}`)
       .set(bearer(adminToken))
       .expect(200);
 
-    await request(server()).get('/api/v1/users').set(bearer(memberTokenForLater)).expect(403);
+    await request(server()).get('/api/v1/admin/users').set(bearer(memberTokenForLater)).expect(403);
   });
 
   it('rejects assigning a permission id that does not exist', async () => {
     const response = await request(server())
-      .post(`/api/v1/roles/${customRole.id}/permissions`)
+      .post(`/api/v1/admin/roles/${customRole.id}/permissions`)
       .set(bearer(adminToken))
       .send({ permissionIds: [randomUUID()] })
       .expect(404);
@@ -163,12 +163,12 @@ describeWithDatabase('RBAC module (e2e)', () => {
     });
 
     await request(server())
-      .patch(`/api/v1/roles/${role.id}`)
+      .patch(`/api/v1/admin/roles/${role.id}`)
       .set(bearer(adminToken))
       .send({ slug: 'renamed-admin' })
       .expect(400);
 
-    await request(server()).delete(`/api/v1/roles/${role.id}`).set(bearer(adminToken)).expect(400);
+    await request(server()).delete(`/api/v1/admin/roles/${role.id}`).set(bearer(adminToken)).expect(400);
   });
 
   it('refuses to delete a role that still has users', async () => {
@@ -179,7 +179,7 @@ describeWithDatabase('RBAC module (e2e)', () => {
     await createTestUser(prisma, { roleSlug: role.slug });
 
     const response = await request(server())
-      .delete(`/api/v1/roles/${role.id}`)
+      .delete(`/api/v1/admin/roles/${role.id}`)
       .set(bearer(adminToken))
       .expect(409);
 

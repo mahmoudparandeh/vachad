@@ -1,0 +1,101 @@
+<div class="form-grid">
+    @for (field of fields(); track field.key) {
+      <div class="form-field" [class.wide]="field.kind === 'multi' || field.kind === 'textarea'">
+        <label [for]="prefix() + field.key"
+          >{{ field.label }}
+          @if (field.required) {
+            <span class="required" aria-hidden="true">*</span>
+          }
+        </label>
+        @if (form[field.key]; as control) {
+          @switch (field.kind) {
+            @case ('date') {
+              <vc-jalali-calendar
+                [id]="prefix() + field.key"
+                [formField]="control.text"
+                (validChange)="dateValidity(field.key, $event)"
+              />
+            }
+            @case ('select') {
+              <nz-select
+                class="full-width"
+                [nzId]="prefix() + field.key"
+                [formField]="control.choice"
+                nzShowSearch
+                nzAllowClear
+                nzPlaceHolder="انتخاب کنید"
+                [nzStatus]="errors()[field.key] ? 'error' : ''"
+              >
+                @for (option of field.options; track option.value) {
+                  <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+                }
+              </nz-select>
+            }
+            @case ('boolean') {
+              <nz-select
+                class="full-width"
+                [nzId]="prefix() + field.key"
+                [formField]="control.choice"
+                nzAllowClear
+                nzPlaceHolder="تعیین نشده"
+              >
+                <nz-option nzValue="true" nzLabel="فعال / بله" />
+                <nz-option nzValue="false" nzLabel="غیرفعال / خیر" />
+              </nz-select>
+            }
+            @case ('multi') {
+              <nz-select
+                class="full-width"
+                [nzId]="prefix() + field.key"
+                [formField]="control.multi"
+                nzMode="multiple"
+                nzShowSearch
+                nzAllowClear
+                nzPlaceHolder="گزینه‌ها را انتخاب کنید"
+                [nzStatus]="errors()[field.key] ? 'error' : ''"
+              >
+                @for (option of field.options; track option.value) {
+                  <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+                }
+              </nz-select>
+            }
+            @case ('number') {
+              <nz-input-number
+                class="full-width"
+                [nzId]="prefix() + field.key"
+                [formField]="control.number"
+              />
+            }
+            @case ('textarea') {
+              <textarea
+                nz-input
+                rows="4"
+                [id]="prefix() + field.key"
+                [formField]="control.text"
+                [attr.aria-describedby]="prefix() + field.key + '-help'"
+                [attr.aria-invalid]="!!errors()[field.key]"
+              ></textarea>
+            }
+            @default {
+              <input
+                nz-input
+                [id]="prefix() + field.key"
+                [formField]="control.text"
+                [attr.aria-required]="field.required ?? false"
+                [attr.aria-describedby]="prefix() + field.key + '-help'"
+                [attr.aria-invalid]="!!errors()[field.key]"
+              />
+            }
+          }
+        }
+        <div [id]="prefix() + field.key + '-help'">
+          @if (field.help) {
+            <small>{{ field.help }}</small>
+          }
+          @if (errors()[field.key]; as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
+          }
+        </div>
+      </div>
+    }
+  </div>

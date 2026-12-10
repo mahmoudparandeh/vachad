@@ -64,7 +64,7 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
 
   it('rejects access tokens without an expiry even if signed by the access key', async () => {
     const { token } = await tokenFactory('access', { noTimestamp: true });
-    await http().get('/api/v1/auth/me').set(bearer(token)).expect(401);
+    await http().get('/api/v1/admin/auth/me').set(bearer(token)).expect(401);
   });
 
   it.each([
@@ -73,14 +73,14 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
     ['wrong algorithm', { expiresIn: 60, algorithm: 'HS384' }],
   ] as const)('rejects an access token with %s', async (_name, options) => {
     const { token } = await tokenFactory('access', options);
-    await http().get('/api/v1/auth/me').set(bearer(token)).expect(401);
+    await http().get('/api/v1/admin/auth/me').set(bearer(token)).expect(401);
   });
 
   it('rejects a refresh token as an access token and an access token as refresh', async () => {
     const access = await tokenFactory();
     const refresh = await tokenFactory('refresh');
-    await http().get('/api/v1/auth/me').set(bearer(refresh.token)).expect(401);
-    await http().post('/api/v1/auth/refresh').send({ refreshToken: access.token }).expect(401);
+    await http().get('/api/v1/admin/auth/me').set(bearer(refresh.token)).expect(401);
+    await http().post('/api/v1/admin/auth/refresh').send({ refreshToken: access.token }).expect(401);
   });
 
   it.each([
@@ -102,18 +102,18 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
           expiresAt: new Date(Date.now() + 60000),
         },
       });
-      await http().post('/api/v1/auth/refresh').send({ refreshToken: token }).expect(401);
+      await http().post('/api/v1/admin/auth/refresh').send({ refreshToken: token }).expect(401);
     },
   );
 
   it('checks session revocation on the next protected request', async () => {
     const { token, session } = await tokenFactory();
-    await http().get('/api/v1/auth/me').set(bearer(token)).expect(200);
+    await http().get('/api/v1/admin/auth/me').set(bearer(token)).expect(200);
     await prisma.base.session.update({
       where: { id: session.id },
       data: { revokedAt: new Date() },
     });
-    await http().get('/api/v1/auth/me').set(bearer(token)).expect(401);
+    await http().get('/api/v1/admin/auth/me').set(bearer(token)).expect(401);
   });
 
   it('checks soft deletion of a session on the next protected request', async () => {
@@ -122,23 +122,23 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
       where: { id: session.id },
       data: { deletedAt: new Date() },
     });
-    await http().get('/api/v1/auth/me').set(bearer(token)).expect(401);
+    await http().get('/api/v1/admin/auth/me').set(bearer(token)).expect(401);
   });
 
   it('does not use a newly assigned role until explicit switch and denies a deleted selected role', async () => {
     const { token, user } = await tokenFactory();
     const role = await createCustomRole(prisma, [PERMISSIONS.USERS_READ]);
     await prisma.base.userRole.create({ data: { userId: user.id, roleId: role.id } });
-    await http().get('/api/v1/users').set(bearer(token)).expect(403);
+    await http().get('/api/v1/admin/users').set(bearer(token)).expect(403);
     const switched = await http()
-      .post('/api/v1/auth/switch-role')
+      .post('/api/v1/admin/auth/switch-role')
       .set(bearer(token))
       .send({ roleId: role.id })
       .expect(200);
     const next = (switched.body as { data: { accessToken: string } }).data.accessToken;
-    await http().get('/api/v1/users').set(bearer(next)).expect(200);
+    await http().get('/api/v1/admin/users').set(bearer(next)).expect(200);
     await prisma.base.role.update({ where: { id: role.id }, data: { deletedAt: new Date() } });
-    await http().get('/api/v1/users').set(bearer(next)).expect(401);
+    await http().get('/api/v1/admin/users').set(bearer(next)).expect(401);
   });
 
   it('requires active database grants for SUPER_ADMIN too', async () => {
@@ -151,8 +151,8 @@ describe('JWT signature, expiry and live database policy (e2e)', () => {
       where: { roleId_permissionId: { roleId: user.roleId, permissionId: permission.id } },
       data: { deletedAt: new Date() },
     });
-    await http().get('/api/v1/users').set(bearer(token)).expect(403);
+    await http().get('/api/v1/admin/users').set(bearer(token)).expect(403);
     await ensureRbac(prisma);
-    await http().get('/api/v1/users').set(bearer(token)).expect(200);
+    await http().get('/api/v1/admin/users').set(bearer(token)).expect(200);
   });
 });

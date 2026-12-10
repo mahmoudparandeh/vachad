@@ -106,7 +106,7 @@ function createHarness(): Harness {
   const files = {
     persist: jest.fn(),
     compensateUpload: jest.fn(),
-    toResponse: jest.fn().mockReturnValue({ url: 'http://localhost/api/v1/files/private/file-1' }),
+    toResponse: jest.fn().mockReturnValue({ url: 'http://localhost/api/v1/admin/files/private/file-1' }),
   };
 
   prisma.base.user.findUnique = prisma.client.user.findUnique;

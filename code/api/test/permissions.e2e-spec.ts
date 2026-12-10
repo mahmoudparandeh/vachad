@@ -18,7 +18,7 @@ import {
   permissionRowFactory,
 } from './fixtures/permission.factory';
 
-describe('GET /api/v1/permissions complete collection', () => {
+describe('GET /api/v1/admin/permissions complete collection', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let reader: string;
@@ -47,7 +47,7 @@ describe('GET /api/v1/permissions complete collection', () => {
     });
 
     const response = await request(server())
-      .get('/api/v1/permissions')
+      .get('/api/v1/admin/permissions')
       .set(bearer(reader))
       .expect(200);
     const body = response.body as PermissionListResponseEnvelopeDto;
@@ -75,7 +75,7 @@ describe('GET /api/v1/permissions complete collection', () => {
     });
 
     const response = await request(server())
-      .get('/api/v1/permissions')
+      .get('/api/v1/admin/permissions')
       .query({ search: ` ${prefix.toUpperCase()} ` })
       .set(bearer(reader))
       .expect(200);
@@ -91,12 +91,12 @@ describe('GET /api/v1/permissions complete collection', () => {
     const row = await prisma.base.permission.create({ data: input });
 
     const match = await request(server())
-      .get('/api/v1/permissions')
+      .get('/api/v1/admin/permissions')
       .query({ search: row.name })
       .set(bearer(reader))
       .expect(200);
     const empty = await request(server())
-      .get('/api/v1/permissions')
+      .get('/api/v1/admin/permissions')
       .query({ search: `absent-${row.id}` })
       .set(bearer(reader))
       .expect(200);
@@ -111,7 +111,7 @@ describe('GET /api/v1/permissions complete collection', () => {
     'rejects removed pagination controls %p',
     async (query) => {
       await request(server())
-        .get('/api/v1/permissions')
+        .get('/api/v1/admin/permissions')
         .query(query)
         .set(bearer(reader))
         .expect(400);
@@ -119,23 +119,23 @@ describe('GET /api/v1/permissions complete collection', () => {
   );
 
   it('rejects unauthenticated permission listing', async () => {
-    await request(server()).get('/api/v1/permissions').expect(401);
+    await request(server()).get('/api/v1/admin/permissions').expect(401);
   });
 
   it('rejects callers without permissions.read', async () => {
-    await request(server()).get('/api/v1/permissions').set(bearer(denied)).expect(403);
+    await request(server()).get('/api/v1/admin/permissions').set(bearer(denied)).expect(403);
   });
 
   it('stops granting access as soon as the reader grant is soft deleted', async () => {
     const role = await createCustomRole(prisma, ['permissions.read']);
     const identity = await createTestUser(prisma, { roleSlug: role.slug });
     const token = await signAccessToken(app, identity.id);
-    await request(server()).get('/api/v1/permissions').set(bearer(token)).expect(200);
+    await request(server()).get('/api/v1/admin/permissions').set(bearer(token)).expect(200);
     await prisma.base.rolePermission.updateMany({
       where: { roleId: role.id },
       data: { deletedAt: new Date() },
     });
 
-    await request(server()).get('/api/v1/permissions').set(bearer(token)).expect(403);
+    await request(server()).get('/api/v1/admin/permissions').set(bearer(token)).expect(403);
   });
 });

@@ -11,7 +11,7 @@ import { ApiErrors } from '@common/decorators/api-errors.decorator';
 
 @ApiTags('دسترسی‌ها')
 @ApiBearerAuth('access-token')
-@Controller('permissions')
+@Controller('admin/permissions')
 @ApiErrors()
 export class PermissionsController {
   constructor(private readonly permissionsService: PermissionsService) {}

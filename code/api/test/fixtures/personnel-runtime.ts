@@ -15,7 +15,7 @@ export async function verifyPersonnel(
   token: string,
   passwords: PasswordService,
 ) {
-  const path = '/api/v1/personnel';
+  const path = '/api/v1/admin/personnel';
   const graph = await personnelGraph(prisma);
   const beforePerson = await prisma.base.person.findUniqueOrThrow({
     where: { id: graph.person.id },
@@ -199,14 +199,14 @@ export async function verifyPersonnel(
     }
     await http.check(
       'DELETE',
-      `/api/v1/${resource}/{id}`,
+      `/api/v1/admin/${resource}/{id}`,
       409,
       'personnel in-use reference guard',
       { token, params: { id: refs[model].id } },
     );
     await http.check(
       'PATCH',
-      `/api/v1/${resource}/{id}`,
+      `/api/v1/admin/${resource}/{id}`,
       200,
       'reference deactivation preserves historical link',
       { token, params: { id: refs[model].id }, body: { status: false } },
@@ -556,7 +556,7 @@ export async function verifyPersonnel(
   ] as const) {
     await http.check(
       'DELETE',
-      `/api/v1/${resource}/{id}`,
+      `/api/v1/admin/${resource}/{id}`,
       200,
       'reference no longer used by nondeleted personnel',
       { token, params: { id: refs[model].id } },

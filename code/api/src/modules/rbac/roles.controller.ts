@@ -42,7 +42,7 @@ import { ApiErrors } from '@common/decorators/api-errors.decorator';
 
 @ApiTags('نقش‌ها')
 @ApiBearerAuth('access-token')
-@Controller('roles')
+@Controller('admin/roles')
 @ApiErrors()
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}

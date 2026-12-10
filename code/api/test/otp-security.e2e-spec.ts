@@ -27,7 +27,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
   async function firstAccount() {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     await http()
-      .post('/api/v1/auth/first-login/request-otp')
+      .post('/api/v1/admin/auth/first-login/request-otp')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     return { ...user, code: testOtp.codeFor(user.phone) };
@@ -35,7 +35,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
   async function challengeAccount() {
     const user = await firstAccount();
     const response = await http()
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: user.nationalCode, code: user.code })
       .expect(200);
     return {
@@ -47,7 +47,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
   it('enforces resend cooldown', async () => {
     const user = await firstAccount();
     await http()
-      .post('/api/v1/auth/first-login/request-otp')
+      .post('/api/v1/admin/auth/first-login/request-otp')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     expect(await prisma.base.otpVerification.count({ where: { userId: user.id } })).toBe(1);
@@ -57,14 +57,14 @@ describe('OTP and challenge security (integration/e2e)', () => {
     const user = await firstAccount();
     const wrong = user.code === '000000' ? '111111' : '000000';
     await http()
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: user.nationalCode, code: wrong })
       .expect(401);
     const otp = await prisma.base.otpVerification.findFirstOrThrow({ where: { userId: user.id } });
     expect(otp.attempts).toBe(1);
     await prisma.base.otpVerification.update({ where: { id: otp.id }, data: { attempts: 5 } });
     await http()
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: user.nationalCode, code: user.code })
       .expect(401);
   });
@@ -76,7 +76,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
       data: { expiresAt: new Date(0) },
     });
     await http()
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: user.nationalCode, code: user.code })
       .expect(401);
   });
@@ -84,7 +84,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
   it('does not authorize password changes with OTP text alone', async () => {
     const user = await firstAccount();
     await http()
-      .post('/api/v1/auth/first-login/set-password')
+      .post('/api/v1/admin/auth/first-login/set-password')
       .send({ nationalCode: user.nationalCode, challenge: user.code, password })
       .expect(400);
     expect(
@@ -96,7 +96,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
     const first = await firstAccount();
     const second = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     await http()
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: second.nationalCode, code: first.code })
       .expect(401);
   });
@@ -104,7 +104,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
   it('rejects reused OTP verification', async () => {
     const user = await challengeAccount();
     await http()
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: user.nationalCode, code: user.code })
       .expect(401);
   });
@@ -113,8 +113,8 @@ describe('OTP and challenge security (integration/e2e)', () => {
     const user = await firstAccount();
     const payload = { nationalCode: user.nationalCode, code: user.code };
     const responses = await Promise.all([
-      http().post('/api/v1/auth/first-login/verify-otp').send(payload),
-      http().post('/api/v1/auth/first-login/verify-otp').send(payload),
+      http().post('/api/v1/admin/auth/first-login/verify-otp').send(payload),
+      http().post('/api/v1/admin/auth/first-login/verify-otp').send(payload),
     ]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
     expect(await prisma.base.authChallenge.count({ where: { userId: user.id } })).toBe(1);
@@ -127,7 +127,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
       data: { password: await app.get(PasswordService).hash(password) },
     });
     await http()
-      .post('/api/v1/auth/login/otp/verify')
+      .post('/api/v1/admin/auth/login/otp/verify')
       .send({ nationalCode: user.nationalCode, code: user.code })
       .expect(401);
     expect(await prisma.base.session.count({ where: { userId: user.id } })).toBe(0);
@@ -137,7 +137,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
     const first = await challengeAccount();
     const second = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     await http()
-      .post('/api/v1/auth/first-login/set-password')
+      .post('/api/v1/admin/auth/first-login/set-password')
       .send({ nationalCode: second.nationalCode, challenge: first.challenge, password })
       .expect(401);
   });
@@ -149,7 +149,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
       data: { expiresAt: new Date(0) },
     });
     await http()
-      .post('/api/v1/auth/first-login/set-password')
+      .post('/api/v1/admin/auth/first-login/set-password')
       .send({ nationalCode: user.nationalCode, challenge: user.challenge, password })
       .expect(401);
   });
@@ -161,7 +161,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
       data: { password: await app.get(PasswordService).hash(password) },
     });
     await http()
-      .post('/api/v1/auth/forgot-password/reset')
+      .post('/api/v1/admin/auth/forgot-password/reset')
       .send({ nationalCode: user.nationalCode, challenge: user.challenge, password })
       .expect(401);
   });
@@ -175,7 +175,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
         data: state === 'inactive' ? { status: UserStatus.INACTIVE } : { deletedAt: new Date() },
       });
       await http()
-        .post('/api/v1/auth/first-login/set-password')
+        .post('/api/v1/admin/auth/first-login/set-password')
         .send({ nationalCode: user.nationalCode, challenge: user.challenge, password })
         .expect(401);
     },
@@ -185,8 +185,8 @@ describe('OTP and challenge security (integration/e2e)', () => {
     const user = await challengeAccount();
     const payload = { nationalCode: user.nationalCode, challenge: user.challenge, password };
     const responses = await Promise.all([
-      http().post('/api/v1/auth/first-login/set-password').send(payload),
-      http().post('/api/v1/auth/first-login/set-password').send(payload),
+      http().post('/api/v1/admin/auth/first-login/set-password').send(payload),
+      http().post('/api/v1/admin/auth/first-login/set-password').send(payload),
     ]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
     expect(await prisma.base.session.count({ where: { userId: user.id } })).toBe(0);
@@ -199,11 +199,11 @@ describe('OTP and challenge security (integration/e2e)', () => {
       data: { createdAt: new Date(0) },
     });
     await http()
-      .post('/api/v1/auth/first-login/request-otp')
+      .post('/api/v1/admin/auth/first-login/request-otp')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     await http()
-      .post('/api/v1/auth/first-login/set-password')
+      .post('/api/v1/admin/auth/first-login/set-password')
       .send({ nationalCode: user.nationalCode, challenge: user.challenge, password })
       .expect(401);
     expect(
@@ -216,7 +216,7 @@ describe('OTP and challenge security (integration/e2e)', () => {
     async (path) => {
       const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
       await http()
-        .post(`/api/v1/auth/${path}`)
+        .post(`/api/v1/admin/auth/${path}`)
         .send({ nationalCode: user.nationalCode })
         .expect(200);
     },

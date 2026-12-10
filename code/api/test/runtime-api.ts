@@ -74,7 +74,7 @@ async function references(http: RuntimeHttp, prisma: PrismaService, token: strin
   ];
   for (const [resource, model] of resources) {
     const delegate = prisma.base[model] as PrismaService['base']['city'];
-    const path = `/api/v1/${resource}`;
+    const path = `/api/v1/admin/${resource}`;
     const prefix = randomUUID();
     const rootInput = referenceInput({ name: `${prefix} A` });
     const root = await http.json<ReferenceRecord>(
@@ -369,7 +369,7 @@ async function main() {
     const member = await runtimeAccount(prisma, app.get(PasswordService), 'user');
     const adminPrimary = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/login/password',
+      '/api/v1/admin/auth/login/password',
       200,
       'valid super-admin password session',
       { body: { nationalCode: admin.nationalCode, password: RUNTIME_PASSWORD } },
@@ -377,7 +377,7 @@ async function main() {
     const adminTokens = await selectRuntimeRole(http, adminPrimary);
     const memberPrimary = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/login/password',
+      '/api/v1/admin/auth/login/password',
       200,
       'valid member password session',
       { body: { nationalCode: member.nationalCode, password: RUNTIME_PASSWORD } },
@@ -415,7 +415,7 @@ async function main() {
     assert.equal(health.database.status, 'up');
     const me = await http.json<{ id: string; permissions: string[] }>(
       'GET',
-      '/api/v1/auth/me',
+      '/api/v1/admin/auth/me',
       200,
       'database-backed identity and permissions',
       { token },
@@ -424,17 +424,17 @@ async function main() {
     assert.equal(me.permissions.length, ALL_PERMISSION_SLUGS.length);
 
     const roleInput = runtimeRoleInput();
-    const role = await http.json<RuntimeRole>('POST', '/api/v1/roles', 201, 'create custom role', {
+    const role = await http.json<RuntimeRole>('POST', '/api/v1/admin/roles', 201, 'create custom role', {
       token,
       body: roleInput,
     });
-    await http.check('POST', '/api/v1/roles', 409, 'duplicate slug conflict', {
+    await http.check('POST', '/api/v1/admin/roles', 409, 'duplicate slug conflict', {
       token,
       body: roleInput,
     });
     const roles = await http.json<{ items: RuntimeRole[] }>(
       'GET',
-      '/api/v1/roles',
+      '/api/v1/admin/roles',
       200,
       'search and default pagination',
       { token, query: { search: role.slug } },
@@ -442,19 +442,19 @@ async function main() {
     assert.equal(roles.items[0]?.id, role.id);
     const roleDetail = await http.json<RuntimeRole>(
       'GET',
-      '/api/v1/roles/{id}',
+      '/api/v1/admin/roles/{id}',
       200,
       'role detail',
       { token, params: { id: role.id } },
     );
     assert.equal(roleDetail.id, role.id);
-    await http.check('GET', '/api/v1/roles/{id}', 404, 'missing role', {
+    await http.check('GET', '/api/v1/admin/roles/{id}', 404, 'missing role', {
       token,
       params: { id: randomUUID() },
     });
     const updatedRole = await http.json<RuntimeRole>(
       'PATCH',
-      '/api/v1/roles/{id}',
+      '/api/v1/admin/roles/{id}',
       200,
       'rename fixture role',
       { token, params: { id: role.id }, body: { name: `${roleInput.name} changed` } },
@@ -462,7 +462,7 @@ async function main() {
     assert.ok(updatedRole.name.endsWith('changed'));
     const permissions = await http.json<Array<{ id: string; slug: string }>>(
       'GET',
-      '/api/v1/permissions',
+      '/api/v1/admin/permissions',
       200,
       'unpaginated permission array',
       { token },
@@ -471,13 +471,13 @@ async function main() {
     assert.ok(permissions.length >= ALL_PERMISSION_SLUGS.length);
     const filtered = await http.json<Array<{ slug: string }>>(
       'GET',
-      '/api/v1/permissions',
+      '/api/v1/admin/permissions',
       200,
       'permission search',
       { token, query: { search: 'fields.read' } },
     );
     assert.equal(filtered[0]?.slug, 'fields.read');
-    await http.check('GET', '/api/v1/permissions', 400, 'pagination rejected', {
+    await http.check('GET', '/api/v1/admin/permissions', 400, 'pagination rejected', {
       token,
       query: { page: 1, limit: 20 },
     });
@@ -485,7 +485,7 @@ async function main() {
     assert.ok(permission);
     const assigned = await http.json<RuntimeRole>(
       'POST',
-      '/api/v1/roles/{id}/permissions',
+      '/api/v1/admin/roles/{id}/permissions',
       200,
       'assign existing permission',
       { token, params: { id: role.id }, body: { permissionIds: [permission.id] } },
@@ -493,38 +493,38 @@ async function main() {
     assert.equal(assigned.permissions.length, 1);
     const listed = await http.json<{ permissions: Array<{ id: string }> }>(
       'GET',
-      '/api/v1/roles/{id}/permissions',
+      '/api/v1/admin/roles/{id}/permissions',
       200,
       'list effective role permissions',
       { token, params: { id: role.id } },
     );
     assert.ok(listed.permissions.some((item) => item.id === permission.id));
-    await http.check('POST', '/api/v1/roles/{id}/permissions', 404, 'unknown permission rejected', {
+    await http.check('POST', '/api/v1/admin/roles/{id}/permissions', 404, 'unknown permission rejected', {
       token,
       params: { id: role.id },
       body: { permissionIds: [randomUUID()] },
     });
     await http.check(
       'DELETE',
-      '/api/v1/roles/{id}/permissions/{permissionId}',
+      '/api/v1/admin/roles/{id}/permissions/{permissionId}',
       200,
       'revoke assigned permission',
       { token, params: { id: role.id, permissionId: permission.id } },
     );
     const afterRevoke = await http.json<{ permissions: Array<{ id: string }> }>(
       'GET',
-      '/api/v1/roles/{id}/permissions',
+      '/api/v1/admin/roles/{id}/permissions',
       200,
       'revoked permission absent',
       { token, params: { id: role.id } },
     );
     assert.equal(afterRevoke.permissions.length, 0);
-    await http.check('DELETE', '/api/v1/roles/{id}', 200, 'soft delete unused custom role', {
+    await http.check('DELETE', '/api/v1/admin/roles/{id}', 200, 'soft delete unused custom role', {
       token,
       params: { id: role.id },
     });
     assert.ok((await prisma.base.role.findUniqueOrThrow({ where: { id: role.id } })).deletedAt);
-    await http.check('GET', '/api/v1/roles/{id}', 404, 'deleted role hidden', {
+    await http.check('GET', '/api/v1/admin/roles/{id}', 404, 'deleted role hidden', {
       token,
       params: { id: role.id },
     });
@@ -533,20 +533,20 @@ async function main() {
     const input = runtimeUserInput(userRole.id);
     const created = await http.json<RuntimeUser>(
       'POST',
-      '/api/v1/users',
+      '/api/v1/admin/users',
       201,
       'create passwordless user',
       { token, body: input },
     );
     assert.notEqual(created.phone, input.phone);
     assert.notEqual(created.nationalCode, input.nationalCode);
-    await http.check('POST', '/api/v1/users', 409, 'duplicate identity conflict', {
+    await http.check('POST', '/api/v1/admin/users', 409, 'duplicate identity conflict', {
       token,
       body: input,
     });
     const users = await http.json<{ items: RuntimeUser[]; meta: { page: number } }>(
       'GET',
-      '/api/v1/users',
+      '/api/v1/admin/users',
       200,
       'search pagination and status',
       {
@@ -556,20 +556,20 @@ async function main() {
     );
     assert.equal(users.items[0]?.id, created.id);
     assert.equal(users.meta.page, 1);
-    const detail = await http.json<RuntimeUser>('GET', '/api/v1/users/{id}', 200, 'user detail', {
+    const detail = await http.json<RuntimeUser>('GET', '/api/v1/admin/users/{id}', 200, 'user detail', {
       token,
       params: { id: created.id },
     });
     assert.equal(detail.id, created.id);
     const updated = await http.json<RuntimeUser>(
       'PATCH',
-      '/api/v1/users/{id}',
+      '/api/v1/admin/users/{id}',
       200,
       'update allowed name',
       { token, params: { id: created.id }, body: { firstName: 'Updated runtime' } },
     );
     assert.equal(updated.firstName, 'Updated runtime');
-    await http.check('PATCH', '/api/v1/users/{id}', 400, 'generic patch rejects status', {
+    await http.check('PATCH', '/api/v1/admin/users/{id}', 400, 'generic patch rejects status', {
       token,
       params: { id: created.id },
       body: { status: 'INACTIVE' },
@@ -577,7 +577,7 @@ async function main() {
 
     const identify = await http.json<{ nextStep: string }>(
       'POST',
-      '/api/v1/auth/identify',
+      '/api/v1/admin/auth/identify',
       200,
       'passwordless account next step',
       { body: { nationalCode: input.nationalCode } },
@@ -585,7 +585,7 @@ async function main() {
     assert.ok(identify);
     await http.check(
       'POST',
-      '/api/v1/auth/first-login/request-otp',
+      '/api/v1/admin/auth/first-login/request-otp',
       200,
       'deliver first-login OTP at test boundary',
       { body: { nationalCode: input.nationalCode } },
@@ -593,7 +593,7 @@ async function main() {
     const firstCode = otp.codeFor(input.phone);
     const challenge = await http.json<{ challenge: string }>(
       'POST',
-      '/api/v1/auth/first-login/verify-otp',
+      '/api/v1/admin/auth/first-login/verify-otp',
       200,
       'verify first-login OTP',
       { body: { nationalCode: input.nationalCode, code: firstCode } },
@@ -606,7 +606,7 @@ async function main() {
     };
     const firstPrimary = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/first-login/set-password',
+      '/api/v1/admin/auth/first-login/set-password',
       200,
       'set first password and create session',
       { body: firstBody },
@@ -615,70 +615,70 @@ async function main() {
     assert.equal(typeof first.accessToken, 'string');
     await http.check(
       'POST',
-      '/api/v1/auth/first-login/set-password',
+      '/api/v1/admin/auth/first-login/set-password',
       401,
       'challenge cannot be reused',
       { body: firstBody },
     );
     await http.check(
       'POST',
-      '/api/v1/auth/login/otp/request',
+      '/api/v1/admin/auth/login/otp/request',
       200,
       'cross-purpose OTP resend cooldown',
       { body: { nationalCode: input.nationalCode } },
     );
-    await http.check('POST', '/api/v1/auth/login/otp/request', 200, 'deliver login OTP', {
+    await http.check('POST', '/api/v1/admin/auth/login/otp/request', 200, 'deliver login OTP', {
       body: { nationalCode: member.nationalCode },
     });
     const loginCode = otp.codeFor(member.phone);
     const loginBody = { nationalCode: member.nationalCode, code: loginCode };
     const otpPrimary = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/login/otp/verify',
+      '/api/v1/admin/auth/login/otp/verify',
       200,
       'OTP creates real database session',
       { body: loginBody },
     );
     const otpSession = await selectRuntimeRole(http, otpPrimary);
-    await http.check('POST', '/api/v1/auth/login/otp/verify', 401, 'OTP cannot be reused', {
+    await http.check('POST', '/api/v1/admin/auth/login/otp/verify', 401, 'OTP cannot be reused', {
       body: loginBody,
     });
     const rotated = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/refresh',
+      '/api/v1/admin/auth/refresh',
       200,
       'refresh token rotation',
       { body: { refreshToken: otpSession.refreshToken } },
     );
     assert.notEqual(rotated.refreshToken, otpSession.refreshToken);
-    await http.check('POST', '/api/v1/auth/refresh', 401, 'refresh reuse revoked', {
+    await http.check('POST', '/api/v1/admin/auth/refresh', 401, 'refresh reuse revoked', {
       body: { refreshToken: otpSession.refreshToken },
     });
-    await http.check('GET', '/api/v1/auth/me', 401, 'reuse revokes access session', {
+    await http.check('GET', '/api/v1/admin/auth/me', 401, 'reuse revokes access session', {
       token: rotated.accessToken,
     });
     const resetAccount = await runtimeAccount(prisma, app.get(PasswordService), 'user');
     const resetPrimary = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/login/password',
+      '/api/v1/admin/auth/login/password',
       200,
       'session before password reset',
       { body: { nationalCode: resetAccount.nationalCode, password: RUNTIME_PASSWORD } },
     );
     const resetOriginal = await selectRuntimeRole(http, resetPrimary);
-    await http.check('POST', '/api/v1/auth/forgot-password/request-otp', 200, 'deliver reset OTP', {
+    await http.check('POST', '/api/v1/admin/auth/forgot-password/request-otp', 200, 'deliver reset OTP', {
       body: { nationalCode: resetAccount.nationalCode },
     });
     const resetChallenge = await http.json<{ challenge: string }>(
       'POST',
-      '/api/v1/auth/forgot-password/verify-otp',
+      '/api/v1/admin/auth/forgot-password/verify-otp',
       200,
       'purpose-bound reset challenge',
       { body: { nationalCode: resetAccount.nationalCode, code: otp.codeFor(resetAccount.phone) } },
     );
     const reset = await http.check(
       'POST',
-      '/api/v1/auth/forgot-password/reset',
+      '/api/v1/admin/auth/forgot-password/reset',
       200,
       'reset password without issuing tokens',
       {
@@ -690,43 +690,43 @@ async function main() {
       },
     );
     assert.ok(!/accessToken|refreshToken/.test(await reset.text()));
-    await http.check('GET', '/api/v1/auth/me', 401, 'reset revokes previous sessions', {
+    await http.check('GET', '/api/v1/admin/auth/me', 401, 'reset revokes previous sessions', {
       token: resetOriginal.accessToken,
     });
     const resetLoginPrimary = await http.json<Tokens>(
       'POST',
-      '/api/v1/auth/login/password',
+      '/api/v1/admin/auth/login/password',
       200,
       'new password login',
       { body: { nationalCode: resetAccount.nationalCode, password: RUNTIME_NEW_PASSWORD } },
     );
     const resetLogin = await selectRuntimeRole(http, resetLoginPrimary);
     assert.equal(typeof resetLogin.accessToken, 'string');
-    await http.check('PATCH', '/api/v1/users/{id}/status', 200, 'deactivate fixture account', {
+    await http.check('PATCH', '/api/v1/admin/users/{id}/status', 200, 'deactivate fixture account', {
       token,
       params: { id: created.id },
       body: { status: 'INACTIVE' },
     });
-    await http.check('GET', '/api/v1/auth/me', 401, 'inactive account session revoked', {
+    await http.check('GET', '/api/v1/admin/auth/me', 401, 'inactive account session revoked', {
       token: first.accessToken,
     });
-    await http.check('PATCH', '/api/v1/users/{id}/status', 200, 'reactivate fixture account', {
+    await http.check('PATCH', '/api/v1/admin/users/{id}/status', 200, 'reactivate fixture account', {
       token,
       params: { id: created.id },
       body: { status: 'ACTIVE' },
     });
-    await http.check('DELETE', '/api/v1/users/{id}', 200, 'soft delete fixture user', {
+    await http.check('DELETE', '/api/v1/admin/users/{id}', 200, 'soft delete fixture user', {
       token,
       params: { id: created.id },
     });
     assert.ok((await prisma.base.user.findUniqueOrThrow({ where: { id: created.id } })).deletedAt);
-    await http.check('GET', '/api/v1/users/{id}', 404, 'soft deleted user hidden', {
+    await http.check('GET', '/api/v1/admin/users/{id}', 404, 'soft deleted user hidden', {
       token,
       params: { id: created.id },
     });
     const restored = await http.json<RuntimeUser>(
       'POST',
-      '/api/v1/users/{id}/restore',
+      '/api/v1/admin/users/{id}/restore',
       200,
       'restore fixture user',
       { token, params: { id: created.id } },
@@ -734,7 +734,7 @@ async function main() {
     assert.equal(restored.deletedAt, null);
     await http.check(
       'POST',
-      '/api/v1/users/{id}/restore',
+      '/api/v1/admin/users/{id}/restore',
       400,
       'active user cannot be restored again',
       { token, params: { id: created.id } },
@@ -744,7 +744,7 @@ async function main() {
     for (const visibility of ['PRIVATE', 'PUBLIC'] as const) {
       const uploaded: RuntimeFile = await http.json<RuntimeFile>(
         'POST',
-        '/api/v1/files',
+        '/api/v1/admin/files',
         201,
         `${visibility.toLowerCase()} multipart upload`,
         { token: memberTokens.accessToken, form: runtimeUpload(visibility) },
@@ -753,7 +753,7 @@ async function main() {
       assert.equal(uploaded.visibility, visibility);
       files.push(uploaded);
       const deliveryPath =
-        visibility === 'PUBLIC' ? '/api/v1/files/public/{filename}' : '/api/v1/files/private/{id}';
+        visibility === 'PUBLIC' ? '/api/v1/files/public/{filename}' : '/api/v1/admin/files/private/{id}';
       const options =
         visibility === 'PUBLIC'
           ? { params: { filename: uploaded.filename } }
@@ -769,7 +769,7 @@ async function main() {
       if (visibility === 'PRIVATE') {
         const strangerPrimary = await http.json<Tokens>(
           'POST',
-          '/api/v1/auth/login/password',
+          '/api/v1/admin/auth/login/password',
           200,
           'isolated stranger session',
           { body: { nationalCode: input.nationalCode, password: RUNTIME_PASSWORD } },
@@ -781,7 +781,7 @@ async function main() {
         });
       }
     }
-    await http.check('POST', '/api/v1/files', 400, 'reject invalid magic bytes', {
+    await http.check('POST', '/api/v1/admin/files', 400, 'reject invalid magic bytes', {
       token: memberTokens.accessToken,
       form: runtimeUpload('PRIVATE', false),
     });
@@ -790,7 +790,7 @@ async function main() {
     });
     for (const file of files) {
       const stored = await prisma.base.file.findUniqueOrThrow({ where: { id: file.id } });
-      await http.check('DELETE', '/api/v1/files/{id}', 200, 'soft delete file fixture', {
+      await http.check('DELETE', '/api/v1/admin/files/{id}', 200, 'soft delete file fixture', {
         token,
         params: { id: file.id },
       });
@@ -798,7 +798,7 @@ async function main() {
       assert.ok((await prisma.base.file.findUniqueOrThrow({ where: { id: file.id } })).deletedAt);
       await http.check(
         'GET',
-        '/api/v1/files/private/{id}',
+        '/api/v1/admin/files/private/{id}',
         404,
         'deleted private delivery hidden',
         { token, params: { id: file.id } },
@@ -819,29 +819,29 @@ async function main() {
     await verifyMultiRoleAuth(http, prisma, app.get(PasswordService));
     await http.check(
       'DELETE',
-      '/api/v1/users/{id}',
+      '/api/v1/admin/users/{id}',
       200,
       'remove restored fixture from active reads',
       { token, params: { id: created.id } },
     );
-    await http.check('POST', '/api/v1/auth/logout', 200, 'logout current member session', {
+    await http.check('POST', '/api/v1/admin/auth/logout', 200, 'logout current member session', {
       token: memberTokens.accessToken,
     });
-    await http.check('GET', '/api/v1/auth/me', 401, 'logout invalidates access immediately', {
+    await http.check('GET', '/api/v1/admin/auth/me', 401, 'logout invalidates access immediately', {
       token: memberTokens.accessToken,
     });
     await http.check(
       'POST',
-      '/api/v1/auth/logout-all',
+      '/api/v1/admin/auth/logout-all',
       200,
       'logout all administrator test sessions',
       { token },
     );
-    await http.check('GET', '/api/v1/auth/me', 401, 'logout-all invalidates access immediately', {
+    await http.check('GET', '/api/v1/admin/auth/me', 401, 'logout-all invalidates access immediately', {
       token,
     });
     await verifyIdentityAuth(http, prisma, otp);
-    assert.equal(http.operations.length, 115);
+    assert.equal(http.operations.length, 98);
     http.assertComplete();
     passed = true;
     process.stdout.write(

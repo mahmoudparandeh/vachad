@@ -73,7 +73,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('uploads a private file owned by the caller', async () => {
     const response = await request(server())
-      .post('/api/v1/files')
+      .post('/api/v1/admin/files')
       .set(bearer(ownerToken))
       .attach('file', PNG_BUFFER, { filename: 'avatar.png', contentType: 'image/png' })
       .field('visibility', FileVisibility.PRIVATE)
@@ -93,7 +93,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('serves a private file to its owner', async () => {
     const response = await request(server())
-      .get(`/api/v1/files/private/${privateFile.id}`)
+      .get(`/api/v1/admin/files/private/${privateFile.id}`)
       .set(bearer(ownerToken))
       .expect(200);
 
@@ -104,7 +104,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('denies a regular user reading someone else private file', async () => {
     const response = await request(server())
-      .get(`/api/v1/files/private/${privateFile.id}`)
+      .get(`/api/v1/admin/files/private/${privateFile.id}`)
       .set(bearer(strangerToken))
       .expect(403);
 
@@ -113,14 +113,14 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('lets an administrator with files.read read any private file', async () => {
     await request(server())
-      .get(`/api/v1/files/private/${privateFile.id}`)
+      .get(`/api/v1/admin/files/private/${privateFile.id}`)
       .set(bearer(adminToken))
       .expect(200);
   });
 
   it('uploads a public file that is served without authentication', async () => {
     const response = await request(server())
-      .post('/api/v1/files')
+      .post('/api/v1/admin/files')
       .set(bearer(ownerToken))
       .attach('file', PNG_BUFFER, { filename: 'logo.png', contentType: 'image/png' })
       .field('visibility', FileVisibility.PUBLIC)
@@ -142,7 +142,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('rejects a file with a disallowed extension', async () => {
     const response = await request(server())
-      .post('/api/v1/files')
+      .post('/api/v1/admin/files')
       .set(bearer(ownerToken))
       .attach('file', TEXT_BUFFER, { filename: 'notes.txt', contentType: 'text/plain' })
       .expect(400);
@@ -152,7 +152,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('rejects content that does not match the declared image type', async () => {
     await request(server())
-      .post('/api/v1/files')
+      .post('/api/v1/admin/files')
       .set(bearer(ownerToken))
       .attach('file', TEXT_BUFFER, { filename: 'fake.png', contentType: 'image/png' })
       .expect(400);
@@ -160,7 +160,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('rejects a request without a file', async () => {
     const response = await request(server())
-      .post('/api/v1/files')
+      .post('/api/v1/admin/files')
       .set(bearer(ownerToken))
       .expect(400);
 
@@ -169,7 +169,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('rejects a file larger than UPLOAD_MAX_FILE_SIZE', async () => {
     await request(server())
-      .post('/api/v1/files')
+      .post('/api/v1/admin/files')
       .set(bearer(ownerToken))
       .attach('file', createPngBuffer(2 * 1024 * 1024), {
         filename: 'huge.png',
@@ -180,7 +180,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
   it('denies deletion to a regular user', async () => {
     await request(server())
-      .delete(`/api/v1/files/${privateFile.id}`)
+      .delete(`/api/v1/admin/files/${privateFile.id}`)
       .set(bearer(ownerToken))
       .expect(403);
   });
@@ -193,7 +193,7 @@ describeWithDatabase('Files module (e2e)', () => {
     expect(row).not.toBeNull();
 
     await request(server())
-      .delete(`/api/v1/files/${publicFile.id}`)
+      .delete(`/api/v1/admin/files/${publicFile.id}`)
       .set(bearer(adminToken))
       .expect(200);
 
@@ -208,7 +208,7 @@ describeWithDatabase('Files module (e2e)', () => {
 
     await request(server()).get(`/api/v1/files/public/${publicFile.filename}`).expect(404);
     await request(server())
-      .get(`/api/v1/files/private/${publicFile.id}`)
+      .get(`/api/v1/admin/files/private/${publicFile.id}`)
       .set(bearer(adminToken))
       .expect(404);
   });
@@ -220,7 +220,7 @@ describeWithDatabase('Files module (e2e)', () => {
     });
 
     await request(server())
-      .delete(`/api/v1/files/${publicFile.id}/purge`)
+      .delete(`/api/v1/admin/files/${publicFile.id}/purge`)
       .set(bearer(adminToken))
       .expect(404);
 

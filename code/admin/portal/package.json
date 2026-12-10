@@ -1,0 +1,61 @@
+{
+  "name": "portal",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.20.0"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --port 4500",
+    "dev": "ng serve --port 4500",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false",
+    "test:e2e": "playwright test",
+    "typecheck": "ngc --noEmit -p tsconfig.app.json",
+    "lint": "eslint src --max-warnings=0",
+    "generate:api": "openapi-ts && node tooling/generate-contract.mjs",
+    "verify:api": "node tooling/verify-api.mjs",
+    "format": "prettier --write src tooling *.json *.ts *.mjs",
+    "screenshots": "node tooling/screenshots.mjs"
+  },
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "dependencies": {
+    "@angular/cdk": "^22.2.3",
+    "@angular/common": "~22.3.2",
+    "@angular/compiler": "~22.3.2",
+    "@angular/core": "~22.3.2",
+    "@angular/forms": "~22.3.2",
+    "@angular/platform-browser": "~22.3.2",
+    "@angular/router": "~22.3.2",
+    "@ant-design/icons-angular": "^22.1.1",
+    "@ngrx/signals": "^22.0.1",
+    "exceljs": "^4.4.0",
+    "ng-zorro-antd": "~22.2.1",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "~22.3.2",
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "jsdom": "^31.0.0",
+    "playwright": "^1.65.2",
+    "prettier": "^3.8.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.0.0"
+  }
+}

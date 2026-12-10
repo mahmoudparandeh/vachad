@@ -10,7 +10,7 @@ import { SmsCategory } from '@/generated/prisma/enums';
 import { loadTestEnvironment, verifyTestDatabaseIdentity } from './test-environment';
 import { bearer, createCustomRole, createTestUser, ensureRbac, signAccessToken } from './fixtures/auth.helper';
 
-describe('POST /api/v1/sms/send', () => {
+describe('POST /api/v1/admin/sms/send', () => {
   interface SmsResponseBody {
     data: { batchId: string; total: number; accepted: number; failed: number; partialSuccess: boolean; results: Array<{ userId: string; status: string; errorCode: string | null }>; replayed: boolean };
   }
@@ -63,7 +63,7 @@ describe('POST /api/v1/sms/send', () => {
 
   it('returns independent results for valid and invalid phone recipients and persists safe audit history', async () => {
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/sms/send')
+      .post('/api/v1/admin/sms/send')
       .set(bearer(token))
       .set('Idempotency-Key', 'sms-e2e-partial-20261208')
       .send({ userIds: [validUserId, invalidPhoneUserId], message: 'متن حساس آزمایش', category: SmsCategory.SYSTEM_NOTIFICATION })
@@ -87,7 +87,7 @@ describe('POST /api/v1/sms/send', () => {
 
   it('replays an idempotent request without calling the provider again', async () => {
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/sms/send')
+      .post('/api/v1/admin/sms/send')
       .set(bearer(token))
       .set('Idempotency-Key', 'sms-e2e-partial-20261208')
       .send({ userIds: [validUserId, invalidPhoneUserId], message: 'متن حساس آزمایش', category: SmsCategory.SYSTEM_NOTIFICATION })
@@ -99,7 +99,7 @@ describe('POST /api/v1/sms/send', () => {
 
   it('rejects unauthenticated callers before provider access', async () => {
     await request(app.getHttpServer() as Server)
-      .post('/api/v1/sms/send')
+      .post('/api/v1/admin/sms/send')
       .send({ userIds: [validUserId], message: 'تست', category: SmsCategory.LOGIN })
       .expect(401);
     expect(postForm).toHaveBeenCalledTimes(1);

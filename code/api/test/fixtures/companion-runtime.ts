@@ -14,7 +14,7 @@ export async function verifyCompanions(
   token: string,
   passwords: PasswordService,
 ) {
-  const path = '/api/v1/personnel-companions';
+  const path = '/api/v1/admin/personnel-companions';
   const graph = await companionGraph(prisma);
   const city = await prisma.base.city.create({ data: referenceInput() });
   const role = await prisma.base.role.findUniqueOrThrow({ where: { slug: 'user' } });
@@ -171,14 +171,14 @@ export async function verifyCompanions(
   }
   await http.check(
     'DELETE',
-    '/api/v1/cities/{id}',
+    '/api/v1/admin/cities/{id}',
     409,
     'companion-only city use prevents soft deletion',
     { token, params: { id: city.id } },
   );
   await http.check(
     'PATCH',
-    '/api/v1/cities/{id}',
+    '/api/v1/admin/cities/{id}',
     200,
     'deactivation is allowed and retains companion city',
     { token, params: { id: city.id }, body: { status: false } },
@@ -352,7 +352,7 @@ export async function verifyCompanions(
     }),
     http.check(
       'PATCH',
-      '/api/v1/personnel/{id}',
+      '/api/v1/admin/personnel/{id}',
       200,
       'concurrent parent city assignment has consistent lock order',
       { token, params: { id: race.parent.id }, body: { cityId: raceCity.id } },
@@ -432,7 +432,7 @@ export async function verifyCompanions(
   const child = await create(hiddenParent.input);
   await http.check(
     'DELETE',
-    '/api/v1/personnel/{id}',
+    '/api/v1/admin/personnel/{id}',
     200,
     'parent soft delete does not physically cascade companions',
     { token, params: { id: hiddenParent.parent.id } },
@@ -496,7 +496,7 @@ export async function verifyCompanions(
   });
   await http.check(
     'DELETE',
-    '/api/v1/cities/{id}',
+    '/api/v1/admin/cities/{id}',
     200,
     'city becomes deletable after its companions are deleted',
     { token, params: { id: city.id } },

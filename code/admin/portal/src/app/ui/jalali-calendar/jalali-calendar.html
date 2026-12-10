@@ -1,0 +1,4 @@
+<nz-date-picker class="full-width" [formField]="control" [nzId]="id()" nzFormat="yyyy/MM/dd"
+  nzPlaceHolder="۱۴۰۳/۰۱/۰۱" [nzDisabledDate]="outsideRange" [nzStatus]="error() ? 'error' : ''"
+  (input)="validateText($event)" />
+@if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }

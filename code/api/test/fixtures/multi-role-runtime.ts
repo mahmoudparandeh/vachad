@@ -24,7 +24,7 @@ export async function verifyMultiRoleAuth(
     data: { password: await passwords.hash(RUNTIME_PASSWORD) },
   });
   const credentials = { nationalCode: user.nationalCode, password: RUNTIME_PASSWORD };
-  for (const prefix of ['auth', 'admin/auth']) {
+  for (const prefix of ['admin/auth']) {
     const path = `/api/v1/${prefix}`;
     const primary = await http.json<{ selectionToken: string }>(
       'POST',
@@ -51,10 +51,10 @@ export async function verifyMultiRoleAuth(
       { token: tokens.accessToken },
     );
     assert.deepEqual(available.map((role) => role.id).sort(), [roleA.id, roleB.id].sort());
-    await http.check('GET', '/api/v1/users', 200, 'role A permission granted', {
+    await http.check('GET', '/api/v1/admin/users', 200, 'role A permission granted', {
       token: tokens.accessToken,
     });
-    await http.check('GET', '/api/v1/roles', 403, 'unselected role B permission excluded', {
+    await http.check('GET', '/api/v1/admin/roles', 403, 'unselected role B permission excluded', {
       token: tokens.accessToken,
     });
     const switched = await http.json<Tokens>(
@@ -67,10 +67,10 @@ export async function verifyMultiRoleAuth(
     await http.check('GET', `${path}/me`, 401, 'pre-switch access invalid immediately', {
       token: tokens.accessToken,
     });
-    await http.check('GET', '/api/v1/users', 403, 'previous-role permission removed', {
+    await http.check('GET', '/api/v1/admin/users', 403, 'previous-role permission removed', {
       token: switched.accessToken,
     });
-    await http.check('GET', '/api/v1/roles', 200, 'selected role B permission granted', {
+    await http.check('GET', '/api/v1/admin/roles', 200, 'selected role B permission granted', {
       token: switched.accessToken,
     });
     const back = await http.json<Tokens>(

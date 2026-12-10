@@ -11,7 +11,7 @@ export async function verifyCompanies(
   token: string,
   userIds: string[],
 ) {
-  const path = '/api/v1/companies';
+  const path = '/api/v1/admin/companies';
   const prefix = randomUUID();
   const root = await http.json<CompanyRecord>(
     'POST',

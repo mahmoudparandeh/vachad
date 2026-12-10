@@ -43,7 +43,7 @@ import {
 @ApiTags('مدیریت پرسنل')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('personnel')
+@Controller('admin/personnel')
 @ApiExtraModels(
   CreatePersonnelDto,
   UpdatePersonnelDto,

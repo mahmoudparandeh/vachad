@@ -633,10 +633,10 @@ describe('Company management HTTP/database contract', () => {
       'deletedAt',
     ]);
     expect(schemas.CompanyBasicDto).not.toHaveProperty('properties.parent');
-    expect(doc.paths['/api/v1/companies/type-based']?.get).toHaveProperty(
+    expect(doc.paths['/api/v1/admin/companies/type-based']?.get).toHaveProperty(
       'x-required-permissions',
       ['companies.read'],
     );
-    expect(Object.values(doc.paths).flatMap((path) => Object.keys(path))).toHaveLength(115);
+    expect(Object.values(doc.paths).flatMap((path) => Object.keys(path))).toHaveLength(98);
   });
 });

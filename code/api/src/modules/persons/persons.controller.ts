@@ -10,7 +10,7 @@ import { PersonService } from './person.service';
 @ApiTags('اشخاص')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('persons')
+@Controller('admin/persons')
 export class PersonsController {
   constructor(private readonly persons: PersonService) {}
   @Post('lookup')

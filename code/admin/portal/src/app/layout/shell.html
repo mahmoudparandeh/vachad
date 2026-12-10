@@ -1,0 +1,101 @@
+ <a href="#workspace" class="skip-link" [inert]="navigationOpen()">رفتن به محتوای اصلی</a>
+    <div class="app-shell" [class.nav-open]="navigationOpen()">
+      <aside id="primary-navigation" class="sidebar" [inert]="mobile() && !navigationOpen()"
+        [attr.aria-hidden]="mobile() && !navigationOpen() ? 'true' : null"
+        [attr.role]="navigationOpen() ? 'dialog' : null" [attr.aria-modal]="navigationOpen() ? 'true' : null"
+        aria-label="منوی اصلی" [cdkTrapFocus]="navigationOpen()" [cdkTrapFocusAutoCapture]="navigationOpen()"
+        (keydown.escape)="closeMenu()">
+        <a routerLink="/overview" class="brand" (click)="closeMenu()"
+          ><span class="brand-mark">و</span><span>واچاد<small>پرتال مدیریت سازمان</small></span></a
+        ><button class="mobile-close" cdkFocusInitial (click)="closeMenu()" aria-label="بستن منو">
+          ×
+        </button>
+        <nav aria-label="ناوبری اصلی" (click)="closeMenu()">
+          <span class="nav-group">فضای کار</span
+          ><a
+            aria-label="نمای کلی"
+            routerLink="/overview"
+            routerLinkActive="active"
+            (click)="mobileOpen.set(false)"
+            ><nz-icon nzType="home" aria-hidden="true" />نمای کلی</a
+          >
+          <span class="nav-group">مدیریت سازمان</span>
+          @for (item of navigation(); track item.key) {
+            <a
+              [attr.aria-label]="item.title"
+              [routerLink]="'/' + item.key"
+              routerLinkActive="active"
+              (click)="mobileOpen.set(false)"
+              ><nz-icon [nzType]="item.icon" aria-hidden="true" />{{ item.title }}</a
+            >
+          }
+          @if (session.can('files.upload')) {
+            <a aria-label="فایل‌ها" routerLink="/files" routerLinkActive="active"
+              ><nz-icon nzType="file" aria-hidden="true" />فایل‌ها</a
+            >
+          }
+          @if (session.can('sms.send')) {
+            <a aria-label="ارسال پیامک" routerLink="/sms" routerLinkActive="active"
+              ><nz-icon nzType="send" aria-hidden="true" />ارسال پیامک</a
+            >
+          }
+        </nav>
+        <div class="sidebar-foot">
+          <nz-icon nzType="safety-certificate" /><span
+            >نشست امن<strong>{{ session.activeRole()?.name }}</strong></span
+          >
+        </div>
+      </aside>
+      @if (navigationOpen()) {
+        <button class="nav-backdrop" tabindex="-1" aria-label="بستن پس‌زمینهٔ منو" (click)="closeMenu()"></button>
+      }
+      <div class="workspace" [inert]="navigationOpen()">
+        <header class="topbar">
+          <button #menuTrigger class="menu-toggle" aria-label="باز کردن منو" aria-controls="primary-navigation"
+            [attr.aria-expanded]="navigationOpen()" (click)="mobileOpen.set(true)">
+            <nz-icon nzType="menu" aria-hidden="true" />
+          </button>
+          <div class="topbar-context">
+            <span>سامانه مدیریت یکپارچه</span><small>{{ today }}</small>
+          </div>
+          <div class="account-actions">
+            <span class="avatar">{{ initial() }}</span>
+            <div>
+              <strong>{{ session.displayName() }}</strong><label
+                class="role-switch"
+                for="active-role"
+                ><span class="sr-only">تغییر نقش فعال</span></label
+              >
+              <nz-select
+                nzId="active-role"
+                [formField]="roleControl"
+                nzVariant="borderless"
+                class="role-switch"
+              >
+                @for (role of session.roles(); track role.id) {
+                  <nz-option [nzValue]="role.id" [nzLabel]="role.name" />
+                }
+              </nz-select>
+            </div>
+            <button
+              class="icon-button"
+              title="خروج از حساب"
+              aria-label="خروج از حساب"
+              (click)="logout()"
+            >
+              <nz-icon nzType="logout" />
+            </button>
+            <button class="text-button logout-all" type="button" (click)="logout(true)">
+              خروج از همه نشست‌ها
+            </button>
+          </div>
+        </header>
+        @if (error()) {
+          <div class="alert error" role="alert">{{ error() }}</div>
+        }
+        <main id="workspace" tabindex="-1" class="page-content"><router-outlet /></main>
+        <footer class="app-footer">
+          <span>وچاد • مدیریت یکپارچه سازمان</span><span>دسترسی بر پایهٔ نقش فعال</span>
+        </footer>
+      </div>
+    </div>

@@ -11,7 +11,7 @@ import { SelectRoleDto, SwitchRoleDto } from './dto/auth-request.dto';
 import { AuthenticatedEnvelopeDto, AvailableRolesEnvelopeDto } from './dto/auth-response.dto';
 
 @ApiTags('احراز هویت مدیران')
-@Controller(['auth', 'admin/auth'])
+@Controller('admin/auth')
 @AuthContext('ADMIN')
 @ApiErrors()
 @ApiResponse({

@@ -1,0 +1,34 @@
+<section class="upload-panel">
+  <nz-upload nzType="drag" [nzBeforeUpload]="beforeUpload" [nzFileList]="fileList()" [nzDisabled]="busy()"
+    [nzRemove]="removeFile" [nzAccept]="imageOnly() ? 'image/png,image/jpeg,image/webp' : ''">
+    <p class="ant-upload-drag-icon"><nz-icon nzType="file" /></p>
+    <p class="ant-upload-text">{{ imageOnly() ? 'انتخاب تصویر آواتار' : 'انتخاب فایل برای بارگذاری' }}</p>
+    <p class="ant-upload-hint">{{ imageOnly() ? 'PNG، JPEG یا WebP' : 'نوع و محتوای فایل توسط سرویس بررسی می‌شود.' }}</p>
+    <small>حد پیش‌فرض سرویس ۱۰ مگابایت است.</small>
+  </nz-upload>
+  @if (file()) {
+    <p><strong>{{ file()?.name }}</strong> <span class="muted">{{ file()?.size }} بایت</span></p>
+    @if (preview()) {
+      <div class="crop-preview"><img [src]="preview()" alt="پیش‌نمایش تصویر انتخاب‌شده"
+        [style.transform]="'scale(' + zoom() + ')'" /></div>
+      <label for="crop-zoom">بزرگ‌نمایی برش تصویر<nz-input-number nzId="crop-zoom" [nzMin]="1" [nzMax]="3"
+        [nzStep]="0.1" [formField]="zoomControl" /></label>
+      <small>برش مربعی از مرکز تصویر انجام می‌شود. تصویر اصلی تا انتخاب دکمهٔ برش حفظ می‌شود.</small>
+      <button nz-button type="button" (click)="crop()" [disabled]="busy()">اعمال برش تصویر</button>
+    }
+    <label for="upload-visibility">سطح دسترسی</label>
+    <nz-select nzId="upload-visibility" [formField]="visibilityControl">
+      <nz-option nzValue="PRIVATE" nzLabel="خصوصی" /><nz-option nzValue="PUBLIC" nzLabel="عمومی — قابل مشاهده برای همه" />
+    </nz-select>
+    <small>فایل خصوصی فقط برای مالک یا دارندهٔ مجوز خواندن قابل دریافت است.</small>
+    <button nz-button nzType="primary" type="button" [nzLoading]="busy()" (click)="upload()">بارگذاری فایل</button>
+  }
+  @if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
+  @if (result()) {
+    <div class="alert info" role="status">فایل با موفقیت بارگذاری شد.</div>
+    <dl class="detail-grid"><div><dt>شناسه فایل</dt><dd dir="ltr">{{ result()?.id }}</dd></div>
+      <div><dt>نام فایل</dt><dd>{{ result()?.originalName }}</dd></div>
+      <div><dt>دسترسی</dt><dd>{{ result()?.visibility === 'PRIVATE' ? 'خصوصی' : 'عمومی' }}</dd></div>
+    </dl>
+  }
+</section>

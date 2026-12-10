@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.angular/
+pnpm-lock.yaml
+src/app/core/api/generated/
+src/app/core/api/contract.gen.ts
+test-results/

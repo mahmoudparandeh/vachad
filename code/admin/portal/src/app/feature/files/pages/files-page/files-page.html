@@ -1,0 +1,10 @@
+<div class="page-heading"><div><div class="breadcrumb">فضای کار / فایل‌ها</div><h1>فایل‌ها</h1><p>بارگذاری و دریافت فایل با رعایت دسترسی عمومی یا خصوصی.</p></div></div>
+<div class="two-column"><section class="surface"><h2>بارگذاری فایل</h2>@if (session.can('files.upload')) {<vc-file-uploader (uploaded)="uploaded($event)" />} @else {<p>مجوز بارگذاری ندارید.</p>}</section>
+  <section class="surface"><h2>دریافت فایل خصوصی</h2><label for="file-id">شناسه فایل</label><input nz-input id="file-id" dir="ltr" [formField]="idControl" /><p class="muted">شناسه را از نتیجهٔ بارگذاری دریافت کنید. خواندن فقط برای مالک یا دارندهٔ مجوز امکان‌پذیر است.</p>
+    <button nz-button nzType="primary" [nzLoading]="busy()" [disabled]="!id()" (click)="download()">دریافت فایل</button>
+    @if (session.can('files.delete')) {<button nz-button nzDanger [disabled]="busy() || !id()" (click)="remove()">حذف فایل</button>}
+    <h3 class="section-spaced">دریافت فایل عمومی</h3><label for="public-file-name">نام ذخیره‌شدهٔ فایل عمومی</label><input nz-input id="public-file-name" dir="ltr" [formField]="publicNameControl" /><small>نام تصادفی فایل به‌همراه پسوند؛ این مقدار با شناسهٔ فایل فرق دارد.</small><button nz-button [disabled]="busy() || !publicName()" (click)="download(true)">دریافت فایل عمومی</button>
+    @if (error()) {<div class="alert error" role="alert">{{ error() }}</div>} @if (notice()) {<div class="alert info" role="status">{{ notice() }}</div>}
+  </section>
+</div>
+<details class="help-panel"><summary>مالکیت فایل و سطح دسترسی</summary><p>فایل عمومی با نام ذخیره‌شده قابل دریافت است. برای فایل خصوصی، شناسه و نشست معتبر لازم است. سرویس فهرست فایل یا بازیابی فایل حذف‌شده ندارد. فایل‌های بارگذاری‌شدهٔ این نشست را با شناسهٔ خروجی پیگیری کنید.</p></details>

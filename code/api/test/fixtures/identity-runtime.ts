@@ -17,7 +17,7 @@ export async function verifyIdentityAuth(
   otp: TestOtpProvider,
 ) {
   for (const context of ['ADMIN', 'WEBSITE'] as const) {
-    const path = `/api/v1/${context.toLowerCase()}/auth`;
+    const path = context === 'ADMIN' ? '/api/v1/admin/auth' : '/api/v1/website/auth';
     const input = personInput();
     let id: string;
     let personId: string;
@@ -96,7 +96,7 @@ export async function verifyIdentityAuth(
     assert.equal(me.personId, personId);
     assert.equal(me.accountType, context);
     if (context === 'WEBSITE') assert.equal(me.role, undefined);
-    const other = `/api/v1/${context === 'ADMIN' ? 'website' : 'admin'}/auth`;
+    const other = context === 'ADMIN' ? '/api/v1/website/auth' : '/api/v1/admin/auth';
     await http.check('GET', `${other}/me`, 401, 'opposite account token denied', {
       token: login.accessToken,
     });

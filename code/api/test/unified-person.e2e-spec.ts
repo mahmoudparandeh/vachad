@@ -29,7 +29,7 @@ describe('Unified Person contracts', () => {
       data: { ...input, birthDate: new Date('2000-02-29') },
     });
     const result = await request(app.getHttpServer() as Server)
-      .post('/api/v1/persons/lookup')
+      .post('/api/v1/admin/persons/lookup')
       .set(bearer(token))
       .send({ nationalCode: person.nationalCode })
       .expect(200);
@@ -45,7 +45,7 @@ describe('Unified Person contracts', () => {
     const personnel = { companyId: graph.company.id, personnelCode: person.nationalCode };
     const http = request(app.getHttpServer() as Server);
     const created = await http
-      .post('/api/v1/personnel')
+      .post('/api/v1/admin/personnel')
       .set(bearer(token))
       .send({ person, personnel })
       .expect(201);
@@ -53,7 +53,7 @@ describe('Unified Person contracts', () => {
       where: { id: (created.body as { data: { personId: string } }).data.personId },
     });
     const reused = await http
-      .post('/api/v1/personnel')
+      .post('/api/v1/admin/personnel')
       .set(bearer(token))
       .send({
         person: { ...personInput(), nationalCode: person.nationalCode },

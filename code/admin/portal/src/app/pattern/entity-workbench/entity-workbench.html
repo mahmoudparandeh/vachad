@@ -1,0 +1,298 @@
+ <div class="page-heading">
+      <div>
+        <div class="breadcrumb">مدیریت سازمان / {{ resource.title }}</div>
+        <h1>{{ resource.title }}</h1>
+        <p>{{ resource.description }}</p>
+      </div>
+      @if (can(resource.create)) {
+        <button
+          nz-button
+          nzType="primary"
+          [attr.aria-label]="'افزودن ' + resource.singular"
+          (click)="create()"
+        >
+          <nz-icon nzType="plus" aria-hidden="true" />افزودن {{ resource.singular }}
+        </button>
+      }
+    </div>
+    <section class="list-panel">
+      <div class="list-toolbar">
+        <div>
+          <h2>فهرست {{ resource.title }}</h2>
+          <span class="count-pill">{{ store.meta().total }} رکورد</span>
+        </div>
+        <div class="toolbar-actions">
+          <button nz-button (click)="filtersOpen.update((v) => !v)">
+            <nz-icon nzType="filter" />فیلترها <span>{{ activeFilters() }}</span></button
+          ><button
+            nz-button
+            [disabled]="store.loading()"
+            (click)="reload()"
+            aria-label="تازه‌سازی فهرست"
+            title="تازه‌سازی فهرست"
+          >
+            <nz-icon nzType="reload" /></button
+          ><button nz-button [disabled]="!store.entities().length" (click)="exportRows()">
+            <nz-icon nzType="download" />خروجی اکسل</button
+          ><nz-upload
+            nzAccept=".xlsx"
+            [nzBeforeUpload]="previewExcel"
+            [nzShowUploadList]="false"
+            [nzDisabled]="busy()"
+          >
+            <span class="ant-btn ant-btn-default">پیش‌نمایش اکسل</span>
+          </nz-upload>
+        </div>
+      </div>
+      @if (filtersOpen()) {
+        <form class="filter-panel" (submit)="apply($event)">
+          <vc-fields
+            [fields]="filterFields()"
+            [values]="filterValues()"
+            prefix="filter-"
+            (changed)="changeFilter($event)"
+          />
+          <div class="filter-actions">
+            <button nz-button nzType="primary" type="submit">اعمال فیلتر</button
+            ><button nz-button type="button" (click)="clearFilters()">پاک کردن فیلترها</button>
+          </div>
+        </form>
+      }
+      @if (notice()) {
+        <div class="alert info" role="status">{{ notice() }}</div>
+      }
+      @if (error()) {
+        <div class="alert error" role="alert">{{ error() }}</div>
+      }
+      @if (store.loading()) {
+        <div class="skeleton-table" role="status" aria-label="دریافت فهرست">
+          @for (row of skeletons; track row) {
+            <div></div>
+          }
+        </div>
+      } @else if (store.error()) {
+        <div class="empty-state">
+          <nz-icon nzType="info-circle" />
+          <h3>فهرست دریافت نشد</h3>
+          <p role="alert">{{ store.error() }}</p>
+          <button nz-button (click)="reload()">تلاش دوباره</button>
+        </div>
+      } @else if (!store.entities().length) {
+        <div class="empty-state">
+          <nz-icon [nzType]="resource.icon" />
+          <h3>
+            {{
+              activeFilters()
+                ? 'نتیجه‌ای مطابق فیلترها پیدا نشد'
+                : 'هنوز ' + resource.singular + ' ثبت نشده است'
+            }}
+          </h3>
+          <p>
+            {{
+              activeFilters()
+                ? 'فیلترها را تغییر دهید یا پاک کنید.'
+                : 'برای شروع، اولین ' + resource.singular + ' را با اطلاعات معتبر ثبت کنید.'
+            }}
+          </p>
+          @if (activeFilters()) {
+            <button nz-button (click)="clearFilters()">پاک کردن فیلترها</button>
+          } @else if (can(resource.create)) {
+            <button nz-button nzType="primary" (click)="create()">
+              افزودن {{ resource.singular }}
+            </button>
+          }
+        </div>
+      } @else {
+        <vc-data-table
+          [caption]="resource.title"
+          [columns]="columns"
+          [rows]="tableRows()"
+          [paginated]="paginated()"
+          [total]="store.meta().total"
+          [pageIndex]="store.meta().page"
+          [pageSize]="store.meta().limit"
+          (pageChanged)="page($event)"
+          (pageSizeChanged)="pageSize($event)"
+          (selected)="view($event)"
+        />
+      }
+    </section>
+    <details class="help-panel">
+      <summary>دربارهٔ مدیریت {{ resource.title }}</summary>
+      <p>
+        جستجو و فیلتر روی سرویس انجام می‌شود. حذف نرم است و ممکن است به‌دلیل استفاده در رکوردهای
+        دیگر پذیرفته نشود. فهرست‌های درختی فقط رکوردهای منطبق در صفحه را نمایش می‌دهند. خروجی اکسل
+        شامل همین صفحهٔ قابل مشاهده است.
+      </p>
+    </details>
+    <nz-drawer
+      [nzVisible]="panel() !== ''"
+      [nzTitle]="panelTitle()"
+      nzPlacement="left"
+      [nzWidth]="'min(680px, 100vw)'"
+      (nzOnClose)="close()"
+      ><ng-container *nzDrawerContent>
+        @if (busy()) {
+          <p role="status">در حال انجام عملیات…</p>
+        }
+        @if (error()) {
+          <div class="alert error" role="alert">{{ error() }}</div>
+        }
+        @if (panel() === 'detail') {
+          <div class="detail-actions">
+            @if (can(resource.update) && !deletedUser()) {
+              <button
+                nz-button
+                nzType="primary"
+                [attr.aria-label]="'ویرایش ' + resource.singular"
+                (click)="edit()"
+              >
+                <nz-icon nzType="edit" aria-hidden="true" />ویرایش {{ resource.singular }}
+              </button>
+            }
+            @if (can(resource.remove) && !deletedUser()) {
+              <button nz-button nzDanger (click)="confirmDelete.set(true)">حذف</button>
+            }
+            @if (resource.key === 'users' && session.can('users.change-status') && !deletedUser()) {
+              <button nz-button (click)="changeStatus()">
+                {{ read(selected(), 'status') === 'ACTIVE' ? 'غیرفعال کردن' : 'فعال کردن' }}
+              </button>
+            }
+            @if (resource.key === 'personnel' && session.can('personnel-companions.read')) {
+              <a
+                nz-button
+                routerLink="/personnel-companions"
+                [queryParams]="{ parentId: selectedId() }"
+                >همراهان این پرسنل</a
+              >
+            }
+            @if (
+              resource.key === 'users' &&
+              session.can('users.restore') &&
+              read(selected(), 'deletedAt')
+            ) {
+              <button nz-button (click)="restore()">بازیابی حساب</button>
+            }
+            @if (
+              resource.key === 'roles' &&
+              session.can('permissions.assign') &&
+              session.can('permissions.read')
+            ) {
+              <button nz-button (click)="permissions()">ویرایش مجوزها</button>
+            }
+          </div>
+          @if (confirmDelete()) {
+            <section class="confirm-delete">
+              <h3>حذف {{ selectedName() }}؟</h3>
+              <p>این رکورد از فهرست فعال خارج خواهد شد.</p>
+              <button nz-button nzDanger [disabled]="busy()" (click)="remove()">بله، حذف شود</button
+              ><button nz-button (click)="confirmDelete.set(false)">انصراف</button>
+            </section>
+          }
+          @if (deletedUser()) {
+            <p>
+              اطلاعات فهرست حذف‌شده نمایش داده می‌شود. جزئیات کامل پس از بازیابی حساب قابل دریافت
+              است.
+            </p>
+          }
+          <dl class="detail-grid">
+            @for (item of detailRows(); track item.key) {
+              <div>
+                <dt>{{ item.label }}</dt>
+                <dd>{{ item.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        @if (panel() === 'create' || panel() === 'edit') {
+          <form (submit)="save($event)" novalidate>
+            @if (hasPerson() && session.can('persons.read')) {
+              <div class="lookup-bar">
+                <p>برای استفاده از هویت ثبت‌شده، کد ملی را وارد و استعلام کنید.</p>
+                <button nz-button type="button" [disabled]="busy()" (click)="lookup()">
+                  استعلام شخص
+                </button>
+              </div>
+            }
+            <vc-fields
+              [fields]="editFields()"
+              [values]="values()"
+              [errors]="fieldErrors()"
+              prefix="editor-"
+              (changed)="changeValue($event)"
+              (validChange)="editorValid.set($event)"
+            />
+            @if (resource.key === 'users' && session.can('files.upload')) {
+              <details class="help-panel">
+                <summary>بارگذاری و برش آواتار</summary>
+                <vc-file-uploader
+                  [imageOnly]="true"
+                  (uploaded)="changeValue({ key: 'user.avatarFileId', value: $event.id })"
+                />
+              </details>
+            }
+            @if (fieldErrors()['form']) {
+              <p class="field-error" role="alert">{{ fieldErrors()['form'] }}</p>
+            }
+            <div class="drawer-footer">
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                {{
+                  panel() === 'create' ? 'ثبت ' + resource.singular : 'ذخیره تغییرات'
+                }}</button><button nz-button type="button" (click)="close()">انصراف</button>
+            </div>
+          </form>
+        }
+        @if (panel() === 'permissions') {
+          <p>
+            فهرست انتخاب‌شده جایگزین تمام مجوزهای نقش می‌شود. برای حذف همه، مجوزها را جداگانه حذف
+            کنید.
+          </p>
+          <div class="permission-list">
+            @for (option of permissionOptions(); track option.value) {
+              @if (permissionForm[option.value]; as control) {
+                <label nz-checkbox [formField]="control">{{ option.label }}</label>
+              }
+            }
+          </div>
+          <button
+            nz-button
+            nzType="primary"
+            [disabled]="busy() || !permissionIds().length"
+            (click)="savePermissions()"
+          >
+            جایگزینی مجوزها</button
+          ><button
+            nz-button
+            nzDanger
+            [disabled]="busy() || !permissionIds().length"
+            (click)="revokePermissions()"
+          >
+            حذف مجوزهای انتخاب‌شده
+          </button>
+        }
+        @if (panel() === 'excel') {
+          <p>
+            این پیش‌نمایش محلی است و داده‌ای به سرویس ارسال نمی‌شود. ثبت گروهی در API تعریف نشده
+            است.
+          </p>
+          <div class="table-scroll">
+            <nz-table
+              [nzData]="excelRows()"
+              [nzFrontPagination]="false"
+              [nzShowPagination]="false"
+              [nzScroll]="{ x: 'max-content' }"
+            >
+              <tbody>
+                @for (row of excelRows(); track $index) {
+                  <tr>
+                    @for (cell of row; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+          </div>
+        }
+      </ng-container></nz-drawer
+    >

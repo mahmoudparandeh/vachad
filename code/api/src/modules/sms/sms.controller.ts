@@ -14,7 +14,7 @@ import { SmsLogListEnvelopeDto } from './dto/sms-log-response.dto';
 @ApiTags('پیامک')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('sms')
+@Controller('admin/sms')
 export class SmsController {
   constructor(private readonly sms: SmsService) {}
 

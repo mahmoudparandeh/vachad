@@ -33,7 +33,7 @@ describe('Personnel HTTP CRUD', () => {
   it('creates employment for an existing Person with independent review defaults', async () => {
     const graph = await personnelGraph(prisma);
     const result = await http()
-      .post('/api/v1/personnel')
+      .post('/api/v1/admin/personnel')
       .set(bearer(token))
       .send(graph.input)
       .expect(201);
@@ -58,12 +58,12 @@ describe('Personnel HTTP CRUD', () => {
     expect(await prisma.base.person.count({ where: { id: graph.person.id } })).toBe(1);
   });
   it.each([
-    ['POST', '/api/v1/personnel'],
-    ['GET', '/api/v1/personnel'],
-    ['GET', '/api/v1/personnel/all'],
-    ['GET', '/api/v1/personnel/01900000-0000-4000-8000-000000000001'],
-    ['PATCH', '/api/v1/personnel/01900000-0000-4000-8000-000000000001'],
-    ['DELETE', '/api/v1/personnel/01900000-0000-4000-8000-000000000001'],
+    ['POST', '/api/v1/admin/personnel'],
+    ['GET', '/api/v1/admin/personnel'],
+    ['GET', '/api/v1/admin/personnel/all'],
+    ['GET', '/api/v1/admin/personnel/01900000-0000-4000-8000-000000000001'],
+    ['PATCH', '/api/v1/admin/personnel/01900000-0000-4000-8000-000000000001'],
+    ['DELETE', '/api/v1/admin/personnel/01900000-0000-4000-8000-000000000001'],
   ])('denies default admin and user without feature grants for %s %s', async (method, path) => {
     const admin = await signAccessToken(
       app,

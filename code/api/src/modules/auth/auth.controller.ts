@@ -35,7 +35,7 @@ import {
 } from './dto/auth-response.dto';
 
 @ApiTags('احراز هویت مدیران')
-@Controller(['auth', 'admin/auth'])
+@Controller('admin/auth')
 @AuthContext('ADMIN')
 @ApiErrors()
 @ApiExtraModels(RoleSelectionEnvelopeDto)

@@ -116,7 +116,7 @@ describe('FilesService', () => {
     const { service } = createHarness();
 
     expect(service.toResponse(fileRow).url).toBe(
-      'http://localhost:3000/api/v1/files/private/file-1',
+      'http://localhost:3000/api/v1/admin/files/private/file-1',
     );
   });
 

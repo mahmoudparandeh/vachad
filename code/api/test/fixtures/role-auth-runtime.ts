@@ -4,7 +4,7 @@ import type { RuntimeHttp } from './runtime-http';
 export async function selectRuntimeRole(
   http: RuntimeHttp,
   primary: unknown,
-  path = '/api/v1/auth',
+  path = '/api/v1/admin/auth',
   roleId?: string,
 ) {
   const selection = primary as {

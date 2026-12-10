@@ -225,12 +225,12 @@ async function main() {
       const operations = Object.values(spec.paths!).flatMap((p) =>
         ['get', 'post', 'patch', 'put', 'delete'].flatMap((m) => (p[m] ? [p[m]] : [])),
       );
-      assert.equal(operations.length, 107);
-      assert.equal(new Set(operations.map((o) => o.operationId)).size, 107);
+      assert.equal(operations.length, 98);
+      assert.equal(new Set(operations.map((o) => o.operationId)).size, 98);
       await call('GET', '/api/v1/health', 200, undefined, false);
       await call(
         'POST',
-        '/api/v1/persons/lookup',
+        '/api/v1/admin/persons/lookup',
         401,
         { nationalCode: parsed.ADMIN_NATIONAL_CODE },
         false,
@@ -254,7 +254,7 @@ async function main() {
         await call('GET', '/api/v1/website/auth/me', 401);
         const beforeLookup = await snapshot(client, sessionIds[0]);
         const found = (
-          await call('POST', '/api/v1/persons/lookup', 200, {
+          await call('POST', '/api/v1/admin/persons/lookup', 200, {
             nationalCode: parsed.ADMIN_NATIONAL_CODE,
           })
         ).data as { exists: boolean; person: { id: string } };
@@ -279,10 +279,10 @@ async function main() {
         )
           missing = generateNationalCode();
         assert.deepEqual(
-          (await call('POST', '/api/v1/persons/lookup', 200, { nationalCode: missing })).data,
+          (await call('POST', '/api/v1/admin/persons/lookup', 200, { nationalCode: missing })).data,
           { exists: false, person: null },
         );
-        await call('POST', '/api/v1/persons/lookup', 400, { nationalCode: '1234567890' });
+        await call('POST', '/api/v1/admin/persons/lookup', 400, { nationalCode: '1234567890' });
         preserved(beforeLookup, await snapshot(client, sessionIds[0]));
         for (const resource of [
           'users',
@@ -295,9 +295,9 @@ async function main() {
           'fields',
           'permissions',
         ])
-          await call('GET', `/api/v1/${resource}`, 200);
-        await call('GET', '/api/v1/personnel/all', 200);
-        await call('GET', '/api/v1/personnel-companions/all', 400);
+          await call('GET', `/api/v1/admin/${resource}`, 200);
+        await call('GET', '/api/v1/admin/personnel/all', 200);
+        await call('GET', '/api/v1/admin/personnel-companions/all', 400);
         for (const [table, resource] of [
           ['users', 'users'],
           ['personnel_profiles', 'personnel'],
@@ -309,11 +309,11 @@ async function main() {
             )
           ).rows[0];
           if (sample) {
-            await call('GET', `/api/v1/${resource}/${sample.id}`, 200);
+            await call('GET', `/api/v1/admin/${resource}/${sample.id}`, 200);
             if (table === 'personnel_companions')
               await call(
                 'GET',
-                `/api/v1/personnel-companions/all?parentId=${sample.parent_id!}`,
+                `/api/v1/admin/personnel-companions/all?parentId=${sample.parent_id!}`,
                 200,
               );
           }

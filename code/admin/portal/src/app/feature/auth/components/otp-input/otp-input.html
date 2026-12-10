@@ -1,0 +1,6 @@
+<fieldset class="otp-fieldset" [disabled]="disabled()">
+  <legend>کد تأیید پیامکی <span class="required">*</span></legend>
+  <nz-input-otp dir="ltr" [nzLength]="6" nzSize="large" [formField]="control"
+    [nzFormatter]="formatter" [nzStatus]="invalid() && touched() ? 'error' : ''" />
+  <small id="otp-help">کد ۶ رقمی را وارد یا یک‌جا جای‌گذاری کنید.</small>
+</fieldset>

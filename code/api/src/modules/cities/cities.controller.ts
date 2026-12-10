@@ -38,7 +38,7 @@ import { CitiesService } from './cities.service';
 @ApiTags('شهرها')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('cities')
+@Controller('admin/cities')
 export class CitiesController {
   constructor(private readonly service: CitiesService) {}
 

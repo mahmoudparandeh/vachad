@@ -73,7 +73,7 @@ export class ReferenceFixture {
     readonly resource: string,
     readonly token: string,
   ) {
-    this.path = `/api/v1/${resource}`;
+    this.path = `/api/v1/admin/${resource}`;
   }
   post(data: object, token = this.token) {
     return request(this.app.getHttpServer() as Server)

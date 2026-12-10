@@ -43,7 +43,7 @@ import {
 @ApiTags('همراهان پرسنل')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('personnel-companions')
+@Controller('admin/personnel-companions')
 @ApiExtraModels(
   CreateCompanionDto,
   UpdateCompanionDto,

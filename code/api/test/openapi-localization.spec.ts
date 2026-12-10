@@ -24,7 +24,7 @@ describe('Generated OpenAPI localization', () => {
     );
     const tags = operations.flatMap((operation) => operation.tags ?? []);
 
-    expect(operations.map((operation) => operation.tags?.length)).toEqual(Array(115).fill(1));
+    expect(operations.map((operation) => operation.tags?.length)).toEqual(Array(98).fill(1));
     expect(tags.filter((tag) => !/^[\p{Script=Arabic}\s\u200c]+$/u.test(tag))).toEqual([]);
     expect([...new Set(tags)].sort()).toEqual(
       [

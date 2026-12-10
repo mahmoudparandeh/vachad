@@ -66,7 +66,7 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
     const schema = schemas[name];
     if (schema && !('$ref' in schema)) schema.not = { required: ['roleId', 'roleIds'] };
   }
-  for (const prefix of ['auth', 'admin/auth']) {
+  for (const prefix of ['admin/auth']) {
     for (const route of ['login/password', 'first-login/set-password']) {
       const operation = document.paths[`/${appConfig.apiPrefix}/${prefix}/${route}`]?.post;
       if (operation) {
@@ -119,7 +119,7 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
       schema.anyOf = [{ required: ['person'] }, { required: [key!] }];
   }
   // Multipart is the preserved flat upload contract; nested DTOs use JSON.
-  const createBody = document.paths[`/${appConfig.apiPrefix}/users`]?.post?.requestBody;
+  const createBody = document.paths[`/${appConfig.apiPrefix}/admin/users`]?.post?.requestBody;
   const legacyCreate = schemas.CreateUserDto;
   if (createBody && 'content' in createBody && legacyCreate && !('$ref' in legacyCreate))
     createBody.content['multipart/form-data'] = {
@@ -151,7 +151,7 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
         };
     }
   }
-  const update = document.paths[`/${appConfig.apiPrefix}/users/{id}`]?.patch;
+  const update = document.paths[`/${appConfig.apiPrefix}/admin/users/{id}`]?.patch;
   const body = update?.requestBody;
   if (body && 'content' in body)
     body.content['multipart/form-data'] = {

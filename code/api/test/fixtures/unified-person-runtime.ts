@@ -67,7 +67,7 @@ export async function verifyUnifiedPersons(
   const login = async (type: 'admin' | 'website', nationalCode: string) => {
     const result = await http.json<Tokens>(
       'POST',
-      `/api/v1/${type}/auth/login/password`,
+      `/api/v1/${type === 'admin' ? 'admin/auth' : 'website/auth'}/login/password`,
       200,
       'isolated identity permission actor login',
       { body: { nationalCode, password: WEBSITE_PASSWORD } },
@@ -82,7 +82,7 @@ export async function verifyUnifiedPersons(
     await prisma.base.user.update({ where: { id: account.id }, data: { password: hash } });
     return login('admin', account.nationalCode);
   };
-  const lookup = '/api/v1/persons/lookup';
+  const lookup = '/api/v1/admin/persons/lookup';
   const beforeLookup = await prisma.base.person.findUniqueOrThrow({
     where: { id: graph.person.id },
   });
@@ -153,7 +153,7 @@ export async function verifyUnifiedPersons(
     await http.check('POST', lookup, 400, 'strict lookup validation', { token, body });
 
   for (const endpoint of endpoints) {
-    const path = `/api/v1/${endpoint.resource}`;
+    const path = `/api/v1/admin/${endpoint.resource}`;
     const person = personInput({
       fatherName: 'Original',
       gender: 'OTHER',
@@ -364,7 +364,7 @@ export async function verifyUnifiedPersons(
     const person = personInput();
     await http.check(
       'POST',
-      `/api/v1/${resource}`,
+      `/api/v1/admin/${resource}`,
       status,
       'invalid business reference leaves no orphan Person',
       { token, body: { person, [key]: business } },
@@ -377,7 +377,7 @@ export async function verifyUnifiedPersons(
   const inactive = await prisma.base.city.create({ data: referenceInput({ status: false }) });
   await http.check(
     'POST',
-    '/api/v1/personnel-companions',
+    '/api/v1/admin/personnel-companions',
     400,
     'inactive optional reference rejected atomically',
     {
@@ -391,7 +391,7 @@ export async function verifyUnifiedPersons(
   const duplicateCode = personInput();
   await http.check(
     'POST',
-    '/api/v1/personnel',
+    '/api/v1/admin/personnel',
     409,
     'business code conflict rolls back newly created identity',
     {
@@ -412,7 +412,7 @@ export async function verifyUnifiedPersons(
     endpoints.map((e) =>
       http.json<RecordResponse>(
         'POST',
-        `/api/v1/${e.resource}`,
+        `/api/v1/admin/${e.resource}`,
         201,
         'concurrent national code resolution across all three routes',
         { token, body: { person: sharedInput, [e.key]: e.business() } },
@@ -431,7 +431,7 @@ export async function verifyUnifiedPersons(
   });
   const reusedUser = await http.json<RecordResponse>(
     'POST',
-    '/api/v1/users',
+    '/api/v1/admin/users',
     201,
     'new ADMIN account reuses existing Person and ignores conflicting valid submitted phone',
     {
@@ -454,7 +454,7 @@ export async function verifyUnifiedPersons(
   const racers = [personInput(), personInput()];
   const raceResponses = await Promise.all(
     racers.map((person) =>
-      fetch(`${http.baseUrl}/api/v1/personnel`, {
+      fetch(`${http.baseUrl}/api/v1/admin/personnel`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -469,7 +469,7 @@ export async function verifyUnifiedPersons(
   raceResponses.forEach((response) =>
     http.cases.push({
       method: 'POST',
-      path: '/api/v1/personnel',
+      path: '/api/v1/admin/personnel',
       scenario: 'concurrent company code conflict has no orphan identity',
       expected: response.status,
       actual: response.status,
@@ -492,7 +492,7 @@ export async function verifyUnifiedPersons(
   for (const e of endpoints)
     await http.check(
       'POST',
-      `/api/v1/${e.resource}`,
+      `/api/v1/admin/${e.resource}`,
       401,
       'WEBSITE cannot provision ADMIN business resources',
       { token: webToken, body: { person: personInput(), [e.key]: e.business() } },
@@ -523,7 +523,7 @@ export async function verifyUnifiedPersons(
   const patchShared = (identity: unknown) =>
     http.check(
       'PATCH',
-      '/api/v1/personnel/{id}',
+      '/api/v1/admin/personnel/{id}',
       200,
       'shared identity update preserves independent accounts and sessions',
       { token, params: { id: concurrent[0]!.id }, body: { person: identity } },
@@ -542,7 +542,7 @@ export async function verifyUnifiedPersons(
   for (let index = 0; index < endpoints.length; index++) {
     const reflected = await http.json<RecordResponse>(
       'GET',
-      `/api/v1/${endpoints[index]!.resource}/{id}`,
+      `/api/v1/admin/${endpoints[index]!.resource}/{id}`,
       200,
       'shared identity automatically reflects through relation reads',
       { token, params: { id: concurrent[index]!.id } },
@@ -598,7 +598,7 @@ export async function verifyUnifiedPersons(
     );
     await http.check(
       'PATCH',
-      `/api/v1/${endpoints[index]!.resource}/{id}`,
+      `/api/v1/admin/${endpoints[index]!.resource}/{id}`,
       200,
       'sensitive national code edits invalidate both account proofs through each business API',
       {
@@ -626,7 +626,7 @@ export async function verifyUnifiedPersons(
   const readOnly = await limited(['persons.read', 'personnel.create']);
   await http.check(
     'POST',
-    '/api/v1/personnel',
+    '/api/v1/admin/personnel',
     201,
     'read permission suffices for existing identity reuse',
     {
@@ -640,7 +640,7 @@ export async function verifyUnifiedPersons(
   const deniedNew = personInput();
   await http.check(
     'POST',
-    '/api/v1/personnel',
+    '/api/v1/admin/personnel',
     403,
     'new identity requires explicit persons.create',
     { token: readOnly, body: { person: deniedNew, personnel: endpoints[0]!.business() } },
@@ -653,14 +653,14 @@ export async function verifyUnifiedPersons(
   // Existing uploaded images remain account resources with an explicit ownership check.
   const uploaded = await http.json<{ id: string }>(
     'POST',
-    '/api/v1/files',
+    '/api/v1/admin/files',
     201,
     'upload image for unified account avatar',
     { token, form: runtimeUpload('PRIVATE') },
   );
   const avatarUser = await http.json<RecordResponse>(
     'POST',
-    '/api/v1/users',
+    '/api/v1/admin/users',
     201,
     'attach caller-owned image to account',
     {
@@ -668,14 +668,14 @@ export async function verifyUnifiedPersons(
       body: { person: personInput(), user: { roleId: role.id, avatarFileId: uploaded.id } },
     },
   );
-  await http.check('PATCH', '/api/v1/users/{id}', 403, 'cannot steal an assigned avatar', {
+  await http.check('PATCH', '/api/v1/admin/users/{id}', 403, 'cannot steal an assigned avatar', {
     token,
     params: { id: sharedAccount.id },
     body: { user: { avatarFileId: uploaded.id } },
   });
   await http.check(
     'PATCH',
-    '/api/v1/users/{id}',
+    '/api/v1/admin/users/{id}',
     200,
     'explicit nested status uses existing revocation behavior',
     { token, params: { id: avatarUser.id }, body: { user: { status: 'INACTIVE' } } },
@@ -683,14 +683,14 @@ export async function verifyUnifiedPersons(
   const statusOnlyDenied = await limited(['users.update', 'files.upload']);
   await http.check(
     'PATCH',
-    '/api/v1/users/{id}',
+    '/api/v1/admin/users/{id}',
     400,
     'nested status preserves unchanged-status rejection',
     { token, params: { id: avatarUser.id }, body: { user: { status: 'INACTIVE' } } },
   );
   await http.check(
     'PATCH',
-    '/api/v1/users/{id}',
+    '/api/v1/admin/users/{id}',
     403,
     'nested status requires dedicated capability',
     {

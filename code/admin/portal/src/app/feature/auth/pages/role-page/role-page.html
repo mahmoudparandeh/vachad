@@ -1,0 +1,22 @@
+<main class="role-page">
+  <section class="role-card">
+    <span class="brand-mark">و</span><span class="eyebrow">آخرین مرحلهٔ ورود</span>
+    <h1 id="role-heading">با کدام نقش ادامه می‌دهید؟</h1>
+    <p>دسترسی‌های شما در این نشست فقط از نقش انتخاب‌شده محاسبه می‌شود.</p>
+    @if (session.selection()) {
+      <nz-radio-group class="role-options" nzName="activeRole" aria-labelledby="role-heading" [formField]="roleControl">
+        @for (role of session.selection()?.roles; track role.id) {
+          <label nz-radio [nzValue]="role.id" [nzDisabled]="store.busy() || expired()" class="role-option"
+            [class.active]="selected() === role.id">
+            <nz-icon nzType="safety-certificate" /><span><strong>{{ role.name }}</strong><small>{{ role.slug }}</small></span>
+          </label>
+        }
+      </nz-radio-group>
+      <div class="alert info">{{ expired() ? 'مهلت انتخاب نقش پایان یافته است. دوباره وارد شوید.' : 'انتخاب دقیقاً یک نقش و تأیید آن الزامی است. فرصت باقی‌مانده: ' + remaining() + ' ثانیه' }}</div>
+      <button nz-button nzType="primary" class="full-width" [disabled]="!selected() || store.busy() || expired()"
+        [nzLoading]="store.busy()" (click)="store.run({ action: 'select', roleId: selected() })">ورود به فضای کار</button>
+    } @else { <div class="alert error">اطلاعات انتخاب نقش در دسترس نیست. دوباره وارد شوید.</div> }
+    @if (store.error()) { <p role="alert" class="field-error">{{ store.error() }}</p> }
+    <a routerLink="/auth/login" (click)="session.clear()" class="text-button">بازگشت به ورود</a>
+  </section>
+</main>

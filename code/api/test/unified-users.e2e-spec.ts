@@ -27,7 +27,7 @@ describe('Unified user writes', () => {
     const role = await prisma.base.role.findUniqueOrThrow({ where: { slug: 'user' } });
     const http = request(app.getHttpServer() as Server);
     const created = await http
-      .post('/api/v1/users')
+      .post('/api/v1/admin/users')
       .set(bearer(token))
       .send({ person, user: { roleId: role.id } })
       .expect(201);
@@ -36,7 +36,7 @@ describe('Unified user writes', () => {
     expect(before.password).toBeNull();
     expect((created.body as { data: { person: unknown } }).data.person).toMatchObject(person);
     await http
-      .patch(`/api/v1/users/${id}`)
+      .patch(`/api/v1/admin/users/${id}`)
       .set(bearer(token))
       .send({ person: { firstName: 'Updated' } })
       .expect(200);

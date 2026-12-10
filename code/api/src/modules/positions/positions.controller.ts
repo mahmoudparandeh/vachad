@@ -38,7 +38,7 @@ import { PositionsService } from './positions.service';
 @ApiTags('سمت‌ها')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('positions')
+@Controller('admin/positions')
 export class PositionsController {
   constructor(private readonly service: PositionsService) {}
 

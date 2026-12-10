@@ -38,7 +38,7 @@ import { FieldsService } from './fields.service';
 @ApiTags('فیلدها')
 @ApiBearerAuth('access-token')
 @ApiErrors()
-@Controller('fields')
+@Controller('admin/fields')
 export class FieldsController {
   constructor(private readonly service: FieldsService) {}
 

@@ -29,12 +29,10 @@ describe('Mandatory admin role selection (e2e)', () => {
     await app.close();
   });
 
-  it.each(['auth', 'admin/auth'])(
-    'returns only freshly resolved selected-role permissions on %s',
-    async (prefix) => {
+  it('returns only freshly resolved selected-role permissions under admin auth', async () => {
       const account = await multiRoleAccount(app, [['users.read', 'users.update'], ['roles.read']]);
       const http = request(app.getHttpServer() as Server);
-      const path = `/api/v1/${prefix}`;
+      const path = '/api/v1/admin/auth';
       const login = await http.post(`${path}/login/password`).send(account.credentials).expect(200);
       await prisma.base.rolePermission.updateMany({
         where: { roleId: account.roles[0]!.id, permission: { slug: 'users.update' } },
@@ -62,8 +60,7 @@ describe('Mandatory admin role selection (e2e)', () => {
         .send({ roleId: account.roles[1]!.id })
         .expect(200);
       expect((switched.body as { data: object }).data).toMatchObject({ permissions: [] });
-    },
-  );
+  });
 
   it('requires explicit selection even when the admin has exactly one role', async () => {
     const user = await createTestUser(prisma, { roleSlug: 'user' });
@@ -72,7 +69,7 @@ describe('Mandatory admin role selection (e2e)', () => {
       data: { password: await app.get(PasswordService).hash('Role-selection-test-42') },
     });
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'Role-selection-test-42' })
       .expect(200);
     expect(response.body as unknown).toMatchObject({
@@ -91,30 +88,30 @@ describe('Mandatory admin role selection (e2e)', () => {
     const account = await multiRoleAccount(app, [['users.read'], ['roles.read']]);
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const selection = (login.body as { data: Selection }).data;
-    await http.get('/api/v1/users').set(bearer(selection.selectionToken)).expect(401);
+    await http.get('/api/v1/admin/users').set(bearer(selection.selectionToken)).expect(401);
     await http
-      .post('/api/v1/auth/refresh')
+      .post('/api/v1/admin/auth/refresh')
       .send({ refreshToken: selection.selectionToken })
       .expect(401);
     const selected = await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({ selectionToken: selection.selectionToken, roleId: account.roles[0]!.id })
       .expect(200);
     const tokens = (selected.body as { data: Tokens }).data;
-    await http.get('/api/v1/users').set(bearer(tokens.accessToken)).expect(200);
-    await http.get('/api/v1/roles').set(bearer(tokens.accessToken)).expect(403);
-    const me = await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(200);
+    await http.get('/api/v1/admin/users').set(bearer(tokens.accessToken)).expect(200);
+    await http.get('/api/v1/admin/roles').set(bearer(tokens.accessToken)).expect(403);
+    const me = await http.get('/api/v1/admin/auth/me').set(bearer(tokens.accessToken)).expect(200);
     expect((me.body as { data: object }).data).toMatchObject({
       activeRole: { id: account.roles[0]!.id },
       permissions: ['users.read'],
     });
     expect((me.body as { data: object }).data).not.toHaveProperty('role');
     await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({ selectionToken: selection.selectionToken, roleId: account.roles[0]!.id })
       .expect(401);
     expect(await prisma.base.session.count({ where: { userId: account.user.id } })).toBe(1);
@@ -149,11 +146,11 @@ describe('Mandatory admin role selection (e2e)', () => {
     const account = await multiRoleAccount(app);
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const first = await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (login.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[0]!.id,
@@ -161,11 +158,11 @@ describe('Mandatory admin role selection (e2e)', () => {
       .expect(200);
     const tokens = (first.body as { data: Tokens }).data;
     const secondLogin = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const second = await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (secondLogin.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[1]!.id,
@@ -176,23 +173,23 @@ describe('Mandatory admin role selection (e2e)', () => {
       where: { userId: account.user.id, activeRoleId: account.roles[1]!.id },
     });
     const switched = await http
-      .post('/api/v1/auth/switch-role')
+      .post('/api/v1/admin/auth/switch-role')
       .set(bearer(tokens.accessToken))
       .send({ roleId: account.roles[1]!.id })
       .expect(200);
     const next = (switched.body as { data: Tokens }).data;
-    await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(tokens.accessToken)).expect(401);
     const back = await http
-      .post('/api/v1/auth/switch-role')
+      .post('/api/v1/admin/auth/switch-role')
       .set(bearer(next.accessToken))
       .send({ roleId: account.roles[0]!.id })
       .expect(200);
-    await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(tokens.accessToken)).expect(401);
     await http
-      .get('/api/v1/auth/me')
+      .get('/api/v1/admin/auth/me')
       .set(bearer((back.body as { data: Tokens }).data.accessToken))
       .expect(200);
-    await http.get('/api/v1/auth/me').set(bearer(otherTokens.accessToken)).expect(200);
+    await http.get('/api/v1/admin/auth/me').set(bearer(otherTokens.accessToken)).expect(200);
     expect(
       await prisma.base.session.findUniqueOrThrow({ where: { id: otherSessionBefore.id } }),
     ).toEqual(otherSessionBefore);
@@ -203,11 +200,11 @@ describe('Mandatory admin role selection (e2e)', () => {
     const account = await multiRoleAccount(app);
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const selected = await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (login.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[0]!.id,
@@ -218,9 +215,9 @@ describe('Mandatory admin role selection (e2e)', () => {
       where: { userId_roleId: { userId: account.user.id, roleId: account.roles[0]!.id } },
       data: { deletedAt: new Date() },
     });
-    await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(tokens.accessToken)).expect(401);
     const recovered = await http
-      .post('/api/v1/auth/refresh')
+      .post('/api/v1/admin/auth/refresh')
       .send({ refreshToken: tokens.refreshToken })
       .expect(200);
     expect((recovered.body as { data: object }).data).toMatchObject({
@@ -228,19 +225,19 @@ describe('Mandatory admin role selection (e2e)', () => {
     });
     expect((recovered.body as { data: object }).data).not.toHaveProperty('accessToken');
     const completed = await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (recovered.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[1]!.id,
       })
       .expect(200);
     const recoveredTokens = (completed.body as { data: Tokens }).data;
-    await http.get('/api/v1/auth/me').set(bearer(recoveredTokens.accessToken)).expect(200);
+    await http.get('/api/v1/admin/auth/me').set(bearer(recoveredTokens.accessToken)).expect(200);
     expect(await prisma.base.session.count({ where: { userId: account.user.id } })).toBe(1);
-    await http.post('/api/v1/auth/refresh').send({ refreshToken: tokens.refreshToken }).expect(401);
-    await http.get('/api/v1/auth/me').set(bearer(recoveredTokens.accessToken)).expect(401);
+    await http.post('/api/v1/admin/auth/refresh').send({ refreshToken: tokens.refreshToken }).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(recoveredTokens.accessToken)).expect(401);
     await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (recovered.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[1]!.id,
@@ -259,12 +256,12 @@ describe('Mandatory admin role selection (e2e)', () => {
     const account = await multiRoleAccount(app);
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     await prisma.base.user.update({ where: { id: account.user.id }, data: { status: 'INACTIVE' } });
     await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (login.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[0]!.id,
@@ -277,7 +274,7 @@ describe('Mandatory admin role selection (e2e)', () => {
     const account = await multiRoleAccount(app);
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     await prisma.base.authChallenge.updateMany({
@@ -285,7 +282,7 @@ describe('Mandatory admin role selection (e2e)', () => {
       data: { expiresAt: new Date(0) },
     });
     await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({
         selectionToken: (login.body as { data: Selection }).data.selectionToken,
         roleId: account.roles[0]!.id,
@@ -298,7 +295,7 @@ describe('Mandatory admin role selection (e2e)', () => {
     const account = await multiRoleAccount(app);
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send(account.credentials)
       .expect(200);
     const selectionToken = (login.body as { data: Selection }).data.selectionToken;
@@ -307,11 +304,11 @@ describe('Mandatory admin role selection (e2e)', () => {
       data: { deletedAt: new Date() },
     });
     await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({ selectionToken, roleId: account.roles[0]!.id })
       .expect(403);
     await http
-      .post('/api/v1/auth/select-role')
+      .post('/api/v1/admin/auth/select-role')
       .send({ selectionToken, roleId: account.roles[1]!.id })
       .expect(200);
   });

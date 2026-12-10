@@ -226,7 +226,7 @@ async function main() {
         item[method] ? [item[method]] : [],
       ),
     );
-    assert.equal(operations.length, 115);
+      assert.equal(operations.length, 98);
     assert.equal(
       operations.length,
       new Set(operations.map((operation) => operation.operationId)).size,
@@ -243,7 +243,7 @@ async function main() {
     assert.equal('refreshToken' in primary, false);
     const roles = primary.roles as Array<{ id: string }>;
     assert.ok(roles[0]);
-    await call('GET', '/api/v1/auth/me', 401, undefined, primary.selectionToken as string);
+    await call('GET', '/api/v1/admin/auth/me', 401, undefined, primary.selectionToken as string);
     let currentRefresh: string | undefined;
     try {
       const selected = (
@@ -264,7 +264,7 @@ async function main() {
       ownSessions.push(claims.sid);
       assert.equal(claims.activeRoleId, roles[0].id);
       assert.equal((selected.activeRole as { id: string }).id, roles[0].id);
-      await call('POST', '/api/v1/auth/select-role', 401, {
+      await call('POST', '/api/v1/admin/auth/select-role', 401, {
         selectionToken: primary.selectionToken,
         roleId: roles[0].id,
       });
@@ -279,7 +279,7 @@ async function main() {
         [...(me.permissions as string[])].sort(),
         permissionRows.rows.map((row) => row.slug).sort(),
       );
-      const available = (await call('GET', '/api/v1/auth/available-roles', 200))
+      const available = (await call('GET', '/api/v1/admin/auth/available-roles', 200))
         .data as unknown as Array<{ id: string }>;
       assert.deepEqual(
         available.map((role) => role.id).sort(),
@@ -298,23 +298,23 @@ async function main() {
         'personnel',
         'personnel-companions',
       ])
-        await call('GET', `/api/v1/${resource}`, 200);
+        await call('GET', `/api/v1/admin/${resource}`, 200);
       const refreshed = (
-        await call('POST', '/api/v1/auth/refresh', 200, { refreshToken: currentRefresh })
+        await call('POST', '/api/v1/admin/auth/refresh', 200, { refreshToken: currentRefresh })
       ).data;
       accessToken = refreshed.accessToken as string;
       currentRefresh = refreshed.refreshToken as string;
       if (roles[1]) {
         const switched = (
-          await call('POST', '/api/v1/auth/switch-role', 200, { roleId: roles[1].id })
+          await call('POST', '/api/v1/admin/auth/switch-role', 200, { roleId: roles[1].id })
         ).data;
-        await call('GET', '/api/v1/auth/me', 401, undefined, accessToken);
+        await call('GET', '/api/v1/admin/auth/me', 401, undefined, accessToken);
         accessToken = switched.accessToken as string;
         currentRefresh = switched.refreshToken as string;
       }
-      await call('GET', '/api/v1/auth/me', 200);
-      await call('POST', '/api/v1/auth/logout', 200);
-      await call('POST', '/api/v1/auth/refresh', 401, { refreshToken: currentRefresh });
+      await call('GET', '/api/v1/admin/auth/me', 200);
+      await call('POST', '/api/v1/admin/auth/logout', 200);
+      await call('POST', '/api/v1/admin/auth/refresh', 401, { refreshToken: currentRefresh });
     } finally {
       for (const id of ownSessions) {
         await client.query(

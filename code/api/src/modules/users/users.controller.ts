@@ -51,7 +51,7 @@ import { validatedPersonBody } from '@modules/persons/validated-person-body.pipe
 
 @ApiTags('کاربران')
 @ApiBearerAuth('access-token')
-@Controller('users')
+@Controller('admin/users')
 @ApiErrors()
 @ApiExtraModels(CreateUserDto, UpdateUserDto, CreateUnifiedUserDto, UpdateUnifiedUserDto)
 export class UsersController {

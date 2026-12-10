@@ -192,7 +192,7 @@ describe('Person identity and account isolation', () => {
     await http().get('/api/v1/website/auth/me').set(bearer(admin.accessToken)).expect(401);
     await http().get('/api/v1/admin/auth/me').set(bearer(web.accessToken)).expect(401);
     await http()
-      .get(`/api/v1/files/private/${randomUUID()}`)
+      .get(`/api/v1/admin/files/private/${randomUUID()}`)
       .set(bearer(web.accessToken))
       .expect(401);
     await http()

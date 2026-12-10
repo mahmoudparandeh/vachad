@@ -29,7 +29,7 @@ describe('Authentication flows (e2e)', () => {
       data: { password: await app.get(PasswordService).hash('Old-test-password-42') },
     });
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'Old-test-password-42' })
       .expect(200);
     return {
@@ -42,14 +42,14 @@ describe('Authentication flows (e2e)', () => {
     const { user, tokens } = await passwordAccount();
     const http = request(app.getHttpServer() as Server);
     const rotated = await http
-      .post('/api/v1/auth/refresh')
+      .post('/api/v1/admin/auth/refresh')
       .send({ refreshToken: tokens.refreshToken })
       .expect(200);
     const next = (rotated.body as { data: { accessToken: string; refreshToken: string } }).data;
     expect(next.refreshToken).not.toBe(tokens.refreshToken);
-    await http.post('/api/v1/auth/refresh').send({ refreshToken: tokens.refreshToken }).expect(401);
-    await http.post('/api/v1/auth/refresh').send({ refreshToken: next.refreshToken }).expect(401);
-    await http.get('/api/v1/auth/me').set(bearer(next.accessToken)).expect(401);
+    await http.post('/api/v1/admin/auth/refresh').send({ refreshToken: tokens.refreshToken }).expect(401);
+    await http.post('/api/v1/admin/auth/refresh').send({ refreshToken: next.refreshToken }).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(next.accessToken)).expect(401);
     expect(
       await prisma.base.refreshToken.count({ where: { userId: user.id, revokedAt: null } }),
     ).toBe(0);
@@ -59,8 +59,8 @@ describe('Authentication flows (e2e)', () => {
     const { user, tokens } = await passwordAccount();
     const http = request(app.getHttpServer() as Server);
     const responses = await Promise.all([
-      http.post('/api/v1/auth/refresh').send({ refreshToken: tokens.refreshToken }),
-      http.post('/api/v1/auth/refresh').send({ refreshToken: tokens.refreshToken }),
+      http.post('/api/v1/admin/auth/refresh').send({ refreshToken: tokens.refreshToken }),
+      http.post('/api/v1/admin/auth/refresh').send({ refreshToken: tokens.refreshToken }),
     ]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
     expect(
@@ -75,7 +75,7 @@ describe('Authentication flows (e2e)', () => {
     const { user, tokens } = await passwordAccount();
     const http = request(app.getHttpServer() as Server);
     const second = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'Old-test-password-42' })
       .expect(200);
     const other = await completeAdminRole(
@@ -83,31 +83,31 @@ describe('Authentication flows (e2e)', () => {
       (second.body as { data: unknown }).data,
       user.roleId,
     );
-    await http.post('/api/v1/auth/logout').set(bearer(tokens.accessToken)).expect(200);
-    await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(401);
-    await http.get('/api/v1/auth/me').set(bearer(other.accessToken)).expect(200);
-    await http.post('/api/v1/auth/logout-all').set(bearer(other.accessToken)).expect(200);
-    await http.get('/api/v1/auth/me').set(bearer(other.accessToken)).expect(401);
+    await http.post('/api/v1/admin/auth/logout').set(bearer(tokens.accessToken)).expect(200);
+    await http.get('/api/v1/admin/auth/me').set(bearer(tokens.accessToken)).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(other.accessToken)).expect(200);
+    await http.post('/api/v1/admin/auth/logout-all').set(bearer(other.accessToken)).expect(200);
+    await http.get('/api/v1/admin/auth/me').set(bearer(other.accessToken)).expect(401);
   });
 
   it('logs in with OTP only for password users and consumes the code once', async () => {
     const { user } = await passwordAccount();
     const http = request(app.getHttpServer() as Server);
     await http
-      .post('/api/v1/auth/login/otp/request')
+      .post('/api/v1/admin/auth/login/otp/request')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     const body = { nationalCode: user.nationalCode, code: testOtp.codeFor(user.phone) };
-    const response = await http.post('/api/v1/auth/login/otp/verify').send(body).expect(200);
+    const response = await http.post('/api/v1/admin/auth/login/otp/verify').send(body).expect(200);
     expect((response.body as { data: object }).data).toHaveProperty('requiresRoleSelection', true);
     await completeAdminRole(app, (response.body as { data: unknown }).data, user.roleId);
-    await http.post('/api/v1/auth/login/otp/verify').send(body).expect(401);
+    await http.post('/api/v1/admin/auth/login/otp/verify').send(body).expect(401);
   });
 
   it('requests OTP for a passwordless user without persisting the plaintext', async () => {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/auth/first-login/request-otp')
+      .post('/api/v1/admin/auth/first-login/request-otp')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     expect(response.body as unknown).toMatchObject({
@@ -123,18 +123,18 @@ describe('Authentication flows (e2e)', () => {
     const user = await createTestUser(prisma, { roleSlug: USER_ROLE_SLUG });
     const http = request(app.getHttpServer() as Server);
     await http
-      .post('/api/v1/auth/first-login/request-otp')
+      .post('/api/v1/admin/auth/first-login/request-otp')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     const verified = await http
-      .post('/api/v1/auth/first-login/verify-otp')
+      .post('/api/v1/admin/auth/first-login/verify-otp')
       .send({ nationalCode: user.nationalCode, code: testOtp.codeFor(user.phone) })
       .expect(200);
     const { data } = verified.body as { data: { challenge: string } };
     expect(data.challenge).toHaveLength(43);
     expect(data).not.toHaveProperty('accessToken');
     const setup = await http
-      .post('/api/v1/auth/first-login/set-password')
+      .post('/api/v1/admin/auth/first-login/set-password')
       .send({
         nationalCode: user.nationalCode,
         challenge: data.challenge,
@@ -152,7 +152,7 @@ describe('Authentication flows (e2e)', () => {
     const stored = await prisma.base.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(stored.password).toMatch(/^\$2/);
     await http
-      .post('/api/v1/auth/first-login/set-password')
+      .post('/api/v1/admin/auth/first-login/set-password')
       .send({
         nationalCode: user.nationalCode,
         challenge: data.challenge,
@@ -169,7 +169,7 @@ describe('Authentication flows (e2e)', () => {
     });
     const http = request(app.getHttpServer() as Server);
     const login = await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'Old-test-password-42' })
       .expect(200);
     const tokens = await completeAdminRole(
@@ -178,23 +178,23 @@ describe('Authentication flows (e2e)', () => {
       user.roleId,
     );
     await http
-      .post('/api/v1/auth/forgot-password/request-otp')
+      .post('/api/v1/admin/auth/forgot-password/request-otp')
       .send({ nationalCode: user.nationalCode })
       .expect(200);
     const verified = await http
-      .post('/api/v1/auth/forgot-password/verify-otp')
+      .post('/api/v1/admin/auth/forgot-password/verify-otp')
       .send({ nationalCode: user.nationalCode, code: testOtp.codeFor(user.phone) })
       .expect(200);
     const challenge = (verified.body as { data: { challenge: string } }).data.challenge;
     const reset = await http
-      .post('/api/v1/auth/forgot-password/reset')
+      .post('/api/v1/admin/auth/forgot-password/reset')
       .send({ nationalCode: user.nationalCode, challenge, password: 'New-test-password-42' })
       .expect(200);
     expect(JSON.stringify(reset.body)).not.toMatch(/accessToken|refreshToken/);
-    await http.get('/api/v1/auth/me').set(bearer(tokens.accessToken)).expect(401);
-    await http.post('/api/v1/auth/refresh').send({ refreshToken: tokens.refreshToken }).expect(401);
+    await http.get('/api/v1/admin/auth/me').set(bearer(tokens.accessToken)).expect(401);
+    await http.post('/api/v1/admin/auth/refresh').send({ refreshToken: tokens.refreshToken }).expect(401);
     await http
-      .post('/api/v1/auth/login/password')
+      .post('/api/v1/admin/auth/login/password')
       .send({ nationalCode: user.nationalCode, password: 'New-test-password-42' })
       .expect(200);
   });

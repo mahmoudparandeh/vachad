@@ -1,0 +1,138 @@
+<div class="page-heading">
+      <div>
+        <div class="breadcrumb">ارتباطات / پیامک</div>
+        <h1>ارسال پیامک</h1>
+        <p>ارسال خروجی برای حساب‌های ثبت‌شده و بررسی نتیجهٔ مستقل گیرندگان.</p>
+      </div>
+    </div>
+    <div class="two-column">
+      <section class="surface">
+        <h2>پیام جدید</h2>
+        <form (submit)="send($event)" novalidate>
+          <label for="sms-users">شناسه حساب گیرندگان <span class="required">*</span></label
+          ><textarea nz-input id="sms-users" [formField]="form.users" dir="ltr" rows="3"></textarea
+          ><small>شناسه‌های UUID را با ویرگول یا سطر جدید جدا کنید؛ حداکثر ۱۰۰ گیرنده.</small>
+          @if (submitted() && form.users().invalid()) {
+            <p class="field-error" role="alert">حداقل یک شناسه حساب وارد کنید.</p>
+          }
+          <label for="sms-account">نوع حساب</label
+          ><nz-select nzId="sms-account" [formField]="form.accountType" class="w-full">
+            <nz-option nzValue="ADMIN" nzLabel="مدیر" />
+            <nz-option nzValue="WEBSITE" nzLabel="وب‌سایت" />
+          </nz-select>
+          <label for="sms-category">دستهٔ پیامک <span class="required">*</span></label
+          ><nz-select nzId="sms-category" [formField]="form.category" class="w-full">
+            @for (category of categories; track category) {
+              <nz-option [nzValue]="category" [nzLabel]="labels[category]" />
+            }
+          </nz-select>
+          <label for="sms-message">متن پیامک <span class="required">*</span></label
+          ><textarea nz-input id="sms-message" [formField]="form.message" rows="6"></textarea
+          ><small>حداکثر ۱۸۰۰ نویسه؛ متن پیام در لاگ سرویس ذخیره نمی‌شود.</small>
+          @if (submitted() && form.message().invalid()) {
+            <p class="field-error" role="alert">متن بین ۱ تا ۱۸۰۰ نویسه وارد کنید.</p>
+          }
+          @if (validation()) {
+            <p role="alert" class="field-error">{{ validation() }}</p>
+          }
+          <button nz-button nzType="primary" type="submit" [nzLoading]="store.sending()">
+            بررسی و ارسال پیامک
+          </button>
+        </form>
+      </section>
+      <section class="surface">
+        <h2>نتیجهٔ آخرین ارسال</h2>
+        <p>
+          پذیرش درگاه به‌معنای تحویل به تلفن نیست. برای نتیجهٔ نامطمئن، ارسال خودکار تکرار نمی‌شود.
+        </p>
+        @if (store.error()) {
+          <div class="alert error" role="alert">{{ store.error() }}</div>
+        }
+        @if (store.result(); as result) {
+          <div class="alert info" role="status">
+            {{ labels[result.state] }}؛ {{ result.accepted }} پذیرش از {{ result.total }} گیرنده
+          </div>
+          <dl class="detail-grid">
+            <div>
+              <dt>ناموفق</dt>
+              <dd>{{ result.failed }}</dd>
+            </div>
+            <div>
+              <dt>نامطمئن</dt>
+              <dd>{{ result.uncertain }}</dd>
+            </div>
+            <div>
+              <dt>کنارگذاشته‌شده</dt>
+              <dd>{{ result.skipped }}</dd>
+            </div>
+            <div>
+              <dt>شناسه درخواست</dt>
+              <dd><bdi dir="ltr">{{ result.batchId }}</bdi></dd>
+            </div>
+          </dl>
+          <vc-data-table
+            caption="نتیجهٔ گیرندگان پیامک"
+            [columns]="['گیرنده', 'وضعیت']"
+            [rows]="resultRows()"
+            [actions]="false"
+          />
+        } @else {
+          <div class="empty-state">
+            <h3>هنوز پیامی ارسال نشده است</h3>
+            <p>فرم پیام جدید را تکمیل کنید. نتیجهٔ هر گیرنده در همین بخش نمایش داده می‌شود.</p>
+          </div>
+        }
+      </section>
+    </div>
+    <section class="list-panel sms-logs">
+      <div class="list-toolbar">
+        <h2>سوابق پیامک</h2>
+        <button nz-button (click)="applyLogFilters()">تازه‌سازی</button>
+      </div>
+      <form class="filter-panel" (submit)="applyLogFilters($event)">
+        <div class="form-grid">
+          <div>
+            <label for="log-category">دستهٔ سابقه</label
+            ><nz-select
+              nzId="log-category"
+              class="w-full"
+              [formField]="logForm['category']"
+              nzAllowClear
+              nzPlaceHolder="همه"
+            >
+              @for (category of categories; track category) {
+                <nz-option [nzValue]="category" [nzLabel]="labels[category]" />
+              }
+            </nz-select>
+          </div>
+          <div>
+            <label for="log-status">وضعیت سابقه</label
+            ><nz-select
+              nzId="log-status"
+              class="w-full"
+              [formField]="logForm['status']"
+              nzAllowClear
+              nzPlaceHolder="همه"
+            >
+              @for (status of statuses; track status) {
+                <nz-option [nzValue]="status" [nzLabel]="labels[status]" />
+              }
+            </nz-select>
+          </div>
+        </div>
+        <button nz-button type="submit">اعمال فیلتر سوابق</button>
+      </form>
+      @if (store.loading()) {
+        <p role="status">دریافت سوابق…</p>
+      } @else {
+        <vc-data-table
+          caption="سوابق پیامک"
+          [columns]="['دسته', 'وضعیت', 'تلفن ماسک‌شده', 'تعداد تلاش', 'زمان']"
+          [rows]="logRows()"
+          [actions]="false"
+        />
+        @if (!store.entities().length) {
+          <p class="empty-state">سابقهٔ پیامکی برای نمایش وجود ندارد.</p>
+        }
+      }
+    </section>

@@ -32,7 +32,7 @@ describe('Personnel companions HTTP CRUD', () => {
   it('creates a companion for an under-review employment using only an existing Person', async () => {
     const graph = await companionGraph(prisma);
     const response = await request(app.getHttpServer() as Server)
-      .post('/api/v1/personnel-companions')
+      .post('/api/v1/admin/personnel-companions')
       .set(bearer(token))
       .send(graph.input)
       .expect(201);

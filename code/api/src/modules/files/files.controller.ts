@@ -46,8 +46,20 @@ const BINARY_RESPONSE_CONTENT = Object.fromEntries(
   ),
 );
 
+function sendFile(response: Response, file: FileLike, buffer: Buffer, cacheControl: string): void {
+  response.setHeader('Content-Type', file.mimeType);
+  response.setHeader(
+    'Content-Disposition',
+    `inline; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
+  );
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Cache-Control', cacheControl);
+  response.setHeader('Content-Length', buffer.byteLength);
+  response.send(buffer);
+}
+
 @ApiTags('فایل‌ها')
-@Controller('files')
+@Controller('admin/files')
 @ApiErrors()
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
@@ -88,19 +100,6 @@ export class FilesController {
     return this.filesService.upload(user, file, dto.visibility);
   }
 
-  @Public()
-  @Get('public/:filename')
-  @ApiOperation({ summary: 'دریافت فایل عمومی با نام ذخیره‌شده' })
-  @ApiOkResponse({
-    description: 'محتوای باینری فایل با نوع ذخیره‌شده',
-    content: BINARY_RESPONSE_CONTENT,
-  })
-  @ApiNotFoundResponse({ description: 'فایل عمومی یافت نشد.', type: ApiErrorResponseDto })
-  async servePublic(@Param('filename') filename: string, @Res() response: Response): Promise<void> {
-    const { file, buffer } = await this.filesService.getPublicFileByFilename(filename);
-    this.sendFile(response, file, buffer, 'no-store');
-  }
-
   @ApiBearerAuth('access-token')
   @AuthenticatedOnly()
   @Get('private/:id')
@@ -117,7 +116,7 @@ export class FilesController {
     @Res() response: Response,
   ): Promise<void> {
     const { file, buffer } = await this.filesService.getPrivateFile(id, user);
-    this.sendFile(response, file, buffer, 'private, no-store');
+    sendFile(response, file, buffer, 'private, no-store');
   }
 
   @Delete(':id')
@@ -131,16 +130,24 @@ export class FilesController {
     await this.filesService.remove(id);
     return undefined;
   }
+}
 
-  private sendFile(response: Response, file: FileLike, buffer: Buffer, cacheControl: string): void {
-    response.setHeader('Content-Type', file.mimeType);
-    response.setHeader(
-      'Content-Disposition',
-      `inline; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
-    );
-    response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Cache-Control', cacheControl);
-    response.setHeader('Content-Length', buffer.byteLength);
-    response.send(buffer);
+@ApiTags('فایل‌ها')
+@Controller('files')
+@ApiErrors()
+export class PublicFilesController {
+  constructor(private readonly filesService: FilesService) {}
+
+  @Public()
+  @Get('public/:filename')
+  @ApiOperation({ summary: 'دریافت فایل عمومی با نام ذخیره‌شده' })
+  @ApiOkResponse({
+    description: 'محتوای باینری فایل با نوع ذخیره‌شده',
+    content: BINARY_RESPONSE_CONTENT,
+  })
+  @ApiNotFoundResponse({ description: 'فایل عمومی یافت نشد.', type: ApiErrorResponseDto })
+  async servePublic(@Param('filename') filename: string, @Res() response: Response): Promise<void> {
+    const { file, buffer } = await this.filesService.getPublicFileByFilename(filename);
+    sendFile(response, file, buffer, 'no-store');
   }
 }

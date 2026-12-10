@@ -28,7 +28,7 @@ describe('Unified companion writes', () => {
     const person = personInput({ phone: null });
     const http = request(app.getHttpServer() as Server);
     const created = await http
-      .post('/api/v1/personnel-companions')
+      .post('/api/v1/admin/personnel-companions')
       .set(bearer(token))
       .send({
         person,
@@ -38,13 +38,13 @@ describe('Unified companion writes', () => {
     const id = (created.body as { data: { id: string } }).data.id;
     const before = await prisma.base.personnelCompanion.findUniqueOrThrow({ where: { id } });
     await http
-      .patch(`/api/v1/personnel-companions/${id}`)
+      .patch(`/api/v1/admin/personnel-companions/${id}`)
       .set(bearer(token))
       .send({ person: { firstName: 'Updated' } })
       .expect(200);
     expect(await prisma.base.personnelCompanion.findUnique({ where: { id } })).toEqual(before);
     await http
-      .patch(`/api/v1/personnel-companions/${id}`)
+      .patch(`/api/v1/admin/personnel-companions/${id}`)
       .set(bearer(token))
       .send({ personId: graph.person.id })
       .expect(400);
